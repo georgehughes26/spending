@@ -8,7 +8,7 @@
 
 create table if not exists health_settings (
   user_id uuid primary key references users(id) on delete cascade,
-  start_date date not null default '2026-10-26',
+  start_date date not null default '2026-11-08',
   start_weight numeric not null default 97.5,
   goal_weight numeric not null default 90,
   pace_min numeric not null default 0.5,   -- kg a week

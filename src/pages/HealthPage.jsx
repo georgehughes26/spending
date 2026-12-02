@@ -11,7 +11,6 @@ import { WeightChart, WeightHero } from '../components/health/WeightCards'
 import DayBars from '../components/health/DayBars'
 import RecoveryCard from '../components/health/RecoveryCard'
 import TodayCard from '../components/health/TodayCard'
-import WorkoutsCard from '../components/health/WorkoutsCard'
 import LiftsCard from '../components/health/LiftsCard'
 import TargetsModal from '../components/health/TargetsModal'
 import DaysTable from '../components/health/DaysTable'
@@ -41,7 +40,7 @@ function SyncLine({ sync }) {
 export default function HealthPage() {
   const { user } = useAuth()
   const health = useHealth(user?.id)
-  const { settings, days, workouts, exercises, lifts, sync, loading, error } = health
+  const { settings, days, exercises, lifts, sync, loading, error } = health
   const [picked, setPicked] = useState(null)
   const [editingTargets, setEditingTargets] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
@@ -52,11 +51,13 @@ export default function HealthPage() {
   const wholePlan = week === 'all'
 
   const weeks = useMemo(() => {
-    const first = [...days, ...workouts].reduce((min, d) => (d.date < min ? d.date : min), thisWeek)
-    const out = []
-    for (let m = thisWeek; m >= mondayOf(first); m = addDays(m, -7)) out.push(m)
+    // From the plan's first week. A plan that starts on a Sunday begins with
+    // the next day's week, rather than a week that's six days too early.
+    const first = settings ? mondayOf(addDays(settings.start_date, 1)) : thisWeek
+    const out = [thisWeek]
+    for (let m = addDays(thisWeek, -7); m >= first; m = addDays(m, -7)) out.push(m)
     return out
-  }, [days, workouts, thisWeek])
+  }, [settings, thisWeek])
 
   const view = useMemo(() => {
     if (!settings) return null
@@ -66,9 +67,8 @@ export default function HealthPage() {
       rows,
       food: foodSummary(rows, days.find((d) => d.kcal != null)?.date),
       series: weightSeries(days, settings, dates[0], dates[dates.length - 1], today),
-      workouts: workouts.filter((w) => w.date >= dates[0] && w.date <= dates[dates.length - 1]),
     }
-  }, [settings, days, workouts, week, wholePlan, today])
+  }, [settings, days, week, wholePlan, today])
 
   const summary = useMemo(() => (settings ? weightSummary(days, settings, today) : null), [settings, days, today])
   const groups = useMemo(() => liftGroups(exercises, lifts), [exercises, lifts])
@@ -186,11 +186,8 @@ export default function HealthPage() {
           />
         </FadeInItem>
 
-        <FadeInItem className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-          <div className="min-w-0 lg:col-span-2">
-            <RecoveryCard rows={rows} wholePlan={wholePlan} onNightOut={(date, out) => health.saveDay(date, { night_out: out })} />
-          </div>
-          <WorkoutsCard workouts={view.workouts} />
+        <FadeInItem>
+          <RecoveryCard rows={rows} wholePlan={wholePlan} onNightOut={(date, out) => health.saveDay(date, { night_out: out })} />
         </FadeInItem>
 
         <FadeInItem><DaysTable rows={rows} /></FadeInItem>

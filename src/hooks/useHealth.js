@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabaseClient'
 
 const REFRESH_MS = 5 * 60 * 1000
 
-const EMPTY = { settings: null, days: [], workouts: [], exercises: [], lifts: [], sync: null }
+const EMPTY = { settings: null, days: [], exercises: [], lifts: [], sync: null }
 
 async function read(query) {
   const { data, error } = await query
@@ -23,15 +23,14 @@ export function useHealth(userId) {
     if (!userId) return
     const mine = (table) => supabase.from(table).select('*').eq('user_id', userId)
     try {
-      const [settings, days, workouts, exercises, lifts, sync] = await Promise.all([
+      const [settings, days, exercises, lifts, sync] = await Promise.all([
         read(mine('health_settings').maybeSingle()),
         read(mine('health_days').order('date', { ascending: false }).limit(1000)),
-        read(mine('health_workouts').order('date', { ascending: false }).order('start_time', { ascending: false }).limit(500)),
         read(mine('health_exercises').order('sort_order')),
         read(mine('health_lifts').order('date', { ascending: false }).limit(1000)),
         read(mine('health_sync').maybeSingle()),
       ])
-      setData({ settings, days: days.reverse(), workouts, exercises, lifts, sync })
+      setData({ settings, days: days.reverse(), exercises, lifts, sync })
       setError(null)
     } catch (err) {
       setError(err.message)
