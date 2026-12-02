@@ -15,13 +15,13 @@ function GoalProgressBar({ basePercent, addedPercent, className = '' }) {
       aria-valuemax={100}
     >
       <motion.div
-        className="h-full bg-emerald-500"
+        className="h-full bg-neon-green"
         initial={{ width: 0 }}
         animate={{ width: `${basePercent}%` }}
         transition={springFill}
       />
       <motion.div
-        className="h-full bg-yellow-400"
+        className="h-full bg-neon-yellow"
         initial={{ width: 0 }}
         animate={{ width: `${addedPercent}%` }}
         transition={{ ...springFill, delay: 0.1 }}

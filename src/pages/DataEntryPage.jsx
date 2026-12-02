@@ -295,13 +295,13 @@ export default function DataEntryPage() {
             type="month"
             value={selectedMonth}
             onChange={(e) => setSelectedMonth(e.target.value)}
-            className="min-h-11 w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-zinc-100 outline-none focus:border-emerald-400"
+            className="min-h-11 w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-zinc-100 outline-none focus:border-neon-green"
           />
         </label>
       </div>
 
       {error && (
-        <p className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400">
+        <p className="mb-4 rounded-lg border border-neon-red/30 bg-neon-red/10 px-4 py-3 text-sm text-neon-red">
           Couldn't load existing entries: {error}
         </p>
       )}
@@ -336,7 +336,7 @@ export default function DataEntryPage() {
                     periodEditedRef.current = true
                     setPeriodStart(e.target.value)
                   }}
-                  className="min-h-11 w-full rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-zinc-100 outline-none focus:border-emerald-400"
+                  className="min-h-11 w-full rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-zinc-100 outline-none focus:border-neon-green"
                 />
               </label>
               <label className="text-sm">
@@ -348,12 +348,12 @@ export default function DataEntryPage() {
                     periodEditedRef.current = true
                     setPeriodEnd(e.target.value)
                   }}
-                  className="min-h-11 w-full rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-zinc-100 outline-none focus:border-emerald-400"
+                  className="min-h-11 w-full rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-zinc-100 outline-none focus:border-neon-green"
                 />
               </label>
             </div>
-            {weeksError && <p className="mb-3 text-sm text-red-400">{weeksError}</p>}
-            {weekSaveError && <p className="mb-3 text-sm text-red-400">{weekSaveError}</p>}
+            {weeksError && <p className="mb-3 text-sm text-neon-red">{weeksError}</p>}
+            {weekSaveError && <p className="mb-3 text-sm text-neon-red">{weekSaveError}</p>}
             {weeksLoading ? (
               <p className="text-sm text-zinc-400">Loading…</p>
             ) : categories.length === 0 ? (
@@ -375,7 +375,7 @@ export default function DataEntryPage() {
               </ul>
             )}
             <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-4 text-sm">
-              <span className=" text-zinc-400">Weekly spending total</span>
+              <span className="text-zinc-400">Weekly spending total</span>
               <span className="font-medium text-zinc-100">{formatGBP(weeklyTotal)}</span>
             </div>
           </Card>
@@ -390,12 +390,12 @@ export default function DataEntryPage() {
               />
               <div className="mt-4 flex flex-col gap-2 border-t border-white/10 pt-4 text-sm">
                 <div className="flex items-center justify-between">
-                  <span className=" text-zinc-400">Total spent (weekly + fixed costs)</span>
+                  <span className="text-zinc-400">Total spent (weekly + fixed costs)</span>
                   <span className="font-medium text-zinc-100">{formatGBP(totalSpending)}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className=" text-zinc-400">Saved this month</span>
-                  <span className={`font-medium ${saved_ >= 0 ? ' text-emerald-400' : ' text-red-400'}`}>
+                  <span className="text-zinc-400">Saved this month</span>
+                  <span className={`font-medium ${saved_ >= 0 ? 'text-neon-green' : 'text-neon-red'}`}>
                     {formatGBP(saved_)}
                   </span>
                 </div>
@@ -441,7 +441,7 @@ export default function DataEntryPage() {
                   <ul className="flex flex-col divide-y divide-white/10">
                     {pots.map((pot) => (
                       <li key={pot.id} className="flex items-center justify-between py-2 text-sm">
-                        <span className=" text-zinc-300">
+                        <span className="text-zinc-300">
                           {pot.name} <span className="text-xs text-zinc-400">({Math.round(pot.percentage * 100)}%)</span>
                         </span>
                         <span className="font-medium text-zinc-100">
@@ -469,7 +469,7 @@ export default function DataEntryPage() {
                           ),
                         )
                       }}
-                      className="min-h-11 shrink-0 cursor-pointer whitespace-nowrap rounded-lg border border-emerald-500/40 px-3 text-sm font-medium text-emerald-400 transition-colors duration-150 hover:bg-emerald-500/10"
+                      className="min-h-11 shrink-0 cursor-pointer whitespace-nowrap rounded-lg border border-neon-green/40 px-3 text-sm font-medium text-neon-green transition-colors duration-150 hover:bg-neon-green/10"
                     >
                       Copy guide amounts
                     </motion.button>
@@ -489,7 +489,7 @@ export default function DataEntryPage() {
                     ))}
                   </div>
                   <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-4 text-sm">
-                    <span className=" text-zinc-400">Total actually saved</span>
+                    <span className="text-zinc-400">Total actually saved</span>
                     <span className="font-medium text-zinc-100">
                       {formatGBP(Object.values(actualSplit).reduce((t, v) => t + (Number(v) || 0), 0))}
                     </span>
@@ -504,18 +504,18 @@ export default function DataEntryPage() {
                 onChange={(e) => setForm((prev) => ({ ...prev, notes: e.target.value }))}
                 placeholder="e.g. Stayed £150 under food budget, shopping increased by £200..."
                 rows={3}
-                className="w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-emerald-400"
+                className="w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-neon-green"
               />
             </Card>
 
-            {saveError && <p className="text-sm text-red-400">{saveError}</p>}
-            {saved && <p className="text-sm text-emerald-400">Saved {formatMonthYear(monthValueToDate(selectedMonth))}.</p>}
+            {saveError && <p className="text-sm text-neon-red">{saveError}</p>}
+            {saved && <p className="text-sm text-neon-green">Saved {formatMonthYear(monthValueToDate(selectedMonth))}.</p>}
 
             <div className="flex flex-wrap items-center gap-3">
               <motion.button {...tapScale}
                 type="submit"
                 disabled={saving || loading}
-                className="min-h-11 cursor-pointer rounded-lg bg-emerald-400 px-5 py-2.5 text-sm font-medium text-zinc-950 transition-colors duration-150 hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
+                className="min-h-11 cursor-pointer rounded-lg bg-neon-green px-5 py-2.5 text-sm font-medium text-zinc-950 transition-colors duration-150 hover:bg-neon-green/85 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {saving ? 'Saving…' : existingEntry ? 'Update month' : 'Save month'}
               </motion.button>
@@ -523,7 +523,7 @@ export default function DataEntryPage() {
                 <motion.button {...tapScale}
                   type="button"
                   onClick={handleDelete}
-                  className="min-h-11 cursor-pointer rounded-lg px-3 text-sm font-medium text-red-400 transition-colors duration-150 hover:bg-red-500/10 hover:text-red-400"
+                  className="min-h-11 cursor-pointer rounded-lg px-3 text-sm font-medium text-neon-red transition-colors duration-150 hover:bg-neon-red/10 hover:text-neon-red"
                 >
                   Delete this month's entry
                 </motion.button>
@@ -543,11 +543,11 @@ export default function DataEntryPage() {
           <ul className="flex flex-col divide-y divide-white/10 rounded-xl border border-white/10">
             {[...entries].reverse().map((e) => (
               <li key={e.id} className="flex items-center justify-between py-1 pl-4 pr-2 text-sm">
-                <span className=" text-zinc-200">{formatMonthYear(e.month)}</span>
+                <span className="text-zinc-200">{formatMonthYear(e.month)}</span>
                 <motion.button {...tapScale}
                   type="button"
                   onClick={() => setSelectedMonth(dateToMonthValue(e.month))}
-                  className="min-h-11 cursor-pointer rounded-lg px-3 font-medium text-emerald-400 transition-colors duration-150 hover:bg-emerald-500/10 hover:text-emerald-400"
+                  className="min-h-11 cursor-pointer rounded-lg px-3 font-medium text-neon-green transition-colors duration-150 hover:bg-neon-green/10 hover:text-neon-green"
                 >
                   Edit
                 </motion.button>

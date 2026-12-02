@@ -1,8 +1,11 @@
+import { GREEN, RED, YELLOW } from '../../utils/colors'
+
 export const chartTheme = {
-  accent: '#10b981',
-  missed: '#d97706',
-  // Deep, REM, light: one colour in three strengths, strongest for deep.
-  sleep: ['#a7f3d0', '#10b981', '#047857'],
+  accent: GREEN,
+  missed: RED,
+  caution: YELLOW,
+  // Deep, REM, light: the green at three strengths, strongest for deep.
+  sleep: [GREEN, `${GREEN}99`, `${GREEN}4d`],
   muted: '#71717a',
   axis: '#a1a1aa',
   grid: 'rgba(255,255,255,0.08)',

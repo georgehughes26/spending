@@ -51,7 +51,7 @@ function PotsCard() {
         </ul>
       )}
 
-      {error && <p className="mb-3 text-sm text-red-400">{error}</p>}
+      {error && <p className="mb-3 text-sm text-neon-red">{error}</p>}
 
       <form onSubmit={handleAdd} className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <input
@@ -59,7 +59,7 @@ function PotsCard() {
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
           placeholder="Pot name"
-          className="min-h-11 min-w-0 flex-1 rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-zinc-100 outline-none focus:border-emerald-400"
+          className="min-h-11 min-w-0 flex-1 rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-zinc-100 outline-none focus:border-neon-green"
         />
         <div className="flex items-center gap-2">
           <div className="flex min-h-11 w-24 items-center rounded-lg border border-white/15 bg-white/5 px-2 text-sm">
@@ -72,12 +72,12 @@ function PotsCard() {
               placeholder="0"
               className="w-full bg-transparent px-1 text-zinc-100 outline-none"
             />
-            <span className=" text-zinc-400">%</span>
+            <span className="text-zinc-400">%</span>
           </div>
           <motion.button {...tapScale}
             type="submit"
             disabled={adding || !newName.trim()}
-            className="min-h-11 flex-1 cursor-pointer rounded-lg bg-emerald-400 px-4 text-sm font-medium text-zinc-950 transition-colors duration-150 hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
+            className="min-h-11 flex-1 cursor-pointer rounded-lg bg-neon-green px-4 text-sm font-medium text-zinc-950 transition-colors duration-150 hover:bg-neon-green/85 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
           >
             Add
           </motion.button>
@@ -85,8 +85,8 @@ function PotsCard() {
       </form>
 
       <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-4 text-sm">
-        <span className=" text-zinc-400">Total percentage</span>
-        <span className={`font-medium ${totalPct === 100 ? ' text-emerald-400' : ' text-amber-300'}`}>
+        <span className="text-zinc-400">Total percentage</span>
+        <span className={`font-medium ${totalPct === 100 ? 'text-neon-green' : 'text-neon-yellow'}`}>
           {totalPct}%
         </span>
       </div>
@@ -127,12 +127,12 @@ function CategoriesCard() {
                 onBlur={(e) => {
                   if (e.target.value.trim() && e.target.value !== cat.name) renameCategory(cat.id, e.target.value.trim())
                 }}
-                className="min-h-11 min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-3 text-zinc-200 outline-none focus:border-emerald-400 focus:bg-[var(--surface-dark)]"
+                className="min-h-11 min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-3 text-zinc-200 outline-none focus:border-neon-green focus:bg-[var(--surface-dark)]"
               />
               <motion.button {...tapScale}
                 type="button"
                 onClick={() => deleteCategory(cat.id)}
-                className="min-h-11 cursor-pointer rounded-lg px-3 text-sm font-medium text-red-400 transition-colors duration-150 hover:bg-red-500/10"
+                className="min-h-11 cursor-pointer rounded-lg px-3 text-sm font-medium text-neon-red transition-colors duration-150 hover:bg-neon-red/10"
               >
                 Delete
               </motion.button>
@@ -146,12 +146,12 @@ function CategoriesCard() {
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
           placeholder="e.g. Gifts"
-          className="min-h-11 min-w-0 flex-1 rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-zinc-100 outline-none focus:border-emerald-400"
+          className="min-h-11 min-w-0 flex-1 rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-zinc-100 outline-none focus:border-neon-green"
         />
         <motion.button {...tapScale}
           type="submit"
           disabled={adding || !newName.trim()}
-          className="min-h-11 cursor-pointer rounded-lg bg-emerald-400 px-4 text-sm font-medium text-zinc-950 transition-colors duration-150 hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
+          className="min-h-11 cursor-pointer rounded-lg bg-neon-green px-4 text-sm font-medium text-zinc-950 transition-colors duration-150 hover:bg-neon-green/85 disabled:cursor-not-allowed disabled:opacity-50"
         >
           Add
         </motion.button>
@@ -193,7 +193,7 @@ function ExportCard() {
           {exporting ? 'Exporting…' : 'Export to Excel'}
         </motion.button>
       </div>
-      {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
+      {error && <p className="mt-3 text-sm text-neon-red">{error}</p>}
     </Card>
   )
 }
@@ -215,7 +215,7 @@ function AccountCard() {
           {...tapScale}
           type="button"
           onClick={signOut}
-          className="min-h-11 cursor-pointer rounded-lg border px-4 text-sm font-medium transition-colors duration-150 border-red-500/30 text-red-400 hover:bg-red-500/10"
+          className="min-h-11 cursor-pointer rounded-lg border px-4 text-sm font-medium transition-colors duration-150 border-neon-red/30 text-neon-red hover:bg-neon-red/10"
         >
           Sign out
         </motion.button>

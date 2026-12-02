@@ -56,7 +56,7 @@ export default function BetsPage() {
       </div>
 
       {error && (
-        <p className="mb-4 text-sm text-red-400">
+        <p className="mb-4 text-sm text-neon-red">
           Couldn't load your bets: {error}. If this says the table is missing, run supabase/migration_bets.sql in the Supabase SQL Editor.
         </p>
       )}

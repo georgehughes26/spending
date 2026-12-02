@@ -25,7 +25,7 @@ export default class ErrorBoundary extends Component {
             <p style={{ fontSize: 14, color: '#a1a1aa', marginBottom: 12 }}>
               A page crashed instead of loading. Reloading might help; if not, this is worth reporting.
             </p>
-            <pre style={{ fontSize: 12, color: '#fca5a5', whiteSpace: 'pre-wrap', wordBreak: 'break-word', background: '#000', padding: 12, borderRadius: 8 }}>
+            <pre style={{ fontSize: 12, color: '#ff3131', whiteSpace: 'pre-wrap', wordBreak: 'break-word', background: '#000', padding: 12, borderRadius: 8 }}>
               {String(this.state.error?.message ?? this.state.error)}
             </pre>
             <button

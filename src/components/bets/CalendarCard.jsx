@@ -47,7 +47,7 @@ export default function CalendarCard({ bets, month, onMonth }) {
           <div
             key={day.date}
             title={day.count ? `${longDay(day.date)}: ${signed(day.profit)} from ${day.count} bet${day.count === 1 ? '' : 's'}` : longDay(day.date)}
-            className={`flex min-h-12 flex-col items-center justify-center rounded-lg border px-0.5 ${tone(day)} ${day.date === today ? 'ring-2 ring-emerald-400' : ''}`}
+            className={`flex min-h-12 flex-col items-center justify-center rounded-lg border px-0.5 ${tone(day)} ${day.date === today ? 'ring-2 ring-neon-green' : ''}`}
           >
             <span className="text-[11px] leading-tight">{Number(day.date.slice(8))}</span>
             {day.profit != null && <span className="text-[11px] leading-tight font-semibold whitespace-nowrap">{formatGBP(Math.round(day.profit) || 0, { showSign: true })}</span>}

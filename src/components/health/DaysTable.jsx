@@ -12,7 +12,7 @@ const COLUMNS = [
 export default function DaysTable({ rows }) {
   return (
     <details className="rounded-2xl border p-5 border-[var(--border-dark)] bg-[var(--surface-dark)]">
-      <summary className="cursor-pointer text-sm font-medium text-emerald-400">Show these numbers as a table</summary>
+      <summary className="cursor-pointer text-sm font-medium text-neon-green">Show these numbers as a table</summary>
       <div className="mt-4 overflow-x-auto">
         <table className="w-full min-w-[960px] border-collapse text-sm tabular-nums">
           <thead>

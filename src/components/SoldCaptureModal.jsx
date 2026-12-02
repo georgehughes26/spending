@@ -30,7 +30,7 @@ export default function SoldCaptureModal({ item, onCancel, onConfirm }) {
         <h3 className="mb-1 text-lg font-semibold text-zinc-100">Sold it! 🎉</h3>
         <p className="mb-4 text-sm text-zinc-400">{item.name} — how much for?</p>
         <div className={`${Number(soldPrice) > 0 ? 'mb-2' : 'mb-3'} flex h-11 items-center rounded-lg border border-white/15 bg-white/5 px-3`}>
-          <span className=" text-zinc-400">£</span>
+          <span className="text-zinc-400">£</span>
           <input
             type="number"
             min="0"
@@ -74,7 +74,7 @@ export default function SoldCaptureModal({ item, onCancel, onConfirm }) {
             {...tapScale}
             type="button"
             onClick={() => onConfirm(Number(soldPrice) || 0, shippingOut, soldOn)}
-            className="min-h-11 flex-1 cursor-pointer rounded-lg bg-emerald-400 text-sm font-medium text-zinc-950"
+            className="min-h-11 flex-1 cursor-pointer rounded-lg bg-neon-green text-sm font-medium text-zinc-950"
           >
             Confirm sale
           </motion.button>

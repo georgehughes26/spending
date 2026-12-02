@@ -6,7 +6,7 @@ import { tapScale } from './motion'
 import { formatGBP } from '../utils/format'
 
 const inputClass =
-  'min-h-11 w-full rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-zinc-100 outline-none focus:border-emerald-400'
+  'min-h-11 w-full rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-zinc-100 outline-none focus:border-neon-green'
 
 const today = () => new Date().toISOString().slice(0, 10)
 
@@ -28,7 +28,7 @@ function TypeSelect({ config, value, onChange }) {
 
 function ValueInput({ config, value, onChange, autoFocus = false }) {
   return (
-    <div className="flex h-11 items-center rounded-lg border border-white/15 bg-white/5 px-3 text-sm focus-within:border-emerald-400">
+    <div className="flex h-11 items-center rounded-lg border border-white/15 bg-white/5 px-3 text-sm focus-within:border-neon-green">
       <input
         type="number"
         min="0"
@@ -99,13 +99,13 @@ function AddEntryModal({ config, onAdd, onClose }) {
             <ValueInput config={config} value={value} onChange={setValue} autoFocus />
           </label>
         </div>
-        {error && <p className="mb-3 text-sm text-red-400">{error}</p>}
+        {error && <p className="mb-3 text-sm text-neon-red">{error}</p>}
         <div className="flex items-center gap-3">
           <motion.button
             {...tapScale}
             type="submit"
             disabled={saving || !valid}
-            className="min-h-11 flex-1 cursor-pointer rounded-lg bg-emerald-400 text-sm font-medium text-zinc-950 disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-11 flex-1 cursor-pointer rounded-lg bg-neon-green text-sm font-medium text-zinc-950 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saving ? 'Adding…' : 'Add'}
           </motion.button>
@@ -155,9 +155,9 @@ function EntryRow({ config, entry, onUpdate, onDelete }) {
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputClass} />
           <ValueInput config={config} value={value} onChange={setValue} />
         </div>
-        {error && <p className="text-sm text-red-400">{error}</p>}
+        {error && <p className="text-sm text-neon-red">{error}</p>}
         <div className="flex items-center gap-3">
-          <motion.button {...tapScale} type="button" onClick={handleSave} disabled={saving || !date} className="min-h-9 cursor-pointer whitespace-nowrap rounded-lg bg-emerald-400 px-4 text-sm font-medium text-zinc-950 disabled:opacity-50">
+          <motion.button {...tapScale} type="button" onClick={handleSave} disabled={saving || !date} className="min-h-9 cursor-pointer whitespace-nowrap rounded-lg bg-neon-green px-4 text-sm font-medium text-zinc-950 disabled:opacity-50">
             Save
           </motion.button>
           <motion.button {...tapScale} type="button" onClick={cancel} className="min-h-9 cursor-pointer px-2 text-sm text-zinc-400">
@@ -180,10 +180,10 @@ function EntryRow({ config, entry, onUpdate, onDelete }) {
             <span className="block text-xs text-zinc-400">{formatGBP(config.money(entry[config.valueField]), { pence: true })}</span>
           )}
         </span>
-        <button type="button" onClick={() => setEditing(true)} className="cursor-pointer text-xs font-medium text-emerald-400 hover:underline">
+        <button type="button" onClick={() => setEditing(true)} className="cursor-pointer text-xs font-medium text-neon-green hover:underline">
           Edit
         </button>
-        <button type="button" onClick={() => onDelete(entry.id)} className="cursor-pointer text-xs font-medium text-red-400 hover:underline">
+        <button type="button" onClick={() => onDelete(entry.id)} className="cursor-pointer text-xs font-medium text-neon-red hover:underline">
           Remove
         </button>
       </span>
@@ -214,7 +214,7 @@ export default function ResaleLogCard({ config, log }) {
       <p className="mb-3 text-sm text-zinc-400">{config.description}</p>
 
       {error ? (
-        <p className="text-sm text-red-400">
+        <p className="text-sm text-neon-red">
           Couldn't load {config.title.toLowerCase()}: {error}. If this says the table is missing, run
           supabase/migration_resale_mileage_hours.sql in the Supabase SQL Editor.
         </p>
@@ -232,7 +232,7 @@ export default function ResaleLogCard({ config, log }) {
 
       {entries.length > 0 && (
         <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-3 text-sm">
-          <span className=" text-zinc-400">Total</span>
+          <span className="text-zinc-400">Total</span>
           <span className="font-medium text-zinc-100">
             {config.format(total)}
             {totalMoney != null && ` · ${formatGBP(totalMoney, { pence: true })}`}

@@ -15,7 +15,7 @@ export default function ContributionsCard({ contributions }) {
       <ul className="flex flex-col divide-y divide-white/10">
         {contributions.map((c) => (
           <li key={c.id} className="flex items-center justify-between py-2 text-sm">
-            <span className=" text-zinc-300">
+            <span className="text-zinc-300">
               {c.name} <span className="text-xs text-zinc-400">({Math.round(c.percentage * 100)}%)</span>
             </span>
             <div className="text-right">

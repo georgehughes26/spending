@@ -3,6 +3,7 @@ import Card from './Card'
 import { formatGBP } from '../utils/format'
 import { motion } from 'framer-motion'
 import { tapScale } from './motion'
+import { GREEN, RED } from '../utils/colors'
 
 const GRANULARITIES = [
   { value: 'week', label: 'Week' },
@@ -12,7 +13,7 @@ const GRANULARITIES = [
 
 function BarValueLabel({ x, y, width, height, value }) {
   const positive = value >= 0
-  const fill = positive ? '#34d399' : '#f87171'
+  const fill = positive ? GREEN : RED
   const label = formatGBP(value, { pence: true, showSign: true })
   // Recharts gives negative bars a negative height, with y as the *bottom*
   // edge (farthest from zero) rather than the top -- min/max sorts that out
@@ -32,12 +33,12 @@ function ChartTooltip({ active, payload }) {
   if (!active || !payload?.length) return null
   const point = payload[0].payload
   const rows = [
-    { label: 'Sales', value: point.totalSales, tone: ' text-zinc-100' },
-    { label: 'Costs', value: point.totalCost, tone: ' text-zinc-100' },
+    { label: 'Sales', value: point.totalSales, tone: 'text-zinc-100' },
+    { label: 'Costs', value: point.totalCost, tone: 'text-zinc-100' },
     {
       label: 'Gross Profit',
       value: point.grossProfit,
-      tone: point.grossProfit >= 0 ? ' text-emerald-400' : ' text-red-400',
+      tone: point.grossProfit >= 0 ? 'text-neon-green' : 'text-neon-red',
       showSign: true,
     },
   ]
@@ -72,8 +73,8 @@ function profitDomain(data) {
 export default function ResaleTimeSeriesChart({ data, granularity, onGranularityChange }) {
   const axisColor = '#a1a1aa'
   const gridColor = 'rgba(255,255,255,0.08)'
-  const profitPositiveColor = '#34d399'
-  const profitNegativeColor = '#f87171'
+  const profitPositiveColor = GREEN
+  const profitNegativeColor = RED
   const yDomain = profitDomain(data)
 
   return (
@@ -88,8 +89,8 @@ export default function ResaleTimeSeriesChart({ data, granularity, onGranularity
               onClick={() => onGranularityChange(g.value)}
               className={`min-h-11 cursor-pointer rounded-lg border px-3 text-sm font-medium transition-colors duration-150 ${
                 granularity === g.value
-                  ? ' border-emerald-400 bg-emerald-400 text-zinc-950'
-                  : ' border-white/15 text-zinc-400 hover:text-emerald-400'
+                  ? 'border-neon-green bg-neon-green text-zinc-950'
+                  : 'border-white/15 text-zinc-400 hover:text-neon-green'
               }`}
             >
               {g.label}

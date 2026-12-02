@@ -23,7 +23,7 @@ export default function HistoryCard({ bets, onAdd, onEdit }) {
               </span>
             </span>
             <span className="shrink-0 font-semibold whitespace-nowrap text-zinc-100">{signed(profitOf(bet))}</span>
-            <button type="button" aria-label={`Edit ${bet.name}`} onClick={() => onEdit(bet)} className="min-h-9 shrink-0 cursor-pointer text-xs font-medium hover:underline text-emerald-400">
+            <button type="button" aria-label={`Edit ${bet.name}`} onClick={() => onEdit(bet)} className="min-h-9 shrink-0 cursor-pointer text-xs font-medium hover:underline text-neon-green">
               Edit
             </button>
           </li>

@@ -126,7 +126,7 @@ export default function BankPage() {
       </div>
 
       {error && (
-        <p className="mb-4 rounded-lg border border-red-900/40 bg-red-950/20 px-4 py-3 text-sm text-red-300">
+        <p className="mb-4 rounded-lg border border-neon-red/40 bg-neon-red/15 px-4 py-3 text-sm text-neon-red">
           {error}
         </p>
       )}
@@ -143,10 +143,10 @@ export default function BankPage() {
                 <span
                   className={`rounded-full px-2 py-0.5 text-xs font-medium ${
                     c.status === 'linked'
-                      ? 'bg-emerald-950/40 text-emerald-400'
+                      ? 'bg-neon-green/15 text-neon-green'
                       : c.status === 'pending'
                         ? 'bg-zinc-800 text-zinc-400'
-                        : 'bg-red-950/40 text-red-300'
+                        : 'bg-neon-red/15 text-neon-red'
                   }`}
                 >
                   {c.status}
@@ -161,7 +161,7 @@ export default function BankPage() {
             <motion.button {...tapScale}
               type="button"
               onClick={openPicker}
-              className="cursor-pointer rounded-lg bg-emerald-400 px-4 py-2 text-sm font-medium text-zinc-950 transition-colors duration-150 hover:bg-emerald-300"
+              className="cursor-pointer rounded-lg bg-neon-green px-4 py-2 text-sm font-medium text-zinc-950 transition-colors duration-150 hover:bg-neon-green/85"
             >
               Connect a bank
             </motion.button>
@@ -170,7 +170,7 @@ export default function BankPage() {
                 type="button"
                 onClick={handleSync}
                 disabled={syncing}
-                className="cursor-pointer rounded-lg border border-emerald-500/40 px-4 py-2 text-sm font-medium text-emerald-300 transition-colors duration-150 hover:bg-emerald-500/10 disabled:cursor-not-allowed disabled:opacity-50"
+                className="cursor-pointer rounded-lg border border-neon-green/40 px-4 py-2 text-sm font-medium text-neon-green transition-colors duration-150 hover:bg-neon-green/10 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {syncing ? 'Syncing…' : 'Sync transactions'}
               </motion.button>
@@ -183,9 +183,9 @@ export default function BankPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search for your bank…"
-              className="mb-3 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-emerald-400"
+              className="mb-3 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-neon-green"
             />
-            {connectError && <p className="mb-3 text-sm text-red-400">{connectError}</p>}
+            {connectError && <p className="mb-3 text-sm text-neon-red">{connectError}</p>}
             {institutionsLoading ? (
               <p className="text-sm text-zinc-500">Loading banks…</p>
             ) : (
@@ -221,7 +221,7 @@ export default function BankPage() {
 
       {monthKeys.length > 0 && (
         <Card title="Import Bank Spending into Monthly Entries" className="mb-5">
-          {importMessage && <p className="mb-3 text-sm text-emerald-400">{importMessage}</p>}
+          {importMessage && <p className="mb-3 text-sm text-neon-green">{importMessage}</p>}
           <ul className="flex flex-col divide-y divide-zinc-800">
             {monthKeys.map((key) => (
               <li key={key} className="flex items-center justify-between py-2 text-sm">
@@ -229,7 +229,7 @@ export default function BankPage() {
                 <motion.button {...tapScale}
                   type="button"
                   onClick={() => importMonth(key)}
-                  className="cursor-pointer rounded-lg border border-emerald-500/40 px-3 py-1.5 text-xs font-medium text-emerald-300 transition-colors duration-150 hover:bg-emerald-500/10"
+                  className="cursor-pointer rounded-lg border border-neon-green/40 px-3 py-1.5 text-xs font-medium text-neon-green transition-colors duration-150 hover:bg-neon-green/10"
                 >
                   Import into Data Entry
                 </motion.button>
@@ -251,11 +251,11 @@ export default function BankPage() {
                   <div className="truncate text-zinc-200">{tx.description || 'Unknown'}</div>
                   <div className="text-xs text-zinc-500">{tx.booked_date}</div>
                 </div>
-                <span className="whitespace-nowrap font-medium text-red-300">{formatGBP(Math.abs(tx.amount))}</span>
+                <span className="whitespace-nowrap font-medium text-neon-red">{formatGBP(Math.abs(tx.amount))}</span>
                 <select
                   value={tx.category ?? ''}
                   onChange={(e) => updateTransactionCategory(tx.id, e.target.value || null)}
-                  className="rounded-lg border border-zinc-700 bg-zinc-900 px-2 py-1 text-xs text-zinc-200 outline-none focus:border-emerald-400"
+                  className="rounded-lg border border-zinc-700 bg-zinc-900 px-2 py-1 text-xs text-zinc-200 outline-none focus:border-neon-green"
                 >
                   <option value="">Choose…</option>
                   {SPENDING_CATEGORIES.map((c) => (
@@ -284,7 +284,7 @@ export default function BankPage() {
                     {tx.category ? ` · ${tx.category}` : ''}
                   </div>
                 </div>
-                <span className={`whitespace-nowrap font-medium ${tx.amount < 0 ? 'text-red-300' : 'text-emerald-400'}`}>
+                <span className={`whitespace-nowrap font-medium ${tx.amount < 0 ? 'text-neon-red' : 'text-neon-green'}`}>
                   {formatGBP(Math.abs(tx.amount))}
                 </span>
               </li>

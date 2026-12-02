@@ -1,3 +1,4 @@
+import { GREEN, YELLOW } from './colors'
 import confetti from 'canvas-confetti'
 
 export const COLUMNS = [
@@ -25,7 +26,7 @@ export function fireConfetti() {
     spread: 65,
     startVelocity: 35,
     origin: { y: 0.7 },
-    colors: ['#10b981', '#34d399', '#fbbf24', '#a7f3d0'],
+    colors: [GREEN, YELLOW, '#ffffff'],
   })
 }
 

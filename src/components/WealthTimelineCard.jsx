@@ -4,6 +4,7 @@ import Card from './Card'
 import { AnimatedNumber, tapScale } from './motion'
 import { formatGBP } from '../utils/format'
 import { motion } from 'framer-motion'
+import { GREEN } from '../utils/colors'
 
 const HORIZON_MONTHS = 36
 
@@ -53,14 +54,14 @@ function SliderField({ label, value, min, max, step, onChange, format }) {
         step={step}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="w-full accent-emerald-400"
+        className="w-full accent-neon-green"
       />
     </label>
   )
 }
 
 export default function WealthTimelineCard({ startingNetWorth, initialAssumptions }) {
-  const accent = '#34d399'
+  const accent = GREEN
   const gridColor = 'rgba(255,255,255,0.08)'
   const axisColor = '#a1a1aa'
   const [assumptions, setAssumptions] = useState(initialAssumptions)
@@ -136,7 +137,7 @@ export default function WealthTimelineCard({ startingNetWorth, initialAssumption
       <motion.button {...tapScale}
         type="button"
         onClick={() => setShowControls((s) => !s)}
-        className="mt-4 cursor-pointer text-sm font-medium text-emerald-400 transition-colors duration-150 hover:text-emerald-300"
+        className="mt-4 cursor-pointer text-sm font-medium text-neon-green transition-colors duration-150 hover:text-neon-green"
       >
         {showControls ? 'Hide assumptions' : 'Adjust assumptions'}
       </motion.button>

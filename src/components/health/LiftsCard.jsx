@@ -8,8 +8,8 @@ import { GhostButton, inputClass, MainButton, Modal, Note } from './parts'
 function Change({ value }) {
   const arrow = value.direction > 0 ? '▲ ' : value.direction < 0 ? '▼ ' : ''
   const tone = value.direction > 0
-    ? ' text-emerald-400'
-    : value.direction < 0 ? ' text-amber-400' : ' text-zinc-400'
+    ? 'text-neon-green'
+    : value.direction < 0 ? 'text-neon-red' : 'text-zinc-400'
   return <span className={`whitespace-nowrap ${tone}`}>{arrow && <span aria-hidden="true" className="text-[10px]">{arrow}</span>}{value.label}</span>
 }
 
@@ -53,7 +53,7 @@ function EditExercise({ exercise, onSave, onClose }) {
             <input type={type} min="0" step="any" value={form[key]} onChange={set(key)} className={inputClass} />
           </label>
         ))}
-        {error && <p className="col-span-2 text-sm text-red-400">{error}</p>}
+        {error && <p className="col-span-2 text-sm text-neon-red">{error}</p>}
         <div className="col-span-2 flex gap-3">
           <MainButton type="submit" disabled={!form.name.trim()}>Save</MainButton>
           <GhostButton onClick={onClose}>Cancel</GhostButton>
@@ -78,8 +78,8 @@ function Unlinked({ keys, exercises, onSave, onAdd }) {
     }
   }
   return (
-    <div className="mb-4 rounded-xl border p-4 border-amber-500/30 bg-amber-500/10">
-      <p className="mb-3 text-sm text-amber-200">Your watch uses these names. Pick which exercise each one is. You only do this once.</p>
+    <div className="mb-4 rounded-xl border p-4 border-neon-yellow/30 bg-neon-yellow/10">
+      <p className="mb-3 text-sm text-neon-yellow">Your watch uses these names. Pick which exercise each one is. You only do this once.</p>
       <ul className="flex flex-col gap-2">
         {keys.map((key) => (
           <li key={key} className="grid grid-cols-1 items-center gap-2 sm:grid-cols-2">
@@ -92,7 +92,7 @@ function Unlinked({ keys, exercises, onSave, onAdd }) {
           </li>
         ))}
       </ul>
-      {error && <p className="mt-2 text-sm text-red-400">{error}</p>}
+      {error && <p className="mt-2 text-sm text-neon-red">{error}</p>}
     </div>
   )
 }

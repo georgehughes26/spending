@@ -5,8 +5,8 @@ import { GhostButton, inputClass, MainButton, Modal } from '../health/parts'
 
 function MoneyInput({ value, onChange }) {
   return (
-    <span className="flex h-11 items-center rounded-lg border px-3 text-sm border-white/15 bg-white/5 focus-within:border-emerald-400">
-      <span className=" text-zinc-400">£</span>
+    <span className="flex h-11 items-center rounded-lg border px-3 text-sm border-white/15 bg-white/5 focus-within:border-neon-green">
+      <span className="text-zinc-400">£</span>
       <input
         type="number"
         min="0"
@@ -99,8 +99,8 @@ export default function BetModal({ bet, settle = false, lastSport, onSave, onDel
                 onClick={() => set('result')(r.value)}
                 className={`min-h-11 cursor-pointer rounded-lg border text-sm font-medium ${
                   form.result === r.value
-                    ? ' border-emerald-400 bg-emerald-500/10 text-emerald-400'
-                    : ' border-white/15 text-zinc-400'
+                    ? 'border-neon-green bg-neon-green/10 text-neon-green'
+                    : 'border-white/15 text-zinc-400'
                 }`}
               >
                 {r.long ?? r.label}
@@ -125,9 +125,9 @@ export default function BetModal({ bet, settle = false, lastSport, onSave, onDel
             {form.result === 'won' && profit <= 0 && ' Did you include your stake in the returns?'}
           </p>
         )}
-        {form.bet_date && form.bet_date < START_DATE && <p className="col-span-2 text-sm text-amber-400">The tracker starts on 1 December 2026.</p>}
-        {form.bet_date > todayStr() && <p className="col-span-2 text-sm text-amber-400">The date can't be in the future.</p>}
-        {error && <p className="col-span-2 text-sm text-red-400">{error}</p>}
+        {form.bet_date && form.bet_date < START_DATE && <p className="col-span-2 text-sm text-neon-yellow">The tracker starts on 1 December 2026.</p>}
+        {form.bet_date > todayStr() && <p className="col-span-2 text-sm text-neon-yellow">The date can't be in the future.</p>}
+        {error && <p className="col-span-2 text-sm text-neon-red">{error}</p>}
 
         <div className="col-span-2 mt-1 flex flex-wrap items-center gap-3">
           <MainButton type="submit" disabled={saving || !valid}>{saving ? 'Saving…' : bet ? 'Save' : 'Add bet'}</MainButton>
@@ -137,7 +137,7 @@ export default function BetModal({ bet, settle = false, lastSport, onSave, onDel
               type="button"
               disabled={saving}
               onClick={() => (confirming ? run(() => onDelete(bet.id)) : setConfirming(true))}
-              className="ml-auto min-h-11 cursor-pointer px-2 text-sm font-medium hover:underline disabled:opacity-50 text-red-400"
+              className="ml-auto min-h-11 cursor-pointer px-2 text-sm font-medium hover:underline disabled:opacity-50 text-neon-red"
             >
               {confirming ? 'Tap again to remove' : 'Remove'}
             </button>

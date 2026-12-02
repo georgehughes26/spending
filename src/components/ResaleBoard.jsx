@@ -17,7 +17,7 @@ function Column({ status, label, items, onOpen, itemCount }) {
     <div
       ref={setNodeRef}
       className={`flex w-72 shrink-0 flex-col rounded-2xl border p-3 transition-colors duration-150 sm:w-auto sm:flex-1 ${
-        isOver ? ' border-emerald-400/50 bg-emerald-500/10' : ' border-white/10 bg-white/[0.03]'
+        isOver ? 'border-neon-green/50 bg-neon-green/10' : 'border-white/10 bg-white/[0.03]'
       }`}
     >
       <div className="mb-3 flex items-center gap-2 px-1">

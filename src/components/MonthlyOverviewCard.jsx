@@ -4,9 +4,9 @@ import { AnimatedNumber } from './motion'
 import { formatGBP } from '../utils/format'
 
 function barColor(percentSpent) {
-  if (percentSpent <= 50) return 'bg-emerald-500'
-  if (percentSpent <= 75) return 'bg-amber-500'
-  return 'bg-red-500'
+  if (percentSpent <= 50) return 'bg-neon-green'
+  if (percentSpent <= 75) return 'bg-neon-yellow'
+  return 'bg-neon-red'
 }
 
 function ArrowIcon({ up }) {
@@ -22,7 +22,7 @@ function ArrowIcon({ up }) {
 function ChangeBadge({ change }) {
   if (change == null || Math.round(Math.abs(change)) === 0) return null
   const up = change > 0
-  const tone = up ? ' text-red-400' : ' text-emerald-400'
+  const tone = up ? 'text-neon-red' : 'text-neon-green'
   return (
     <span className={`inline-flex items-center gap-0.5 text-xs font-medium ${tone}`}>
       <ArrowIcon up={up} />
@@ -36,9 +36,9 @@ export default function MonthlyOverviewCard({ income, spent, saved, categories =
   const changeByCategory = Object.fromEntries((comparison?.categories ?? []).map((c) => [c.name, c.change]))
 
   const stats = [
-    { label: 'Income', value: income, tone: ' text-zinc-100' },
-    { label: 'Spent', value: spent, tone: ' text-red-400', change: comparison?.overallChange },
-    { label: 'Saved', value: saved, tone: ' text-emerald-400' },
+    { label: 'Income', value: income, tone: 'text-zinc-100' },
+    { label: 'Spent', value: spent, tone: 'text-neon-red', change: comparison?.overallChange },
+    { label: 'Saved', value: saved, tone: 'text-neon-green' },
   ]
 
   return (
@@ -59,7 +59,7 @@ export default function MonthlyOverviewCard({ income, spent, saved, categories =
 
       <div className="mt-5 border-t border-white/10 pt-4">
         <div className="flex items-center justify-between text-sm">
-          <span className=" text-zinc-400">Spent this month</span>
+          <span className="text-zinc-400">Spent this month</span>
           <span className="font-semibold tabular-nums text-zinc-100">{percentSpent}%</span>
         </div>
         <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white/10">
@@ -78,7 +78,7 @@ export default function MonthlyOverviewCard({ income, spent, saved, categories =
           <ul className="flex flex-col divide-y divide-white/10">
             {categories.map((c) => (
               <li key={c.name} className="flex items-center justify-between py-2 text-sm">
-                <span className=" text-zinc-300">{c.name}</span>
+                <span className="text-zinc-300">{c.name}</span>
                 <span className="flex items-center gap-2">
                   <ChangeBadge change={changeByCategory[c.name]} />
                   <span className="font-medium text-zinc-100">{formatGBP(c.amount)}</span>

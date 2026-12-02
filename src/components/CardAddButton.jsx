@@ -11,7 +11,7 @@ export default function CardAddButton({ label, onClick }) {
       onClick={onClick}
       aria-label={label}
       title={label}
-      className="-my-2 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full transition-colors duration-150 bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25"
+      className="-my-2 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full transition-colors duration-150 bg-neon-green/15 text-neon-green hover:bg-neon-green/25"
     >
       <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M10 4v12M4 10h12" /></svg>
     </motion.button>

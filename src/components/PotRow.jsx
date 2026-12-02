@@ -36,7 +36,7 @@ export default function PotRow({ pot, onUpdate, onDelete }) {
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="min-h-11 min-w-0 flex-1 rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-zinc-100 outline-none focus:border-emerald-400"
+            className="min-h-11 min-w-0 flex-1 rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-zinc-100 outline-none focus:border-neon-green"
           />
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -51,13 +51,13 @@ export default function PotRow({ pot, onUpdate, onDelete }) {
                 onChange={(e) => setPercentage(e.target.value)}
                 className="w-full bg-transparent text-zinc-100 outline-none"
               />
-              <span className=" text-zinc-400">%</span>
+              <span className="text-zinc-400">%</span>
             </div>
           </label>
           <label className="text-sm">
             <span className="mb-1 block text-zinc-400">Starting balance</span>
             <div className="flex min-h-11 items-center rounded-lg border border-white/15 bg-white/5 px-3">
-              <span className=" text-zinc-400">£</span>
+              <span className="text-zinc-400">£</span>
               <input
                 type="number"
                 min="0"
@@ -71,7 +71,7 @@ export default function PotRow({ pot, onUpdate, onDelete }) {
           <label className="text-sm">
             <span className="mb-1 block text-zinc-400">Target (optional)</span>
             <div className="flex min-h-11 items-center rounded-lg border border-white/15 bg-white/5 px-3">
-              <span className=" text-zinc-400">£</span>
+              <span className="text-zinc-400">£</span>
               <input
                 type="number"
                 min="0"
@@ -88,7 +88,7 @@ export default function PotRow({ pot, onUpdate, onDelete }) {
               type="date"
               value={targetDate}
               onChange={(e) => setTargetDate(e.target.value)}
-              className="min-h-11 w-full rounded-lg border border-white/15 bg-white/5 px-3 text-zinc-100 outline-none focus:border-emerald-400"
+              className="min-h-11 w-full rounded-lg border border-white/15 bg-white/5 px-3 text-zinc-100 outline-none focus:border-neon-green"
             />
           </label>
         </div>
@@ -97,7 +97,7 @@ export default function PotRow({ pot, onUpdate, onDelete }) {
             type="button"
             onClick={handleSave}
             disabled={saving}
-            className="min-h-11 cursor-pointer rounded-lg bg-emerald-400 px-4 text-sm font-medium text-zinc-950 transition-colors duration-150 hover:bg-emerald-300 disabled:opacity-50"
+            className="min-h-11 cursor-pointer rounded-lg bg-neon-green px-4 text-sm font-medium text-zinc-950 transition-colors duration-150 hover:bg-neon-green/85 disabled:opacity-50"
           >
             Save
           </motion.button>
@@ -116,7 +116,7 @@ export default function PotRow({ pot, onUpdate, onDelete }) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3 text-sm">
       <div>
-        <span className=" text-zinc-200">{pot.name}</span>{' '}
+        <span className="text-zinc-200">{pot.name}</span>{' '}
         <span className="text-xs text-zinc-400">({Math.round(pot.percentage * 100)}%)</span>
         <div className="text-xs text-zinc-400">
           {formatGBP(pot.starting_balance)} starting
@@ -128,14 +128,14 @@ export default function PotRow({ pot, onUpdate, onDelete }) {
         <motion.button {...tapScale}
           type="button"
           onClick={() => setEditing(true)}
-          className="min-h-11 min-w-11 cursor-pointer rounded-lg px-3 text-sm font-medium text-emerald-400 transition-colors duration-150 hover:bg-emerald-500/10 hover:text-emerald-400"
+          className="min-h-11 min-w-11 cursor-pointer rounded-lg px-3 text-sm font-medium text-neon-green transition-colors duration-150 hover:bg-neon-green/10 hover:text-neon-green"
         >
           Edit
         </motion.button>
         <motion.button {...tapScale}
           type="button"
           onClick={() => onDelete(pot.id)}
-          className="min-h-11 min-w-11 cursor-pointer rounded-lg px-3 text-sm font-medium text-red-400 transition-colors duration-150 hover:bg-red-500/10 hover:text-red-400"
+          className="min-h-11 min-w-11 cursor-pointer rounded-lg px-3 text-sm font-medium text-neon-red transition-colors duration-150 hover:bg-neon-red/10 hover:text-neon-red"
         >
           Delete
         </motion.button>

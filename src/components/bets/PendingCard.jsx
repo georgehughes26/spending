@@ -19,7 +19,7 @@ export default function PendingCard({ bets, onSettle, onEdit }) {
                 {bet.sport} · {weekday(bet.bet_date)} {dayMonth(bet.bet_date)} · {money(bet.stake)} staked
               </span>
             </span>
-            <button type="button" aria-label={`Edit ${bet.name}`} onClick={() => onEdit(bet)} className="min-h-11 shrink-0 cursor-pointer px-1 text-xs font-medium hover:underline text-emerald-400">
+            <button type="button" aria-label={`Edit ${bet.name}`} onClick={() => onEdit(bet)} className="min-h-11 shrink-0 cursor-pointer px-1 text-xs font-medium hover:underline text-neon-green">
               Edit
             </button>
             <GhostButton aria-label={`Settle ${bet.name}`} onClick={() => onSettle(bet)}>Settle</GhostButton>

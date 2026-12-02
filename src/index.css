@@ -1,6 +1,13 @@
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
 @import "tailwindcss";
 
+/* The app's three colours. Same values as src/utils/colors.js. */
+@theme {
+  --color-neon-green: #00e676;
+  --color-neon-yellow: #ffea00;
+  --color-neon-red: #ff3131;
+}
+
 :root {
   color-scheme: dark;
   --surface-dark: #141f18;
@@ -20,14 +27,14 @@ html, body, #root {
 
 body {
   background:
-    radial-gradient(ellipse 900px 500px at 15% -10%, rgba(52, 211, 153, 0.10), transparent),
-    radial-gradient(ellipse 700px 500px at 100% 0%, rgba(16, 185, 129, 0.08), transparent),
+    radial-gradient(ellipse 900px 500px at 15% -10%, rgba(0, 230, 118, 0.10), transparent),
+    radial-gradient(ellipse 700px 500px at 100% 0%, rgba(0, 230, 118, 0.08), transparent),
     var(--page-dark);
   color: #f4f4f5;
 }
 
 ::selection {
-  background: rgba(52, 211, 153, 0.25);
+  background: rgba(0, 230, 118, 0.25);
 }
 
 @media (prefers-reduced-motion: reduce) {

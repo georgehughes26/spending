@@ -20,12 +20,12 @@ export default function NetWorthCard({ assets, liabilities, netWorthHistory, cha
   return (
     <Card
       title="Net Worth"
-      className="!border-0 bg-gradient-to-br from-emerald-500 to-teal-600 !shadow-[0_16px_40px_-12px_rgba(16,185,129,0.35)]"
-      titleClassName=" !text-emerald-50"
+      className="!border-neon-green/40 bg-gradient-to-br from-neon-green/25 to-neon-green/5 !shadow-[0_16px_40px_-12px_rgba(0,230,118,0.25)]"
+      titleClassName="!text-neon-green"
     >
       <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
         <AnimatedNumber value={current} className="block text-5xl font-bold tracking-tight tabular-nums text-white sm:text-6xl" />
-        <span className={`text-sm font-semibold ${monthlyChange >= 0 ? 'text-emerald-100' : 'text-red-100'}`}>
+        <span className={`rounded-full bg-black/40 px-3 py-1 text-sm font-semibold ${monthlyChange >= 0 ? 'text-neon-green' : 'text-neon-red'}`}>
           {formatGBP(monthlyChange, { showSign: true })} {changeLabel}
         </span>
       </div>
@@ -48,7 +48,7 @@ export default function NetWorthCard({ assets, liabilities, netWorthHistory, cha
             {liabilities.map((l) => (
               <div key={l.label} className="flex items-center justify-between gap-2">
                 <dt className="text-white/80">{l.label}</dt>
-                <dd className="font-medium text-red-100">{formatGBP(l.value)}</dd>
+                <dd className="font-medium text-neon-red">{formatGBP(l.value)}</dd>
               </div>
             ))}
           </>

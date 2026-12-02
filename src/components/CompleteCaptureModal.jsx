@@ -49,7 +49,7 @@ export default function CompleteCaptureModal({ item, onCancel, onConfirm }) {
             {...tapScale}
             type="button"
             onClick={() => onConfirm(completedDate)}
-            className="min-h-11 flex-1 cursor-pointer rounded-lg bg-emerald-400 text-sm font-medium text-zinc-950"
+            className="min-h-11 flex-1 cursor-pointer rounded-lg bg-neon-green text-sm font-medium text-zinc-950"
           >
             Mark completed
           </motion.button>

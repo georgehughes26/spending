@@ -58,7 +58,7 @@ const icons = {
 const navItemClass = ({ isActive }) =>
   `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors duration-150 ${
     isActive
-      ? ' bg-emerald-400 text-zinc-950'
+      ? 'bg-neon-green text-zinc-950'
       : 'text-zinc-400 hover:bg-white/5 hover:text-zinc-100'
   }`
 
@@ -69,7 +69,7 @@ const navItemClass = ({ isActive }) =>
 // which is the platform-standard mobile nav pattern.
 const mobileTabItemClass = ({ isActive }) =>
   `flex flex-1 flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium whitespace-nowrap transition-colors duration-150 [&_svg]:h-5 [&_svg]:w-5 ${
-    isActive ? ' text-emerald-400' : 'text-zinc-500'
+    isActive ? 'text-neon-green' : 'text-zinc-500'
   }`
 
 function RequireAuth({ children }) {
@@ -145,7 +145,7 @@ function Shell({ children }) {
           that mobile has its own top header and bottom tab bar below. */}
       <aside className="sticky top-0 z-10 hidden flex-shrink-0 bg-zinc-950 lg:flex lg:h-svh lg:w-64 lg:flex-col lg:justify-between">
         <div className="px-6 py-6">
-          <h1 className="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-300">
+          <h1 className="text-xl font-bold text-neon-green">
             George
           </h1>
           <p className="mt-0.5 text-xs text-zinc-500">Smart Spending Management</p>
@@ -156,7 +156,7 @@ function Shell({ children }) {
             <motion.button {...tapScale}
               type="button"
               onClick={signOut}
-              className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-zinc-400 transition-colors duration-150 hover:bg-white/5 hover:text-red-400"
+              className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-zinc-400 transition-colors duration-150 hover:bg-white/5 hover:text-neon-red"
             >
               {icons.signOut} Sign out
             </motion.button>
@@ -167,7 +167,7 @@ function Shell({ children }) {
       {/* Mobile top header -- wordmark only, nav lives in the bottom tab
           bar so it doesn't compete for the same row. */}
       <header className="sticky top-0 z-10 bg-zinc-950 px-5 py-4 lg:hidden">
-        <h1 className="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-300">
+        <h1 className="text-xl font-bold text-neon-green">
           George
         </h1>
       </header>

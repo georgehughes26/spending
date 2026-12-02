@@ -18,13 +18,13 @@ function StageTab({ status, label, count, active, onClick }) {
       onClick={onClick}
       className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition-colors duration-150 ${
         active
-          ? ' border-emerald-400 bg-emerald-400 text-zinc-950'
-          : ' border-white/15 text-zinc-300'
+          ? 'border-neon-green bg-neon-green text-zinc-950'
+          : 'border-white/15 text-zinc-300'
       }`}
     >
-      <span className={`h-2 w-2 rounded-[2px] ${active ? ' bg-zinc-950' : box}`} />
+      <span className={`h-2 w-2 rounded-[2px] ${active ? 'bg-zinc-950' : box}`} />
       {label}
-      <span className={`rounded-full px-1.5 text-xs ${active ? ' bg-zinc-950/20' : ' bg-white/10'}`}>
+      <span className={`rounded-full px-1.5 text-xs ${active ? 'bg-zinc-950/20' : 'bg-white/10'}`}>
         {count}
       </span>
     </motion.button>

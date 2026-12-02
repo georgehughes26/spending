@@ -24,11 +24,11 @@ export default function MonthlyReviewCard({ review, spendingByCategory }) {
         </div>
         <div>
           <div className="text-xs uppercase tracking-wide text-zinc-500">Spent</div>
-          <div className="mt-1 font-semibold text-red-300">{formatGBP(spent)}</div>
+          <div className="mt-1 font-semibold text-neon-red">{formatGBP(spent)}</div>
         </div>
         <div>
           <div className="text-xs uppercase tracking-wide text-zinc-500">Saved</div>
-          <div className="mt-1 font-semibold text-emerald-400">{formatGBP(saved)}</div>
+          <div className="mt-1 font-semibold text-neon-green">{formatGBP(saved)}</div>
         </div>
       </div>
 
@@ -46,7 +46,7 @@ export default function MonthlyReviewCard({ review, spendingByCategory }) {
       <dl className="flex flex-col gap-3 border-t border-zinc-800 pt-4 text-sm">
         <div>
           <dt className="text-xs uppercase tracking-wide text-zinc-500">Net worth change</dt>
-          <dd className={`mt-1 font-medium ${netWorthChange >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+          <dd className={`mt-1 font-medium ${netWorthChange >= 0 ? 'text-neon-green' : 'text-neon-red'}`}>
             {formatGBP(netWorthChange, { showSign: true })}
           </dd>
         </div>

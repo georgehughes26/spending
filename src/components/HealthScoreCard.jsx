@@ -2,10 +2,10 @@ import Card from './Card'
 import ProgressBar from './ProgressBar'
 
 const ratingColor = {
-  Excellent: 'text-emerald-400',
-  Good: 'text-emerald-300',
-  Moderate: 'text-amber-400',
-  Poor: 'text-red-400',
+  Excellent: 'text-neon-green',
+  Good: 'text-neon-green',
+  Moderate: 'text-neon-yellow',
+  Poor: 'text-neon-red',
 }
 
 export default function HealthScoreCard({ health }) {
@@ -38,7 +38,7 @@ export default function HealthScoreCard({ health }) {
           <ul className="flex flex-col gap-2 text-sm text-zinc-300">
             {suggestions.map((s) => (
               <li key={s} className="flex gap-2">
-                <span className="text-emerald-300" aria-hidden="true">→</span>
+                <span className="text-neon-green" aria-hidden="true">→</span>
                 <span>{s}</span>
               </li>
             ))}

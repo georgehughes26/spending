@@ -31,8 +31,8 @@ function SyncLine({ sync }) {
   return (
     <div className="mt-1 text-sm text-zinc-400">
       <p>Garmin: {garmin ? `updated ${garmin}` : 'not connected yet'} · MyFitnessPal: {mfp ? `updated ${mfp}` : 'not connected yet'}</p>
-      {sync?.garmin_error && <p className=" text-amber-400">{sync.garmin_error}</p>}
-      {sync?.mfp_error && <p className=" text-amber-400">{sync.mfp_error}</p>}
+      {sync?.garmin_error && <p className="text-neon-yellow">{sync.garmin_error}</p>}
+      {sync?.mfp_error && <p className="text-neon-yellow">{sync.mfp_error}</p>}
     </div>
   )
 }
@@ -117,7 +117,7 @@ export default function HealthPage() {
         </div>
       </div>
 
-      {error && <p className="mb-4 text-sm text-red-400">Couldn't refresh: {error}</p>}
+      {error && <p className="mb-4 text-sm text-neon-red">Couldn't refresh: {error}</p>}
 
       <FadeInStagger className="flex flex-col gap-5">
         <FadeInItem>

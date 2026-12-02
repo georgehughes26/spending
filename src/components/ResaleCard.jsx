@@ -7,10 +7,10 @@ const COURIER_INITIAL = { Evri: 'E', InPost: 'I', 'Royal Mail': 'R' }
 
 // One colour-coded stage per item, matching its board column.
 export const STAGE_META = {
-  purchased: { label: 'Purchased', box: ' bg-zinc-600', border: ' border-l-zinc-600' },
-  listed: { label: 'Listed', box: ' bg-amber-500', border: ' border-l-amber-500' },
-  sold: { label: 'Sold', box: ' bg-emerald-500/60', border: ' border-l-emerald-500/60' },
-  completed: { label: 'Completed', box: ' bg-emerald-700 opacity-60', border: ' border-l-emerald-700/60' },
+  purchased: { label: 'Purchased', box: 'bg-zinc-600', border: 'border-l-zinc-600' },
+  listed: { label: 'Listed', box: 'bg-neon-yellow', border: 'border-l-neon-yellow' },
+  sold: { label: 'Sold', box: 'bg-neon-green', border: 'border-l-neon-green' },
+  completed: { label: 'Completed', box: 'bg-neon-green/35', border: 'border-l-neon-green/35' },
 }
 
 // Pure presentation, no drag hooks -- shared by the draggable card in the
@@ -32,8 +32,8 @@ export function ResaleCardVisual({ item, dragging = false }) {
         dragging ? 'rotate-2 cursor-grabbing shadow-xl' : 'cursor-grab hover:shadow-md active:cursor-grabbing'
       } ${
         completed
-          ? ' opacity-60 border-white/5 bg-white/[0.02]'
-          : ' border-white/10 bg-white/5'
+          ? 'opacity-60 border-white/5 bg-white/[0.02]'
+          : 'border-white/10 bg-white/5'
       }`}
     >
       <div className="mb-1.5 flex items-start justify-between gap-2">
@@ -53,12 +53,12 @@ export function ResaleCardVisual({ item, dragging = false }) {
           {formatGBP(allInCost, { pence: true })}
         </div>
         {profit != null && (
-          <span className={`text-sm font-bold ${profit >= 0 ? ' text-emerald-400' : ' text-red-400'}`}>
+          <span className={`text-sm font-bold ${profit >= 0 ? 'text-neon-green' : 'text-neon-red'}`}>
             {formatGBP(profit, { pence: true, showSign: true })}
           </span>
         )}
         {profit == null && (pendingProfit ?? potentialProfit) != null && (
-          <span className="text-xs font-medium text-emerald-400">
+          <span className="text-xs font-medium text-neon-green">
             est. {formatGBP(pendingProfit ?? potentialProfit, { pence: true, showSign: true })}
           </span>
         )}

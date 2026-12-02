@@ -45,7 +45,7 @@ export default function WeekEntryRow({ weekStart, weekEnd, categories, initialSp
       >
         <span className="flex items-center gap-2 text-zinc-200">
           {formatWeekRange(weekStart, weekEnd)}
-          {hasData && <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />}
+          {hasData && <span className="h-1.5 w-1.5 rounded-full bg-neon-green" aria-hidden="true" />}
         </span>
         <span className="flex items-center gap-3">
           <span className="font-medium text-zinc-100">{formatGBP(total)}</span>
@@ -66,12 +66,12 @@ export default function WeekEntryRow({ weekStart, weekEnd, categories, initialSp
               />
             ))}
           </div>
-          {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
+          {error && <p className="mt-3 text-sm text-neon-red">{error}</p>}
           <motion.button {...tapScale}
             type="button"
             onClick={handleSave}
             disabled={saving}
-            className="mt-4 min-h-11 cursor-pointer rounded-lg bg-emerald-400 px-4 py-2 text-sm font-medium text-zinc-950 transition-colors duration-150 hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
+            className="mt-4 min-h-11 cursor-pointer rounded-lg bg-neon-green px-4 py-2 text-sm font-medium text-zinc-950 transition-colors duration-150 hover:bg-neon-green/85 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saving ? 'Saving…' : 'Save week'}
           </motion.button>

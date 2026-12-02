@@ -2,7 +2,7 @@ import { motion } from 'framer-motion'
 import { tapScale } from '../motion'
 
 export const inputClass =
-  'min-h-11 w-full min-w-0 rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-zinc-100 outline-none focus:border-emerald-400'
+  'min-h-11 w-full min-w-0 rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-zinc-100 outline-none focus:border-neon-green'
 
 export function Note({ children }) {
   return <p className="mb-4 text-sm text-zinc-400">{children}</p>
@@ -17,7 +17,7 @@ export function TooltipBox({ title, lines }) {
     <div className="rounded-lg border border-[var(--border-dark)] bg-[var(--surface-dark)] px-3 py-2 text-xs shadow-sm">
       <div className="mb-1 font-medium text-zinc-100">{title}</div>
       {lines.filter(Boolean).map((line) => (
-        <div key={line} className=" text-zinc-300">{line}</div>
+        <div key={line} className="text-zinc-300">{line}</div>
       ))}
     </div>
   )
@@ -84,7 +84,7 @@ export function MainButton({ children, ...props }) {
       {...tapScale}
       type="button"
       {...props}
-      className="min-h-11 cursor-pointer rounded-lg bg-emerald-400 px-5 text-sm font-medium text-zinc-950 disabled:cursor-not-allowed disabled:opacity-50"
+      className="min-h-11 cursor-pointer rounded-lg bg-neon-green px-5 text-sm font-medium text-zinc-950 disabled:cursor-not-allowed disabled:opacity-50"
     >
       {children}
     </motion.button>

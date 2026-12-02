@@ -6,7 +6,7 @@ import { tapScale } from './motion'
 import { formatGBP } from '../utils/format'
 
 const inputClass =
-  'min-h-11 w-full min-w-0 rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-zinc-100 outline-none focus:border-emerald-400'
+  'min-h-11 w-full min-w-0 rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-zinc-100 outline-none focus:border-neon-green'
 
 const today = () => new Date().toISOString().slice(0, 10)
 
@@ -31,8 +31,8 @@ const COST_LISTS = {
 
 function AmountInput({ value, onChange }) {
   return (
-    <div className="flex h-11 items-center rounded-lg border border-white/15 bg-white/5 px-3 text-sm focus-within:border-emerald-400">
-      <span className=" text-zinc-400">£</span>
+    <div className="flex h-11 items-center rounded-lg border border-white/15 bg-white/5 px-3 text-sm focus-within:border-neon-green">
+      <span className="text-zinc-400">£</span>
       <input
         type="number"
         min="0"
@@ -108,13 +108,13 @@ function AddCostModal({ kind, onAdd, onClose }) {
             </label>
           </div>
         </div>
-        {error && <p className="mb-3 text-sm text-red-400">{error}</p>}
+        {error && <p className="mb-3 text-sm text-neon-red">{error}</p>}
         <div className="flex items-center gap-3">
           <motion.button
             {...tapScale}
             type="submit"
             disabled={saving || !label.trim()}
-            className="min-h-11 flex-1 cursor-pointer rounded-lg bg-emerald-400 text-sm font-medium text-zinc-950 disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-11 flex-1 cursor-pointer rounded-lg bg-neon-green text-sm font-medium text-zinc-950 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saving ? 'Adding…' : 'Add'}
           </motion.button>
@@ -169,15 +169,15 @@ function CostRow({ cost, onUpdate, onDelete, moveTo }) {
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputClass} />
           <AmountInput value={amount} onChange={setAmount} />
         </div>
-        {error && <p className="text-sm text-red-400">{error}</p>}
+        {error && <p className="text-sm text-neon-red">{error}</p>}
         <div className="flex items-center gap-3">
-          <motion.button {...tapScale} type="button" onClick={handleSave} disabled={saving || !label.trim()} className="min-h-9 cursor-pointer whitespace-nowrap rounded-lg bg-emerald-400 px-4 text-sm font-medium text-zinc-950 disabled:opacity-50">
+          <motion.button {...tapScale} type="button" onClick={handleSave} disabled={saving || !label.trim()} className="min-h-9 cursor-pointer whitespace-nowrap rounded-lg bg-neon-green px-4 text-sm font-medium text-zinc-950 disabled:opacity-50">
             Save
           </motion.button>
           <motion.button {...tapScale} type="button" onClick={() => setEditing(false)} className="min-h-9 cursor-pointer px-2 text-sm text-zinc-400">
             Cancel
           </motion.button>
-          <button type="button" onClick={handleMove} disabled={saving} className="ml-auto min-h-9 cursor-pointer px-2 text-xs font-medium text-emerald-400 hover:underline disabled:opacity-50">
+          <button type="button" onClick={handleMove} disabled={saving} className="ml-auto min-h-9 cursor-pointer px-2 text-xs font-medium text-neon-green hover:underline disabled:opacity-50">
             Move to {COST_LISTS[moveTo].title}
           </button>
         </div>
@@ -192,10 +192,10 @@ function CostRow({ cost, onUpdate, onDelete, moveTo }) {
       </span>
       <span className="flex shrink-0 items-center gap-3">
         <span className="font-medium text-zinc-100">{formatGBP(cost.amount, { pence: true })}</span>
-        <button type="button" onClick={() => setEditing(true)} className="cursor-pointer text-xs font-medium text-emerald-400 hover:underline">
+        <button type="button" onClick={() => setEditing(true)} className="cursor-pointer text-xs font-medium text-neon-green hover:underline">
           Edit
         </button>
-        <button type="button" onClick={() => onDelete(cost.id)} className="cursor-pointer text-xs font-medium text-red-400 hover:underline">
+        <button type="button" onClick={() => onDelete(cost.id)} className="cursor-pointer text-xs font-medium text-neon-red hover:underline">
           Remove
         </button>
       </span>
@@ -228,7 +228,7 @@ export default function ResaleCostsCard({ kind, costs, onAdd, onUpdate, onDelete
       )}
       {costs.length > 0 && (
         <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-3 text-sm">
-          <span className=" text-zinc-400">Total</span>
+          <span className="text-zinc-400">Total</span>
           <span className="font-medium text-zinc-100">{formatGBP(total, { pence: true })}</span>
         </div>
       )}

@@ -3,16 +3,17 @@ import Card from './Card'
 import { AnimatedNumber } from './motion'
 import { formatGBP } from '../utils/format'
 import { formatMonthYear } from '../utils/format'
+import { GREEN } from '../utils/colors'
 
 function ChartTooltip({ active, payload }) {
   if (!active || !payload?.length) return null
   const point = payload[0].payload
   return (
     <div className="rounded-lg border border-[var(--border-dark)] bg-[var(--surface-dark)] px-3 py-2 text-xs shadow-sm">
-      <div className=" text-zinc-400">{formatMonthYear(point.month)}</div>
+      <div className="text-zinc-400">{formatMonthYear(point.month)}</div>
       <div className="font-medium text-zinc-100">{formatGBP(point.total)}</div>
       {point.delta != null && (
-        <div className={`mt-0.5 font-medium ${point.delta >= 0 ? ' text-emerald-400' : ' text-red-400'}`}>
+        <div className={`mt-0.5 font-medium ${point.delta >= 0 ? 'text-neon-green' : 'text-neon-red'}`}>
           {formatGBP(point.delta, { showSign: true })} vs last month
         </div>
       )}
@@ -21,7 +22,7 @@ function ChartTooltip({ active, payload }) {
 }
 
 export default function TotalSavingsCard({ goals, history = [] }) {
-  const accent = '#34d399'
+  const accent = GREEN
   const axisColor = '#a1a1aa'
   const total = goals.reduce((t, g) => t + g.current, 0)
   const baseData = history.length > 0 ? history : [{ month: new Date().toISOString(), total }]
@@ -69,7 +70,7 @@ export default function TotalSavingsCard({ goals, history = [] }) {
           const share = total > 0 ? Math.round((goal.current / total) * 100) : 0
           return (
             <li key={goal.id} className="flex items-center justify-between py-2 text-sm">
-              <span className=" text-zinc-300">
+              <span className="text-zinc-300">
                 {goal.name} <span className="text-xs text-zinc-400">({share}%)</span>
               </span>
               <span className="font-medium text-zinc-100">{formatGBP(goal.current)}</span>

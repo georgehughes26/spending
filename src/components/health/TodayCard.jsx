@@ -28,7 +28,7 @@ function Progress({ label, value, target, text }) {
   return (
     <div>
       <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
-        <span className=" text-zinc-400">{label}</span>
+        <span className="text-zinc-400">{label}</span>
         <span className="font-medium text-zinc-100">{text}</span>
       </div>
       <ProgressBar value={target > 0 ? ((value ?? 0) / target) * 100 : 0} />
@@ -91,8 +91,8 @@ export default function TodayCard({ today, yesterday, days, settings, onWater, o
             onClick={() => setWhich(k)}
             className={`min-h-11 cursor-pointer rounded-lg border text-sm font-medium capitalize ${
               which === k
-                ? ' border-emerald-400 text-emerald-400'
-                : ' border-white/15 text-zinc-400'
+                ? 'border-neon-green text-neon-green'
+                : 'border-white/15 text-zinc-400'
             }`}
           >
             {k}
@@ -111,7 +111,7 @@ export default function TodayCard({ today, yesterday, days, settings, onWater, o
                 type="button"
                 aria-label={`Add ${ml} ml`}
                 onClick={() => changeWater(ml)}
-                className="min-h-12 cursor-pointer rounded-lg text-sm font-medium transition-colors duration-150 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
+                className="min-h-12 cursor-pointer rounded-lg text-sm font-medium transition-colors duration-150 bg-neon-green/15 text-neon-green hover:bg-neon-green/25"
               >
                 <span className="block leading-tight">+{label}</span>
                 {label !== `${ml} ml` && <span className="block text-xs leading-tight font-normal">{ml} ml</span>}
@@ -138,7 +138,7 @@ export default function TodayCard({ today, yesterday, days, settings, onWater, o
           </label>
           <GhostButton type="submit" disabled={!(Number(waist) > 0)}>Save</GhostButton>
         </form>
-        {error && <p className="text-sm text-red-400">{error}</p>}
+        {error && <p className="text-sm text-neon-red">{error}</p>}
       </div>
     </Card>
   )

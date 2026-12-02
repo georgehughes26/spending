@@ -29,7 +29,7 @@ function Header() {
       <h2 className="text-lg font-semibold text-zinc-100">Dashboard</h2>
       <Link
         to="/settings"
-        className="flex h-11 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors duration-150 bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25"
+        className="flex h-11 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors duration-150 bg-neon-green/15 text-neon-green hover:bg-neon-green/25"
       >
         <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
           <circle cx="10" cy="10" r="2.8" />
@@ -64,7 +64,7 @@ export default function DashboardPage() {
     return (
       <main className="mx-auto max-w-7xl px-6 py-6">
         <Header />
-        <p className="text-sm text-red-400">Couldn't load your data: {error}</p>
+        <p className="text-sm text-neon-red">Couldn't load your data: {error}</p>
       </main>
     )
   }
@@ -82,7 +82,7 @@ export default function DashboardPage() {
     <main className="mx-auto max-w-7xl px-6 py-6">
       <Header />
       {entries.length === 0 && (
-        <p className="mb-5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-400">
+        <p className="mb-5 rounded-lg border border-neon-green/40 bg-neon-green/10 px-4 py-3 text-sm text-neon-green">
           No monthly entries yet. Figures below use your starting balances. Add your first month on the Data Entry page.
         </p>
       )}

@@ -30,7 +30,7 @@ export default function SignInPage() {
   return (
     <div className="flex min-h-svh items-center justify-center px-6">
       <div className="w-full max-w-sm">
-        <h1 className="mb-1 text-center text-xl font-semibold text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-300">
+        <h1 className="mb-1 text-center text-xl font-semibold text-neon-green">
           George
         </h1>
         <p className="text-center text-sm text-zinc-400">Smart Spending Management</p>
@@ -47,7 +47,7 @@ export default function SignInPage() {
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. George"
               autoFocus
-              className="min-h-11 w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-zinc-100 outline-none focus:border-emerald-400"
+              className="min-h-11 w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-zinc-100 outline-none focus:border-neon-green"
             />
           </label>
 
@@ -61,16 +61,16 @@ export default function SignInPage() {
               value={pin}
               onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
               placeholder="••••"
-              className="min-h-11 w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 tracking-[0.3em] text-zinc-100 outline-none focus:border-emerald-400"
+              className="min-h-11 w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 tracking-[0.3em] text-zinc-100 outline-none focus:border-neon-green"
             />
           </label>
 
-          {error && <p className="text-sm text-red-400">{error}</p>}
+          {error && <p className="text-sm text-neon-red">{error}</p>}
 
           <motion.button {...tapScale}
             type="submit"
             disabled={submitting || !name.trim() || pin.length !== 4}
-            className="min-h-11 cursor-pointer rounded-lg bg-emerald-400 px-4 py-2.5 text-sm font-medium text-zinc-950 transition-colors duration-150 hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-11 cursor-pointer rounded-lg bg-neon-green px-4 py-2.5 text-sm font-medium text-zinc-950 transition-colors duration-150 hover:bg-neon-green/85 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {submitting ? 'Please wait…' : mode === 'signin' ? 'Sign in' : 'Sign up'}
           </motion.button>

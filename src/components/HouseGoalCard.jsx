@@ -27,12 +27,12 @@ export default function HouseGoalCard({ goal }) {
 
       <div className="mb-2 flex items-baseline justify-between">
         <AnimatedNumber value={currentDeposit} className="block text-2xl font-semibold tabular-nums text-zinc-100" />
-        <span className="text-sm font-medium text-emerald-400">{progress.toFixed(1)}%</span>
+        <span className="text-sm font-medium text-neon-green">{progress.toFixed(1)}%</span>
       </div>
       <ProgressBar value={progress} className="mb-4" />
 
       <div className="mb-4 flex items-center justify-between text-sm">
-        <span className=" text-zinc-400">Estimated purchase</span>
+        <span className="text-zinc-400">Estimated purchase</span>
         <span className="font-medium text-zinc-100">{formatMonthYear(expectedPurchaseDate)}</span>
       </div>
 

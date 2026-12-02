@@ -6,10 +6,10 @@ import { COLUMNS, itemColumn } from '../utils/resaleStages'
 import { formatDDMM, formatGBP, formatMonthYear } from '../utils/format'
 
 const STATUS_STYLES = {
-  purchased: ' bg-white/10 text-zinc-300',
-  listed: ' bg-amber-500/10 text-amber-300',
-  sold: ' bg-emerald-500/10 text-emerald-400',
-  completed: ' bg-emerald-500/20 text-emerald-300',
+  purchased: 'bg-white/10 text-zinc-300',
+  listed: 'bg-neon-yellow/10 text-neon-yellow',
+  sold: 'bg-neon-green/10 text-neon-green',
+  completed: 'bg-neon-green/20 text-neon-green',
 }
 const STATUS_LABELS = { purchased: 'Purchased', listed: 'Listed', sold: 'Sold', completed: 'Completed' }
 const SHIPPING_COMPANIES = ['Evri', 'InPost', 'Royal Mail']
@@ -17,7 +17,7 @@ const BOUGHT_FROM_OPTIONS = ['Vinted', 'eBay', 'Other']
 const SOLD_ON_OPTIONS = ['Vinted', 'eBay', 'Website', 'Other']
 
 const inputClass =
-  'min-h-11 w-full rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-zinc-100 outline-none focus:border-emerald-400'
+  'min-h-11 w-full rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-zinc-100 outline-none focus:border-neon-green'
 
 export default function ResaleDetailModal({ item, onClose, onUpdate, onDelete, onMoveToStage }) {
   const [editing, setEditing] = useState(false)
@@ -112,7 +112,7 @@ export default function ResaleDetailModal({ item, onClose, onUpdate, onDelete, o
                     {...tapScale}
                     type="button"
                     onClick={() => onMoveToStage(item, col.status)}
-                    className="min-h-11 cursor-pointer rounded-lg border px-3 text-sm font-medium transition-colors duration-150 border-white/15 text-zinc-300 hover:border-emerald-400 hover:text-emerald-400"
+                    className="min-h-11 cursor-pointer rounded-lg border px-3 text-sm font-medium transition-colors duration-150 border-white/15 text-zinc-300 hover:border-neon-green hover:text-neon-green"
                   >
                     {col.label}
                   </motion.button>
@@ -121,7 +121,7 @@ export default function ResaleDetailModal({ item, onClose, onUpdate, onDelete, o
             </div>
           )}
 
-          {error && <p className="mb-3 text-sm text-red-400">{error}</p>}
+          {error && <p className="mb-3 text-sm text-neon-red">{error}</p>}
 
           {editing ? (
             <div className="mb-4 flex flex-col gap-3">
@@ -181,10 +181,10 @@ export default function ResaleDetailModal({ item, onClose, onUpdate, onDelete, o
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Notes (optional)"
                 rows={2}
-                className="w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-emerald-400"
+                className="w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-neon-green"
               />
               <div className="flex items-center gap-3">
-                <motion.button {...tapScale} type="button" onClick={handleSaveEdit} disabled={saving} className="min-h-11 cursor-pointer rounded-lg bg-emerald-400 px-4 text-sm font-medium text-zinc-950 disabled:opacity-50">
+                <motion.button {...tapScale} type="button" onClick={handleSaveEdit} disabled={saving} className="min-h-11 cursor-pointer rounded-lg bg-neon-green px-4 text-sm font-medium text-zinc-950 disabled:opacity-50">
                   Save
                 </motion.button>
                 <motion.button {...tapScale} type="button" onClick={() => setEditing(false)} className="min-h-11 cursor-pointer px-2 text-sm text-zinc-400">
@@ -231,7 +231,7 @@ export default function ResaleDetailModal({ item, onClose, onUpdate, onDelete, o
               {(profit != null || estimatedProfit != null) && (
                 <div>
                   <div className="text-xs uppercase tracking-wide text-zinc-400">{profit != null ? 'Profit' : 'Est. profit'}</div>
-                  <div className={`font-medium ${(profit ?? estimatedProfit) >= 0 ? ' text-emerald-400' : ' text-red-400'}`}>
+                  <div className={`font-medium ${(profit ?? estimatedProfit) >= 0 ? 'text-neon-green' : 'text-neon-red'}`}>
                     {formatGBP(profit ?? estimatedProfit, { pence: true, showSign: true })}
                   </div>
                 </div>
@@ -247,7 +247,7 @@ export default function ResaleDetailModal({ item, onClose, onUpdate, onDelete, o
               </span>
             )}
             {!editing && (
-              <motion.button {...tapScale} type="button" onClick={() => setEditing(true)} className="min-h-11 cursor-pointer rounded-lg px-3 text-sm font-medium text-emerald-400">
+              <motion.button {...tapScale} type="button" onClick={() => setEditing(true)} className="min-h-11 cursor-pointer rounded-lg px-3 text-sm font-medium text-neon-green">
                 Edit
               </motion.button>
             )}
@@ -260,7 +260,7 @@ export default function ResaleDetailModal({ item, onClose, onUpdate, onDelete, o
                   onClose()
                 }
               }}
-              className="min-h-11 cursor-pointer rounded-lg px-3 text-sm font-medium text-red-400"
+              className="min-h-11 cursor-pointer rounded-lg px-3 text-sm font-medium text-neon-red"
             >
               Delete
             </motion.button>

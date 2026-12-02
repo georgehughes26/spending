@@ -27,11 +27,11 @@ function FixedCostRow({ cost, onUpdate, onRemove, removeLabel, showRange }) {
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="min-w-0 flex-1 rounded-lg border border-white/15 bg-white/5 px-3 py-2.5 text-sm text-zinc-100 outline-none focus:border-emerald-400"
+          className="min-w-0 flex-1 rounded-lg border border-white/15 bg-white/5 px-3 py-2.5 text-sm text-zinc-100 outline-none focus:border-neon-green"
         />
         <div className="flex items-center gap-2">
-          <div className="flex w-28 items-center rounded-lg border border-white/15 bg-white/5 px-2 py-2.5 focus-within:border-emerald-400">
-            <span className=" text-zinc-400">£</span>
+          <div className="flex w-28 items-center rounded-lg border border-white/15 bg-white/5 px-2 py-2.5 focus-within:border-neon-green">
+            <span className="text-zinc-400">£</span>
             <input
               type="number"
               min="0"
@@ -45,7 +45,7 @@ function FixedCostRow({ cost, onUpdate, onRemove, removeLabel, showRange }) {
             type="button"
             onClick={handleSave}
             disabled={saving}
-            className="min-h-11 cursor-pointer whitespace-nowrap rounded-lg bg-emerald-400 px-4 py-2.5 text-sm font-medium text-zinc-950 transition-colors duration-150 hover:bg-emerald-300 disabled:opacity-50"
+            className="min-h-11 cursor-pointer whitespace-nowrap rounded-lg bg-neon-green px-4 py-2.5 text-sm font-medium text-zinc-950 transition-colors duration-150 hover:bg-neon-green/85 disabled:opacity-50"
           >
             Save
           </motion.button>
@@ -64,7 +64,7 @@ function FixedCostRow({ cost, onUpdate, onRemove, removeLabel, showRange }) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2 text-sm">
       <div>
-        <span className=" text-zinc-200">{cost.name}</span>
+        <span className="text-zinc-200">{cost.name}</span>
         {showRange && cost.start_month && (
           <div className="text-xs text-zinc-400">
             {cost.end_month
@@ -78,14 +78,14 @@ function FixedCostRow({ cost, onUpdate, onRemove, removeLabel, showRange }) {
         <motion.button {...tapScale}
           type="button"
           onClick={() => setEditing(true)}
-          className="min-h-11 min-w-11 cursor-pointer rounded-lg px-3 text-sm font-medium text-emerald-400 transition-colors duration-150 hover:bg-emerald-500/10 hover:text-emerald-400"
+          className="min-h-11 min-w-11 cursor-pointer rounded-lg px-3 text-sm font-medium text-neon-green transition-colors duration-150 hover:bg-neon-green/10 hover:text-neon-green"
         >
           Edit
         </motion.button>
         <motion.button {...tapScale}
           type="button"
           onClick={() => onRemove(cost.id)}
-          className="min-h-11 cursor-pointer whitespace-nowrap rounded-lg px-3 text-sm font-medium text-red-400 transition-colors duration-150 hover:bg-red-500/10 hover:text-red-400"
+          className="min-h-11 cursor-pointer whitespace-nowrap rounded-lg px-3 text-sm font-medium text-neon-red transition-colors duration-150 hover:bg-neon-red/10 hover:text-neon-red"
         >
           {removeLabel}
         </motion.button>
@@ -149,11 +149,11 @@ export default function FixedCostsCard({
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
           placeholder="e.g. Rent"
-          className="min-w-0 flex-1 rounded-lg border border-white/15 bg-white/5 px-3 py-2.5 text-sm text-zinc-100 outline-none focus:border-emerald-400"
+          className="min-w-0 flex-1 rounded-lg border border-white/15 bg-white/5 px-3 py-2.5 text-sm text-zinc-100 outline-none focus:border-neon-green"
         />
         <div className="flex items-center gap-2">
-          <div className="flex w-28 items-center rounded-lg border border-white/15 bg-white/5 px-2 py-2.5 text-sm focus-within:border-emerald-400">
-            <span className=" text-zinc-400">£</span>
+          <div className="flex w-28 items-center rounded-lg border border-white/15 bg-white/5 px-2 py-2.5 text-sm focus-within:border-neon-green">
+            <span className="text-zinc-400">£</span>
             <input
               type="number"
               min="0"
@@ -167,7 +167,7 @@ export default function FixedCostsCard({
           <motion.button {...tapScale}
             type="submit"
             disabled={adding || !newName.trim()}
-            className="min-h-11 flex-1 cursor-pointer whitespace-nowrap rounded-lg bg-emerald-400 px-4 py-2.5 text-sm font-medium text-zinc-950 transition-colors duration-150 hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
+            className="min-h-11 flex-1 cursor-pointer whitespace-nowrap rounded-lg bg-neon-green px-4 py-2.5 text-sm font-medium text-zinc-950 transition-colors duration-150 hover:bg-neon-green/85 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
           >
             Add
           </motion.button>
@@ -175,7 +175,7 @@ export default function FixedCostsCard({
       </form>
 
       <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-4 text-sm">
-        <span className=" text-zinc-400">Total fixed costs</span>
+        <span className="text-zinc-400">Total fixed costs</span>
         <span className="font-medium text-zinc-100">{formatGBP(total)}</span>
       </div>
     </Card>

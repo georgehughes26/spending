@@ -9,7 +9,7 @@ export default function ProgressBar({ value, className = '', barClassName = '' }
       aria-valuemax={100}
     >
       <div
-        className={`h-full rounded-full bg-emerald-400 transition-[width] duration-300 ${barClassName}`}
+        className={`h-full rounded-full bg-neon-green transition-[width] duration-300 ${barClassName}`}
         style={{ width: `${pct}%` }}
       />
     </div>

@@ -34,7 +34,7 @@ export default function BankCallbackPage() {
   return (
     <div className="mx-auto max-w-lg px-6 py-16">
       <Card title="Connecting your bank">
-        <p className={status === 'error' ? 'text-red-300' : 'text-zinc-300'}>{message}</p>
+        <p className={status === 'error' ? 'text-neon-red' : 'text-zinc-300'}>{message}</p>
       </Card>
     </div>
   )

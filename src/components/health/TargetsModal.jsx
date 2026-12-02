@@ -38,7 +38,7 @@ export default function TargetsModal({ settings, onSave, onClose }) {
             <input type={type} step="any" min={type === 'number' ? 0 : undefined} value={form[key]} onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))} className={inputClass} />
           </label>
         ))}
-        {error && <p className="col-span-2 text-sm text-red-400">{error}</p>}
+        {error && <p className="col-span-2 text-sm text-neon-red">{error}</p>}
         <div className="col-span-2 flex gap-3">
           <MainButton type="submit">Save</MainButton>
           <GhostButton onClick={onClose}>Cancel</GhostButton>

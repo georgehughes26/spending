@@ -18,7 +18,7 @@ import { HOURS_LOG, MILEAGE_LOG } from '../utils/resaleLogs'
 import { formatGBP } from '../utils/format'
 
 const inputClass =
-  'min-h-11 w-full rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-zinc-100 outline-none focus:border-emerald-400'
+  'min-h-11 w-full rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-zinc-100 outline-none focus:border-neon-green'
 
 const BOUGHT_FROM_OPTIONS = ['Vinted', 'eBay', 'Other']
 
@@ -88,25 +88,25 @@ function AddItemForm({ items, onAdd, onClose }) {
         <label className="text-sm">
           <span className="mb-1 block text-zinc-400">Cost price</span>
           <div className="flex h-11 items-center rounded-lg border border-white/15 bg-white/5 px-3">
-            <span className=" text-zinc-400">£</span>
+            <span className="text-zinc-400">£</span>
             <input type="number" min="0" step="0.01" value={form.costPrice} onChange={set('costPrice')} className="w-full bg-transparent px-1 text-zinc-100 outline-none" />
           </div>
         </label>
         <label className="text-sm">
           <span className="mb-1 block text-zinc-400">Target sell price (optional)</span>
           <div className="flex h-11 items-center rounded-lg border border-white/15 bg-white/5 px-3">
-            <span className=" text-zinc-400">£</span>
+            <span className="text-zinc-400">£</span>
             <input type="number" min="0" step="0.01" value={form.targetPrice} onChange={set('targetPrice')} className="w-full bg-transparent px-1 text-zinc-100 outline-none" />
           </div>
         </label>
       </div>
-      {error && <p className="text-sm text-red-400">{error}</p>}
+      {error && <p className="text-sm text-neon-red">{error}</p>}
       <div className="flex items-center gap-3">
         <motion.button
           {...tapScale}
           type="submit"
           disabled={adding || !form.name.trim()}
-          className="min-h-11 flex-1 cursor-pointer rounded-lg bg-emerald-400 text-sm font-medium text-zinc-950 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none sm:px-6"
+          className="min-h-11 flex-1 cursor-pointer rounded-lg bg-neon-green text-sm font-medium text-zinc-950 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none sm:px-6"
         >
           {adding ? 'Adding…' : 'Add to stock'}
         </motion.button>
@@ -146,8 +146,8 @@ function PerformanceHero({ summary }) {
   return (
     <Card
       title="Performance"
-      className="!border-0 bg-gradient-to-br from-emerald-500 to-teal-600 !shadow-[0_16px_40px_-12px_rgba(16,185,129,0.35)]"
-      titleClassName=" !text-emerald-50"
+      className="!border-neon-green/40 bg-gradient-to-br from-neon-green/25 to-neon-green/5 !shadow-[0_16px_40px_-12px_rgba(0,230,118,0.25)]"
+      titleClassName="!text-neon-green"
     >
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div className="flex flex-wrap gap-x-8 gap-y-3">
@@ -251,7 +251,7 @@ export default function ResalePage() {
       </div>
 
       {error && (
-        <p className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400">
+        <p className="mb-4 rounded-lg border border-neon-red/30 bg-neon-red/10 px-4 py-3 text-sm text-neon-red">
           Couldn't load your stock: {error}
         </p>
       )}
@@ -318,7 +318,7 @@ export default function ResalePage() {
         {...tapScale}
         type="button"
         onClick={() => setAddingItem(true)}
-        className="fixed bottom-24 right-4 z-30 flex h-14 cursor-pointer items-center justify-center gap-2 rounded-full bg-emerald-400 px-4 text-sm font-semibold text-zinc-950 shadow-[0_8px_24px_-4px_rgba(219,39,119,0.5)] sm:pl-4 sm:pr-5 lg:bottom-6 lg:right-6"
+        className="fixed bottom-24 right-4 z-30 flex h-14 cursor-pointer items-center justify-center gap-2 rounded-full bg-neon-green px-4 text-sm font-semibold text-zinc-950 shadow-[0_8px_24px_-4px_rgba(0,230,118,0.35)] sm:pl-4 sm:pr-5 lg:bottom-6 lg:right-6"
         aria-label="Add stock"
       >
         <svg viewBox="0 0 20 20" className="h-6 w-6 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M10 4v12M4 10h12" /></svg>

@@ -72,7 +72,7 @@ function StatTip({ active, payload, stat }) {
 
 function Dot({ cx, cy, payload, value, t, r = 4 }) {
   if (value == null || cx == null || cy == null) return null
-  return <circle cx={cx} cy={cy} r={r} fill={payload.nightOut ? t.missed : t.accent} stroke={t.surface} strokeWidth={2} />
+  return <circle cx={cx} cy={cy} r={r} fill={payload.nightOut ? t.caution : t.accent} stroke={t.surface} strokeWidth={2} />
 }
 
 function Figure({ label, value, stat }) {
@@ -194,7 +194,7 @@ export default function RecoveryCard({ rows, wholePlan, onNightOut }) {
               {stats.map((stat) => <Mini key={stat.key} stat={stat} rows={rows} t={t} wholePlan={wholePlan} />)}
             </div>
             {name === 'Recovery' && (
-              <Legend items={[{ kind: 'dot', color: t.accent, label: 'Normal night' }, { kind: 'dot', color: t.missed, label: 'After a night out' }]} />
+              <Legend items={[{ kind: 'dot', color: t.accent, label: 'Normal night' }, { kind: 'dot', color: t.caution, label: 'After a night out' }]} />
             )}
           </section>
         ))}
@@ -213,15 +213,15 @@ export default function RecoveryCard({ rows, wholePlan, onNightOut }) {
                 onClick={() => toggle(r)}
                 className={`min-h-11 cursor-pointer rounded-lg border text-sm font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 sm:px-4 ${
                   r.nightOut
-                    ? 'border-amber-600 bg-amber-500/20 text-amber-200'
-                    : ' border-white/15 text-zinc-300'
+                    ? 'border-neon-yellow bg-neon-yellow/20 text-neon-yellow'
+                    : 'border-white/15 text-zinc-300'
                 }`}
               >
                 {weekday(r.date)}
               </button>
             ))}
           </div>
-          {error && <p className="mt-2 text-sm text-red-400">{error}</p>}
+          {error && <p className="mt-2 text-sm text-neon-red">{error}</p>}
         </div>
       )}
     </Card>
