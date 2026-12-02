@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Bar, CartesianGrid, Cell, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, CartesianGrid, Cell, ComposedChart, LabelList, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import Card from '../Card'
 import { useAuth } from '../../context/AuthContext'
 import { dayMonth, longDay, weekday } from '../../lib/health/dates'
+import { averageOf } from '../../lib/health/days'
 import { axisTick, chartTheme, niceTicks } from './chartTheme'
 import { Legend, Note, TooltipBox } from './parts'
 
@@ -18,6 +19,8 @@ const STAGES = [['Deep', 'sleepDeep'], ['REM', 'sleepRem'], ['Light', 'sleepLigh
 
 // kind: 'line' for a level that drifts up and down, 'bar' for a daily total,
 // 'sleep' for the night split into stages. `more` adds lines to the pop-up.
+// `soFar` marks numbers still changing today, left out of the average until
+// the day is over.
 const SECTIONS = [
   ['Sleep', [
     { label: 'Sleep score', key: 'sleep' },
@@ -32,11 +35,17 @@ const SECTIONS = [
   ]],
   ['Recovery', [
     { label: 'Resting heart rate', key: 'rhr', unit: ' bpm' },
-    { label: 'Body Battery high', key: 'battery', more: (p) => [p.batteryLow != null && `Lowest ${p.batteryLow}`] },
+    {
+      label: 'Body Battery on waking', key: 'battery',
+      more: (p) => [p.batteryHigh != null && `Highest ${p.batteryHigh}`, p.batteryLow != null && `Lowest ${p.batteryLow}`],
+    },
     { label: 'Stress', key: 'stress', soFar: true },
   ]],
   ['Activity', [
-    { label: 'Steps', key: 'steps', kind: 'bar', soFar: true, more: (p) => [p.stepGoal != null && `Goal ${whole(p.stepGoal)}`] },
+    {
+      label: 'Steps', key: 'steps', kind: 'bar', soFar: true, goalKey: 'stepGoal', hitKey: 'stepsHit',
+      more: (p) => [`Goal ${whole(p.stepGoal)}${p.stepsHit ? ', hit' : p.isToday ? '' : ', missed'}`],
+    },
     { label: 'Calories burned', key: 'burned', kind: 'bar', soFar: true, more: (p) => [p.burnedActive != null && `${whole(p.burnedActive)} from moving`] },
     {
       label: 'Active minutes', key: 'intensity', kind: 'bar', soFar: true,
@@ -67,24 +76,42 @@ function Dot({ cx, cy, payload, value, t, r = 4 }) {
   return <circle cx={cx} cy={cy} r={r} fill={payload.nightOut ? t.missed : t.accent} stroke={t.surface} strokeWidth={2} />
 }
 
+function Figure({ label, value, stat }) {
+  return (
+    <div>
+      <div className="text-lg leading-tight font-semibold text-zinc-900 dark:text-zinc-100">{value == null ? '—' : formatOf(stat)(value)}</div>
+      <div className="text-xs text-zinc-500 dark:text-zinc-400">{label}</div>
+    </div>
+  )
+}
+
+const Tick = ({ x, y, width, index, rows, hitKey, t }) =>
+  rows[index]?.[hitKey] ? <text x={x + width / 2} y={y - 4} textAnchor="middle" fontSize={12} fontWeight={700} fill={t.ink}>✓</text> : null
+
 function Mini({ stat, rows, t, wholePlan }) {
   const logged = rows.filter((r) => r[stat.key] != null)
-  const latest = logged[logged.length - 1]
-  const values = logged.map((r) => r[stat.key])
+  const today = rows.find((r) => r.isToday)
+  const average = averageOf(rows, stat.key, stat.soFar)
+  // Days with a different goal are still judged by their own; the line and
+  // key show the latest one.
+  const goal = stat.goalKey ? rows.filter((r) => !r.future).pop()?.[stat.goalKey] : null
+  const judged = logged.filter((r) => !r.isToday || r[stat.hitKey])
+  const values = [...logged.map((r) => r[stat.key]), ...(goal ? [goal * 1.1] : [])]
   const fromZero = Boolean(stat.kind)
+  const barColor = (r) => (stat.hitKey && !r[stat.hitKey] ? t.muted : t.accent)
   const ticks = !logged.length ? [0, 1]
     : fromZero ? niceTicks(0, Math.max(...values, 1), 3)
       : niceTicks(Math.max(0, Math.min(...values) - 2), Math.max(...values) + 2, 3)
   const bar = { maxBarSize: 20, isAnimationActive: false }
   return (
     <div className="min-w-0">
-      <div className="flex items-baseline justify-between gap-2">
-        <span className="text-sm text-zinc-600 dark:text-zinc-400">{stat.label}</span>
-        <span className="text-right text-sm font-semibold whitespace-nowrap text-zinc-900 dark:text-zinc-100">
-          {latest ? formatOf(stat)(latest[stat.key]) : '—'}
-          {latest && stat.soFar && latest.isToday && <span className="font-normal text-zinc-500 dark:text-zinc-400"> so far</span>}
-        </span>
-      </div>
+      <div className="mb-1.5 text-sm text-zinc-600 dark:text-zinc-400">{stat.label}</div>
+      {logged.length > 0 && (
+        <div className="flex gap-6">
+          {today && <Figure stat={stat} value={today[stat.key]} label={stat.soFar ? 'Today so far' : 'Today'} />}
+          <Figure stat={stat} value={average} label={wholePlan ? 'Plan average' : 'Week average'} />
+        </div>
+      )}
       {logged.length === 0 ? (
         <p className="py-8 text-sm text-zinc-500 dark:text-zinc-400">Nothing from Garmin yet.</p>
       ) : (
@@ -102,14 +129,16 @@ function Mini({ stat, rows, t, wholePlan }) {
                 interval={wholePlan ? 'preserveStartEnd' : 0}
                 padding={fromZero ? undefined : { left: 8, right: 8 }}
               />
-              <YAxis domain={[ticks[0], ticks[ticks.length - 1]]} ticks={ticks} tickFormatter={short} tick={axisTick(t)} axisLine={false} tickLine={false} />
+              <YAxis domain={[ticks[0], ticks[ticks.length - 1]]} ticks={ticks} interval={0} tickFormatter={short} tick={axisTick(t)} axisLine={false} tickLine={false} />
               <Tooltip content={<StatTip stat={stat} />} cursor={fromZero ? { fill: t.weekend } : { stroke: t.muted }} />
               {!fromZero && <Line dataKey={stat.key} stroke={t.muted} strokeWidth={2} isAnimationActive={false} dot={<Dot t={t} />} activeDot={<Dot t={t} r={6} />} />}
               {stat.kind === 'bar' && (
                 <Bar dataKey={stat.key} radius={[4, 4, 0, 0]} {...bar}>
-                  {rows.map((r) => <Cell key={r.date} fill={t.accent} fillOpacity={r.isToday ? 0.55 : 1} />)}
+                  {rows.map((r) => <Cell key={r.date} fill={barColor(r)} fillOpacity={r.isToday && !r[stat.hitKey] ? 0.55 : 1} />)}
+                  {stat.hitKey && !wholePlan && <LabelList content={<Tick rows={rows} hitKey={stat.hitKey} t={t} />} />}
                 </Bar>
               )}
+              {goal && <ReferenceLine y={goal} stroke={t.axis} strokeWidth={1.5} />}
               {stat.kind === 'sleep' && STAGES.map(([name, key], i) => (
                 <Bar key={key} name={name} dataKey={key} stackId="night" fill={t.sleep[i]} stroke={t.surface} strokeWidth={1} {...bar} />
               ))}
@@ -117,6 +146,18 @@ function Mini({ stat, rows, t, wholePlan }) {
             </ComposedChart>
           </ResponsiveContainer>
         </div>
+      )}
+      {stat.hitKey && logged.length > 0 && (
+        <>
+          <p className="mt-2 text-sm text-zinc-700 dark:text-zinc-300">Goal hit {judged.filter((r) => r[stat.hitKey]).length} of {judged.length} day{judged.length === 1 ? '' : 's'}</p>
+          <Legend
+            items={[
+              { kind: 'bar', color: t.accent, label: wholePlan ? 'Hit' : 'Hit ✓' },
+              { kind: 'bar', color: t.muted, label: 'Not hit' },
+              { kind: 'line', color: t.axis, label: `Goal ${whole(goal)}` },
+            ]}
+          />
+        </>
       )}
       {stat.kind === 'sleep' && logged.length > 0 && (
         <Legend

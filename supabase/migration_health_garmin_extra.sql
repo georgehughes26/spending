@@ -1,5 +1,6 @@
--- Run this once in the Supabase SQL Editor, after migration_health.sql and
--- before pushing the code that uses it. Adds more of Garmin's daily numbers.
+-- Run this in the Supabase SQL Editor, after migration_health.sql and before
+-- pushing the code that uses it. Adds more of Garmin's daily numbers. Safe to
+-- run again: it only adds what's missing.
 
 alter table health_days
   add column if not exists step_goal numeric,
@@ -7,7 +8,8 @@ alter table health_days
   add column if not exists sleep_rem_min numeric,
   add column if not exists sleep_light_min numeric,
   add column if not exists sleep_awake_min numeric,
-  add column if not exists battery_high numeric,  -- Body Battery
+  add column if not exists battery_wake numeric,  -- Body Battery on waking
+  add column if not exists battery_high numeric,
   add column if not exists battery_low numeric,
   add column if not exists stress numeric,        -- all-day average
   add column if not exists kcal_burned numeric,   -- total, including at rest

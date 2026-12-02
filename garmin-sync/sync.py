@@ -7,6 +7,7 @@ have been run once. Prints counts only, never health numbers.
 import os
 import random
 import sys
+import time
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -15,8 +16,9 @@ from store import Store
 HEALTH_DAYS = 3      # re-read recent days, since Garmin updates them late
 WORKOUT_DAYS = 7     # long enough to pick up edits made in Garmin Connect
 FIRST_RUN_DAYS = 45
-DAY_VERSION = 1      # raise this after adding numbers, to refill older days
-OLD_DAYS_PER_RUN = 10
+DAY_VERSION = 2      # raise this after adding numbers, to refill older days
+OLD_DAYS_PER_RUN = 60
+PAUSE_SECONDS = 1    # between older days, to go easy on Garmin
 
 
 def today():
@@ -33,6 +35,13 @@ def minutes(seconds):
 
 def zero_or_more(value):
     return value if isinstance(value, (int, float)) and value >= 0 else None
+
+
+def wake_battery(summary, sleep):
+    """Body Battery on waking, or the last reading of the night without it."""
+    night = [p for p in sleep.get("sleepBodyBattery") or [] if positive(p.get("value"))]
+    last = max(night, key=lambda p: p.get("startGMT") or 0)["value"] if night else None
+    return positive(summary.get("bodyBatteryAtWakeTime")) or last
 
 
 def health_row(garmin, day):
@@ -54,6 +63,7 @@ def health_row(garmin, day):
 
     summary = garmin.get_user_summary(d) or {}
     row["rhr"] = positive(summary.get("restingHeartRate")) or positive(sleep.get("restingHeartRate"))
+    row["battery_wake"] = wake_battery(summary, sleep)
     row["battery_high"] = positive(summary.get("bodyBatteryHighestValue"))
     row["battery_low"] = positive(summary.get("bodyBatteryLowestValue"))
     row["stress"] = positive(summary.get("averageStressLevel"))
@@ -151,10 +161,11 @@ def sync(garmin, store, user_id, run_date):
 
 
 def fill_old_days(garmin, store, user_id, start, run_date):
-    """Fills blanks in older days, a few each run to go easy on Garmin.
+    """Fills blanks in every older day back to the start of the plan.
 
-    Only blanks: whatever is already saved for a day stays as it is. Days are
-    picked at random so one that Garmin can't answer never blocks the others.
+    Only blanks: whatever is already saved for a day stays as it is. If Garmin
+    says to slow down, it stops and the next run carries on. Days are picked at
+    random so one that Garmin can't answer never blocks the others.
     """
     saved = {r["date"]: r for r in store.get("health_days", select="*", user_id=f"eq.{user_id}", date=f"gte.{start.isoformat()}")}
     newest = run_date - timedelta(days=HEALTH_DAYS)
@@ -162,6 +173,7 @@ def fill_old_days(garmin, store, user_id, start, run_date):
     todo = [d for d in days if ((saved.get(d.isoformat()) or {}).get("garmin_v") or 0) < DAY_VERSION]
     for day in random.sample(todo, min(OLD_DAYS_PER_RUN, len(todo))):
         before = saved.get(day.isoformat()) or {}
+        time.sleep(PAUSE_SECONDS)
         try:
             row = health_row(garmin, day)
         except Exception as err:
