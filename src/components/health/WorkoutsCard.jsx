@@ -25,11 +25,11 @@ function details(w) {
 
 export default function WorkoutsCard({ workouts }) {
   return (
-    <Card title="Workouts" className="h-full">
+    <Card title="Workouts" className="lg:self-start">
       {workouts.length === 0 ? (
         <p className="text-sm text-zinc-500 dark:text-zinc-400">No workouts from Garmin for this week yet.</p>
       ) : (
-        <ul className="flex max-h-96 flex-col divide-y divide-zinc-200 overflow-y-auto dark:divide-white/10">
+        <ul className="flex max-h-96 flex-col lg:max-h-[46rem] divide-y divide-zinc-200 overflow-y-auto dark:divide-white/10">
           {workouts.map((w) => (
             <li key={w.activity_id} className="py-2.5">
               <div className="flex items-baseline justify-between gap-3 text-sm">

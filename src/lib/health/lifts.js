@@ -28,10 +28,11 @@ export function compare(now, before) {
   return { label: `${d > 0 ? '+' : ''}${plural(d)}`, direction: Math.sign(d) }
 }
 
-// Go up once every set hits its target reps, otherwise stay.
+// Go up once every set hits its target reps, otherwise stay. A target of 0
+// reps means AMRAP (as many as you can), so there's only a total to beat.
 export function nextTime(now, exercise) {
   const { target_sets: sets, target_reps: reps, step_kg: step } = exercise
-  if (now.kg == null) return `Beat ${sum(now.reps)} total reps`
+  if (now.kg == null || reps === 0) return `Beat ${sum(now.reps)} total reps${now.kg == null ? '' : ` at ${trim(now.kg)} kg`}`
   const goal = `${sets}x${reps}`
   const done = now.reps.slice().sort((a, b) => b - a).slice(0, sets)
   if (done.length >= sets && done.every((r) => r >= reps)) {

@@ -5,6 +5,8 @@ export function chartTheme(theme) {
   return {
     accent: dark ? '#10b981' : '#db2777',
     missed: '#d97706',
+    // Deep, REM, light: one colour in three strengths, strongest for deep.
+    sleep: dark ? ['#a7f3d0', '#10b981', '#047857'] : ['#831843', '#db2777', '#f472b6'],
     muted: dark ? '#71717a' : '#a1a1aa',
     axis: dark ? '#a1a1aa' : '#71717a',
     grid: dark ? 'rgba(255,255,255,0.08)' : '#e4e4e7',

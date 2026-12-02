@@ -1,6 +1,7 @@
 import { isWeekend } from './dates'
 
 const num = (v) => (v == null ? null : Number(v))
+const hours = (mins) => (mins == null ? null : Number(mins) / 60)
 
 // Over by a little isn't a miss: the old page allowed 100 kcal too.
 export const KCAL_LEEWAY = 100
@@ -14,6 +15,9 @@ export function dayRows(days, settings, dates, today) {
     const protein = num(d.protein_g)
     const water = num(d.water_ml) || null
     const done = date < today
+    const staged = d.sleep_deep_min != null && d.sleep_rem_min != null && d.sleep_light_min != null
+    const moderate = num(d.moderate_min)
+    const vigorous = num(d.vigorous_min)
     return {
       date,
       weekend: isWeekend(date),
@@ -32,7 +36,22 @@ export function dayRows(days, settings, dates, today) {
       sleepHours: num(d.sleep_hours),
       rhr: num(d.rhr),
       hrv: num(d.hrv_ms),
+      sleepDeep: staged ? hours(d.sleep_deep_min) : null,
+      sleepRem: staged ? hours(d.sleep_rem_min) : null,
+      sleepLight: staged ? hours(d.sleep_light_min) : null,
+      sleepUnsplit: staged ? null : num(d.sleep_hours),
+      sleepAwake: num(d.sleep_awake_min),
+      battery: num(d.battery_high),
+      batteryLow: num(d.battery_low),
+      stress: num(d.stress),
       steps: num(d.steps),
+      stepGoal: num(d.step_goal),
+      burned: num(d.kcal_burned),
+      burnedActive: num(d.kcal_active),
+      moderate,
+      vigorous,
+      // Garmin counts vigorous minutes double.
+      intensity: moderate == null && vigorous == null ? null : (moderate ?? 0) + 2 * (vigorous ?? 0),
       nightOut: Boolean(d.night_out),
     }
   })

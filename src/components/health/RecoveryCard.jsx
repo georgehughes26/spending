@@ -1,21 +1,62 @@
 import { useState } from 'react'
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, CartesianGrid, Cell, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import Card from '../Card'
 import { useAuth } from '../../context/AuthContext'
 import { dayMonth, longDay, weekday } from '../../lib/health/dates'
 import { axisTick, chartTheme, niceTicks } from './chartTheme'
 import { Legend, Note, TooltipBox } from './parts'
 
-function RecoveryTip({ active, payload, dataKey, unit }) {
+const whole = (v) => Math.round(v).toLocaleString('en-GB')
+const short = (v) => (v >= 1000 ? `${v / 1000}k` : v)
+
+export function asTime(hours) {
+  const mins = Math.round(hours * 60)
+  return `${Math.floor(mins / 60)}h ${mins % 60}m`
+}
+
+const STAGES = [['Deep', 'sleepDeep'], ['REM', 'sleepRem'], ['Light', 'sleepLight']]
+
+// kind: 'line' for a level that drifts up and down, 'bar' for a daily total,
+// 'sleep' for the night split into stages. `more` adds lines to the pop-up.
+const SECTIONS = [
+  ['Sleep', [
+    { label: 'Sleep score', key: 'sleep' },
+    {
+      label: 'Time asleep', key: 'sleepHours', kind: 'sleep', format: asTime,
+      more: (p) => [
+        ...STAGES.map(([name, key]) => p[key] != null && `${name} ${asTime(p[key])}`),
+        p.sleepAwake != null && `Awake ${asTime(p.sleepAwake / 60)}`,
+      ],
+    },
+    { label: 'Overnight HRV', key: 'hrv', unit: ' ms' },
+  ]],
+  ['Recovery', [
+    { label: 'Resting heart rate', key: 'rhr', unit: ' bpm' },
+    { label: 'Body Battery high', key: 'battery', more: (p) => [p.batteryLow != null && `Lowest ${p.batteryLow}`] },
+    { label: 'Stress', key: 'stress', soFar: true },
+  ]],
+  ['Activity', [
+    { label: 'Steps', key: 'steps', kind: 'bar', soFar: true, more: (p) => [p.stepGoal != null && `Goal ${whole(p.stepGoal)}`] },
+    { label: 'Calories burned', key: 'burned', kind: 'bar', soFar: true, more: (p) => [p.burnedActive != null && `${whole(p.burnedActive)} from moving`] },
+    {
+      label: 'Active minutes', key: 'intensity', kind: 'bar', soFar: true,
+      more: (p) => [`${p.moderate ?? 0} moderate, ${p.vigorous ?? 0} vigorous`, p.vigorous > 0 && 'Vigorous counts double'],
+    },
+  ]],
+]
+
+const formatOf = (stat) => stat.format ?? ((v) => `${whole(v)}${stat.unit ?? ''}`)
+
+function StatTip({ active, payload, stat }) {
   const p = payload?.[0]?.payload
-  if (!active || !p || p[dataKey] == null) return null
+  if (!active || !p || p[stat.key] == null) return null
   return (
     <TooltipBox
       title={longDay(p.date)}
       lines={[
-        `${p[dataKey]}${unit}`,
-        dataKey === 'sleep' && p.sleepHours != null && `${p.sleepHours.toFixed(1)} hours asleep`,
-        p.nightOut && 'After a night out',
+        `${formatOf(stat)(p[stat.key])}${stat.soFar && p.isToday ? ' so far' : ''}`,
+        ...(stat.more?.(p) ?? []),
+        stat.kind !== 'bar' && p.nightOut && 'After a night out',
       ]}
     />
   )
@@ -26,23 +67,30 @@ function Dot({ cx, cy, payload, value, t, r = 4 }) {
   return <circle cx={cx} cy={cy} r={r} fill={payload.nightOut ? t.missed : t.accent} stroke={t.surface} strokeWidth={2} />
 }
 
-function Mini({ label, unit, rows, dataKey, t, wholePlan }) {
-  const logged = rows.filter((r) => r[dataKey] != null)
+function Mini({ stat, rows, t, wholePlan }) {
+  const logged = rows.filter((r) => r[stat.key] != null)
   const latest = logged[logged.length - 1]
-  const values = logged.map((r) => r[dataKey])
-  const ticks = logged.length ? niceTicks(Math.min(...values) - 2, Math.max(...values) + 2, 3) : [0, 1]
+  const values = logged.map((r) => r[stat.key])
+  const fromZero = Boolean(stat.kind)
+  const ticks = !logged.length ? [0, 1]
+    : fromZero ? niceTicks(0, Math.max(...values, 1), 3)
+      : niceTicks(Math.max(0, Math.min(...values) - 2), Math.max(...values) + 2, 3)
+  const bar = { maxBarSize: 20, isAnimationActive: false }
   return (
     <div className="min-w-0">
       <div className="flex items-baseline justify-between gap-2">
-        <span className="text-sm text-zinc-600 dark:text-zinc-400">{label}</span>
-        <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{latest ? `${latest[dataKey]}${unit}` : '—'}</span>
+        <span className="text-sm text-zinc-600 dark:text-zinc-400">{stat.label}</span>
+        <span className="text-right text-sm font-semibold whitespace-nowrap text-zinc-900 dark:text-zinc-100">
+          {latest ? formatOf(stat)(latest[stat.key]) : '—'}
+          {latest && stat.soFar && latest.isToday && <span className="font-normal text-zinc-500 dark:text-zinc-400"> so far</span>}
+        </span>
       </div>
       {logged.length === 0 ? (
-        <p className="py-8 text-sm text-zinc-500 dark:text-zinc-400">No nights recorded.</p>
+        <p className="py-8 text-sm text-zinc-500 dark:text-zinc-400">Nothing from Garmin yet.</p>
       ) : (
-        <div className="mt-2 h-36 w-full">
+        <div className="mt-2 h-28 w-full sm:h-36">
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={rows} margin={{ top: 8, right: 10, bottom: 0, left: -26 }}>
+            <ComposedChart data={rows} margin={{ top: 8, right: 10, bottom: 0, left: -26 }}>
               <CartesianGrid stroke={t.grid} vertical={false} />
               <XAxis
                 dataKey="date"
@@ -52,14 +100,31 @@ function Mini({ label, unit, rows, dataKey, t, wholePlan }) {
                 tickLine={false}
                 minTickGap={wholePlan ? 24 : 0}
                 interval={wholePlan ? 'preserveStartEnd' : 0}
-                padding={{ left: 8, right: 8 }}
+                padding={fromZero ? undefined : { left: 8, right: 8 }}
               />
-              <YAxis domain={[ticks[0], ticks[ticks.length - 1]]} ticks={ticks} tick={axisTick(t)} axisLine={false} tickLine={false} />
-              <Tooltip content={<RecoveryTip dataKey={dataKey} unit={unit} />} cursor={{ stroke: t.muted }} />
-              <Line dataKey={dataKey} stroke={t.muted} strokeWidth={2} isAnimationActive={false} dot={<Dot t={t} />} activeDot={<Dot t={t} r={6} />} />
-            </LineChart>
+              <YAxis domain={[ticks[0], ticks[ticks.length - 1]]} ticks={ticks} tickFormatter={short} tick={axisTick(t)} axisLine={false} tickLine={false} />
+              <Tooltip content={<StatTip stat={stat} />} cursor={fromZero ? { fill: t.weekend } : { stroke: t.muted }} />
+              {!fromZero && <Line dataKey={stat.key} stroke={t.muted} strokeWidth={2} isAnimationActive={false} dot={<Dot t={t} />} activeDot={<Dot t={t} r={6} />} />}
+              {stat.kind === 'bar' && (
+                <Bar dataKey={stat.key} radius={[4, 4, 0, 0]} {...bar}>
+                  {rows.map((r) => <Cell key={r.date} fill={t.accent} fillOpacity={r.isToday ? 0.55 : 1} />)}
+                </Bar>
+              )}
+              {stat.kind === 'sleep' && STAGES.map(([name, key], i) => (
+                <Bar key={key} name={name} dataKey={key} stackId="night" fill={t.sleep[i]} stroke={t.surface} strokeWidth={1} {...bar} />
+              ))}
+              {stat.kind === 'sleep' && <Bar dataKey="sleepUnsplit" stackId="night" fill={t.muted} {...bar} />}
+            </ComposedChart>
           </ResponsiveContainer>
         </div>
+      )}
+      {stat.kind === 'sleep' && logged.length > 0 && (
+        <Legend
+          items={[
+            ...(logged.some((r) => r.sleepDeep != null) ? STAGES.map(([name], i) => ({ kind: 'bar', color: t.sleep[i], label: name })) : []),
+            ...(logged.some((r) => r.sleepUnsplit != null) ? [{ kind: 'bar', color: t.muted, label: 'Total only' }] : []),
+          ]}
+        />
       )}
     </div>
   )
@@ -80,14 +145,21 @@ export default function RecoveryCard({ rows, wholePlan, onNightOut }) {
   }
 
   return (
-    <Card title="Sleep and recovery">
-      <Note>From Garmin.</Note>
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
-        <Mini label="Sleep score" unit="" rows={rows} dataKey="sleep" t={t} wholePlan={wholePlan} />
-        <Mini label="Resting heart rate" unit=" bpm" rows={rows} dataKey="rhr" t={t} wholePlan={wholePlan} />
-        <Mini label="Overnight HRV" unit=" ms" rows={rows} dataKey="hrv" t={t} wholePlan={wholePlan} />
+    <Card title="Sleep, recovery and activity">
+      <Note>From Garmin. Hover or tap a chart for more.</Note>
+      <div className="flex flex-col gap-6">
+        {SECTIONS.map(([name, stats]) => (
+          <section key={name}>
+            <h3 className="mb-3 text-sm font-semibold text-zinc-900 dark:text-zinc-100">{name}</h3>
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
+              {stats.map((stat) => <Mini key={stat.key} stat={stat} rows={rows} t={t} wholePlan={wholePlan} />)}
+            </div>
+            {name === 'Recovery' && (
+              <Legend items={[{ kind: 'dot', color: t.accent, label: 'Normal night' }, { kind: 'dot', color: t.missed, label: 'After a night out' }]} />
+            )}
+          </section>
+        ))}
       </div>
-      <Legend items={[{ kind: 'dot', color: t.accent, label: 'Normal night' }, { kind: 'dot', color: t.missed, label: 'After a night out' }]} />
       {!wholePlan && (
         <div className="mt-4 border-t border-zinc-200 pt-4 dark:border-white/10">
           <p className="mb-2 text-sm text-zinc-600 dark:text-zinc-400">Tap the morning after a night out</p>

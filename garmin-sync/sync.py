@@ -1,10 +1,11 @@
-"""Copies Garmin sleep, heart rate, HRV, workouts and gym sets into the app.
+"""Copies Garmin sleep, recovery, activity, workouts and gym sets into the app.
 
 Run every 30 minutes by .github/workflows/garmin-sync.yml. Needs login.py to
 have been run once. Prints counts only, never health numbers.
 """
 
 import os
+import random
 import sys
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -14,6 +15,8 @@ from store import Store
 HEALTH_DAYS = 3      # re-read recent days, since Garmin updates them late
 WORKOUT_DAYS = 7     # long enough to pick up edits made in Garmin Connect
 FIRST_RUN_DAYS = 45
+DAY_VERSION = 1      # raise this after adding numbers, to refill older days
+OLD_DAYS_PER_RUN = 10
 
 
 def today():
@@ -22,6 +25,14 @@ def today():
 
 def positive(value):
     return value if isinstance(value, (int, float)) and value > 0 else None
+
+
+def minutes(seconds):
+    return round(seconds / 60) if isinstance(seconds, (int, float)) and seconds >= 0 else None
+
+
+def zero_or_more(value):
+    return value if isinstance(value, (int, float)) and value >= 0 else None
 
 
 def health_row(garmin, day):
@@ -34,13 +45,27 @@ def health_row(garmin, day):
     row["sleep_score"] = positive(((dto.get("sleepScores") or {}).get("overall") or {}).get("value"))
     seconds = positive(dto.get("sleepTimeSeconds"))
     row["sleep_hours"] = round(seconds / 3600, 2) if seconds else None
+    if seconds:
+        for stage in ("deep", "rem", "light", "awake"):
+            row[f"sleep_{stage}_min"] = minutes(dto.get(f"{stage}SleepSeconds"))
 
     hrv = garmin.get_hrv_data(d) or {}
     row["hrv_ms"] = positive((hrv.get("hrvSummary") or {}).get("lastNightAvg")) or positive(sleep.get("avgOvernightHrv"))
 
     summary = garmin.get_user_summary(d) or {}
     row["rhr"] = positive(summary.get("restingHeartRate")) or positive(sleep.get("restingHeartRate"))
+    row["battery_high"] = positive(summary.get("bodyBatteryHighestValue"))
+    row["battery_low"] = positive(summary.get("bodyBatteryLowestValue"))
+    row["stress"] = positive(summary.get("averageStressLevel"))
     row["steps"] = positive(summary.get("totalSteps"))
+    # With no steps the watch wasn't worn. Garmin still fills in the rest
+    # (calories burned at rest, 0 active minutes), but it isn't a real reading.
+    if row["steps"]:
+        row["step_goal"] = positive(summary.get("dailyStepGoal"))
+        row["kcal_burned"] = positive(summary.get("totalKilocalories"))
+        row["kcal_active"] = zero_or_more(summary.get("activeKilocalories"))
+        row["moderate_min"] = zero_or_more(summary.get("moderateIntensityMinutes"))
+        row["vigorous_min"] = zero_or_more(summary.get("vigorousIntensityMinutes"))
 
     return {k: v for k, v in row.items() if v is not None}
 
@@ -88,9 +113,11 @@ def sync(garmin, store, user_id, run_date):
         day = run_date - timedelta(days=back)
         row = health_row(garmin, day)
         if row:
-            store.upsert("health_days", {"user_id": user_id, "date": day.isoformat(), **row}, "user_id,date")
+            store.upsert(
+                "health_days", {"user_id": user_id, "date": day.isoformat(), **row, "garmin_v": DAY_VERSION}, "user_id,date"
+            )
 
-    settings = store.get("health_settings", select="lifts_from", user_id=f"eq.{user_id}")
+    settings = store.get("health_settings", select="lifts_from,start_date", user_id=f"eq.{user_id}")
     lifts_from = date.fromisoformat(settings[0]["lifts_from"]) if settings else run_date
     seen = store.get("health_workouts", select="activity_id", user_id=f"eq.{user_id}", limit="1")
     start = run_date - timedelta(days=WORKOUT_DAYS if seen else FIRST_RUN_DAYS)
@@ -117,7 +144,35 @@ def sync(garmin, store, user_id, run_date):
         # An exercise renamed in Garmin Connect leaves its old name behind.
         names = ",".join(f'"{k}"' for k in sets)
         store.delete("health_lifts", activity_id=f"eq.{row['activity_id']}", garmin_key=f"not.in.({names})")
+
+    if settings:
+        fill_old_days(garmin, store, user_id, date.fromisoformat(settings[0]["start_date"]), run_date)
     return len(activities), lifts
+
+
+def fill_old_days(garmin, store, user_id, start, run_date):
+    """Fills blanks in older days, a few each run to go easy on Garmin.
+
+    Only blanks: whatever is already saved for a day stays as it is. Days are
+    picked at random so one that Garmin can't answer never blocks the others.
+    """
+    saved = {r["date"]: r for r in store.get("health_days", select="*", user_id=f"eq.{user_id}", date=f"gte.{start.isoformat()}")}
+    newest = run_date - timedelta(days=HEALTH_DAYS)
+    days = [(start + timedelta(days=n)) for n in range((newest - start).days + 1)]
+    todo = [d for d in days if ((saved.get(d.isoformat()) or {}).get("garmin_v") or 0) < DAY_VERSION]
+    for day in random.sample(todo, min(OLD_DAYS_PER_RUN, len(todo))):
+        before = saved.get(day.isoformat()) or {}
+        try:
+            row = health_row(garmin, day)
+        except Exception as err:
+            print(f"Skipped an older day for now: {type(err).__name__}")
+            if type(err).__name__ in ("GarminConnectTooManyRequestsError", "GarminConnectAuthenticationError"):
+                return
+            continue
+        blanks = {k: v for k, v in row.items() if before.get(k) is None}
+        store.upsert(
+            "health_days", {"user_id": user_id, "date": day.isoformat(), **blanks, "garmin_v": DAY_VERSION}, "user_id,date"
+        )
 
 
 def main():

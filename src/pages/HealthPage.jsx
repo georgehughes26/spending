@@ -33,6 +33,7 @@ function SyncLine({ sync }) {
     <div className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
       <p>Garmin: {garmin ? `updated ${garmin}` : 'not connected yet'} · MyFitnessPal: {mfp ? `updated ${mfp}` : 'not connected yet'}</p>
       {sync?.garmin_error && <p className="text-amber-700 dark:text-amber-400">{sync.garmin_error}</p>}
+      {sync?.mfp_error && <p className="text-amber-700 dark:text-amber-400">{sync.mfp_error}</p>}
     </div>
   )
 }

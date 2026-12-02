@@ -31,7 +31,7 @@ function EditExercise({ exercise, onSave, onClose }) {
         name: form.name.trim(),
         session: form.session.trim() || 'Other',
         target_sets: Number(form.target_sets) || 3,
-        target_reps: Number(form.target_reps) || 8,
+        target_reps: form.target_reps === '' ? 8 : Math.round(Number(form.target_reps)),
         step_kg: form.step_kg === '' ? null : Number(form.step_kg),
       })
       onClose()
@@ -42,7 +42,7 @@ function EditExercise({ exercise, onSave, onClose }) {
 
   const fields = [
     ['name', 'Name', 'text'], ['session', 'Session', 'text'], ['target_sets', 'Target sets', 'number'],
-    ['target_reps', 'Target reps', 'number'], ['step_kg', 'Go up by, in kg (optional)', 'number'],
+    ['target_reps', 'Target reps (0 = AMRAP)', 'number'], ['step_kg', 'Go up by, in kg (optional)', 'number'],
   ]
   return (
     <Modal title="Edit exercise" onClose={onClose}>
