@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 
 const REFRESH_MS = 5 * 60 * 1000
@@ -19,8 +19,11 @@ export function useHealth(userId) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
+  const lastLoaded = useRef(null)
+
+  // Says whether anything was different this time (null if it couldn't load).
   const refresh = useCallback(async () => {
-    if (!userId) return
+    if (!userId) return null
     const mine = (table) => supabase.from(table).select('*').eq('user_id', userId)
     try {
       const [settings, days, exercises, lifts, sync] = await Promise.all([
@@ -32,8 +35,13 @@ export function useHealth(userId) {
       ])
       setData({ settings, days: days.reverse(), exercises, lifts, sync })
       setError(null)
+      const loaded = JSON.stringify([settings, days, exercises, lifts, sync])
+      const changed = loaded !== lastLoaded.current
+      lastLoaded.current = loaded
+      return changed
     } catch (err) {
       setError(err.message)
+      return null
     } finally {
       setLoading(false)
     }

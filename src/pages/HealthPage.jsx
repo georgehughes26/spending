@@ -44,6 +44,7 @@ export default function HealthPage() {
   const [picked, setPicked] = useState(null)
   const [editingTargets, setEditingTargets] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
+  const [refreshNote, setRefreshNote] = useState(null)
 
   const today = todayStr()
   const thisWeek = mondayOf(today)
@@ -77,8 +78,11 @@ export default function HealthPage() {
 
   const refresh = async () => {
     setRefreshing(true)
-    await health.refresh()
+    setRefreshNote(null)
+    // Loading can be too quick to see, so it looks like nothing happened.
+    const [changed] = await Promise.all([health.refresh(), new Promise((done) => setTimeout(done, 600))])
     setRefreshing(false)
+    if (changed != null) setRefreshNote(changed ? 'New numbers loaded.' : 'Nothing new since the last update.')
   }
 
   if (loading) return <p className="mx-auto max-w-6xl px-6 py-6 text-sm text-zinc-500 dark:text-zinc-400">Loading your health data…</p>
@@ -105,6 +109,7 @@ export default function HealthPage() {
         <div>
           <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">Health</h2>
           <SyncLine sync={sync} />
+          <p role="status" className="text-sm text-zinc-700 dark:text-zinc-300">{refreshNote}</p>
         </div>
         <div className="flex gap-2">
           <GhostButton onClick={() => setEditingTargets(true)}>Targets</GhostButton>
