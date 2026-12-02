@@ -11,6 +11,7 @@ import time
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
+from session import NotConnected, garmin_session
 from store import Store
 
 HEALTH_DAYS = 3      # re-read recent days, since Garmin updates them late
@@ -188,7 +189,7 @@ def fill_old_days(garmin, store, user_id, start, run_date):
 
 
 def main():
-    from garminconnect import Garmin, GarminConnectAuthenticationError
+    from garminconnect import GarminConnectAuthenticationError
 
     store = Store(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SECRET_KEY"])
     user_id = store.user_id(os.environ.get("APP_USER", "George"))
@@ -199,32 +200,12 @@ def main():
             row["garmin_ok_at"] = datetime.now(timezone.utc).isoformat()
         store.upsert("health_sync", row, "user_id")
 
-    saved = store.get("health_garmin_tokens", select="tokens", user_id=f"eq.{user_id}")
-    if not saved:
+    try:
+        with garmin_session(store, user_id) as garmin:
+            workouts, lifts = sync(garmin, store, user_id, today())
+    except NotConnected:
         report(False, "Not connected yet. Run the Garmin login step once.")
         sys.exit("No saved Garmin login. Run login.py once.")
-
-    garmin = Garmin()
-
-    def keep_login():
-        # Garmin swaps the login for a new one now and then. Losing the new
-        # one would mean logging in again.
-        tokens = garmin.client.dumps()
-        if garmin.client.di_refresh_token and tokens != saved[0]["tokens"]:
-            store.upsert(
-                "health_garmin_tokens",
-                {"user_id": user_id, "tokens": tokens, "updated_at": datetime.now(timezone.utc).isoformat()},
-                "user_id",
-            )
-            saved[0]["tokens"] = tokens
-
-    try:
-        try:
-            garmin.login(saved[0]["tokens"])
-            keep_login()
-            workouts, lifts = sync(garmin, store, user_id, today())
-        finally:
-            keep_login()
     except GarminConnectAuthenticationError:
         report(False, "Couldn't log in to Garmin. If this is still here tomorrow, do the Garmin login step again.")
         sys.exit("Garmin rejected the saved login. Run login.py again.")

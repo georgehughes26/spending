@@ -1,0 +1,29 @@
+name: Garmin workouts
+
+# Run by hand. Makes or updates the gym workouts and sends them to the watch.
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+# Shares the sync's lane so the two never use the Garmin login at once.
+concurrency:
+  group: garmin-sync
+  cancel-in-progress: false
+
+jobs:
+  workouts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: garmin-sync/requirements.txt
+      - run: pip install -q -r garmin-sync/requirements.txt
+      - run: python garmin-sync/workouts.py
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
