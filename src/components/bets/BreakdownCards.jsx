@@ -4,11 +4,9 @@ import { money, percent, profitOf, resultOf, signed } from '../../lib/bets'
 import { Legend, Note } from '../health/parts'
 import { betTheme, TINT } from './betTheme'
 
-const PENDING = 'border border-dashed border-zinc-500 text-zinc-300'
-
-export function ResultBadge({ bet, short = false }) {
+function ResultLetter({ bet }) {
   const r = resultOf(bet)
-  return <span className={`flex h-7 items-center justify-center rounded-md text-xs font-semibold ${short ? '' : 'min-w-11 px-2'} ${TINT[r.value] ?? PENDING}`}>{short ? r.short : r.label}</span>
+  return <span className={`flex h-7 items-center justify-center rounded-md text-xs font-semibold ${TINT[r.value]}`}>{r.short}</span>
 }
 
 function Row({ label, value, note }) {
@@ -42,7 +40,7 @@ export function ResultsCard({ bets, summary }) {
 
       <h3 className="mt-5 mb-2 text-sm font-semibold text-zinc-100">Last {Math.min(10, bets.length)}, newest on the right</h3>
       <div className="grid grid-cols-10 gap-1">
-        {bets.slice(0, 10).reverse().map((b) => <span key={b.id} title={`${b.name}: ${signed(profitOf(b))}`}><ResultBadge bet={b} short /></span>)}
+        {bets.slice(0, 10).reverse().map((b) => <span key={b.id} title={`${b.name}: ${signed(profitOf(b))}`}><ResultLetter bet={b} /></span>)}
       </div>
 
       <div className="mt-4 divide-y border-t divide-white/10 border-white/10">

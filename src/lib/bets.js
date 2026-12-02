@@ -2,6 +2,7 @@ import { formatGBP } from '../utils/format'
 import { addDays, datesFrom, mondayOf } from './health/dates'
 
 export const START_DATE = '2026-12-01'
+export const UNIT = 5 // what one unit is worth, in pounds
 export const SPORTS = ['Football', 'Horses', 'Dogs', 'NBA']
 export const RESULTS = [
   { value: 'pending', label: 'Pending' },
@@ -23,6 +24,18 @@ const profitPence = (b) => pence(b.returns) - pence(b.stake)
 export const profitOf = (bet) => profitPence(bet) / 100
 export const money = (v) => formatGBP(v || 0, { pence: true })
 export const signed = (v) => formatGBP(v || 0, { pence: true, showSign: true })
+export const units = (profit) => {
+  const u = Math.round((profit / UNIT) * 100) / 100 || 0
+  return `${u > 0 ? '+' : ''}${u.toLocaleString('en-GB', { maximumFractionDigits: 2 })}u`
+}
+
+// Decimal odds, worked out from what came back, so a bet with no stake or no
+// returns has none. For EW it's what the whole stake paid, not the price taken.
+export function oddsOf(bet) {
+  if (!['won', 'each_way'].includes(bet.result) || !(pence(bet.stake) > 0) || !(pence(bet.returns) > 0)) return null
+  return (pence(bet.returns) / pence(bet.stake)).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+
 export const percent = (v, showSign = false) => (v == null ? '—' : `${showSign && v > 0 ? '+' : ''}${(Math.round(v * 10) / 10 || 0).toLocaleString('en-GB')}%`)
 
 // Everything below here works on settled bets only.
@@ -88,6 +101,16 @@ function byDay(bets) {
     days.set(b.bet_date, day)
   }
   return days
+}
+
+// Bets already in newestFirst order, split into one group per day.
+export function groupByDay(bets) {
+  const groups = []
+  for (const bet of bets) {
+    if (groups.at(-1)?.date !== bet.bet_date) groups.push({ date: bet.bet_date, bets: [] })
+    groups.at(-1).bets.push(bet)
+  }
+  return groups.map((g) => ({ ...g, profit: totalOf(g.bets, profitPence) }))
 }
 
 // Running profit, one point a day, from a starting point of £0.
