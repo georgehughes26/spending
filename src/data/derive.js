@@ -1,8 +1,4 @@
-import {
-  HOUSE_GOAL_CONFIG,
-  LIABILITIES,
-  MILESTONES_CONFIG,
-} from './config'
+import { LIABILITIES } from './config'
 
 const sum = (obj) => Object.values(obj ?? {}).reduce((total, v) => total + (Number(v) || 0), 0)
 
@@ -232,45 +228,6 @@ export function deriveTotalSavingsHistory(entries, pots) {
     return {
       month: entry.month,
       total: pots.reduce((t, pot) => t + running[pot.id], 0),
-    }
-  })
-}
-
-export function deriveHouseGoal(entries) {
-  const contributedMe = entries.reduce((t, e) => t + (Number(e.house_contribution_me) || 0), 0)
-  const contributedPartner = entries.reduce((t, e) => t + (Number(e.house_contribution_partner) || 0), 0)
-
-  const myContribution = HOUSE_GOAL_CONFIG.baselineMyContribution + contributedMe
-  const partnerContribution = HOUSE_GOAL_CONFIG.baselinePartnerContribution + contributedPartner
-
-  return {
-    propertyTarget: HOUSE_GOAL_CONFIG.propertyTarget,
-    depositTarget: HOUSE_GOAL_CONFIG.depositTarget,
-    expectedPurchaseDate: HOUSE_GOAL_CONFIG.expectedPurchaseDate,
-    currentDeposit: myContribution + partnerContribution,
-    myContribution,
-    partnerContribution,
-  }
-}
-
-export function deriveMilestones(entries, pots) {
-  const goals = deriveSavingsGoals(entries, pots)
-  const house = deriveHouseGoal(entries)
-  const netWorthHistory = deriveNetWorthHistory(entries)
-  const netWorth = netWorthHistory[netWorthHistory.length - 1].value
-
-  return MILESTONES_CONFIG.map((m) => {
-    let current = 0
-    if (m.source.type === 'goal') current = goals.find((g) => g.id === m.source.id)?.current ?? 0
-    if (m.source.type === 'house') current = house.currentDeposit
-    if (m.source.type === 'netWorth') current = netWorth
-
-    return {
-      id: m.id,
-      label: m.label,
-      current,
-      target: m.target,
-      estimatedCompletion: m.estimatedCompletion,
     }
   })
 }

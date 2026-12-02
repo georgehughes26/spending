@@ -9,8 +9,6 @@ import OnboardingPage from './pages/OnboardingPage'
 import ResalePage from './pages/ResalePage'
 import HealthPage from './pages/HealthPage'
 import BetsPage from './pages/BetsPage'
-import BankPage from './pages/BankPage'
-import BankCallbackPage from './pages/BankCallbackPage'
 import { PageTransition, tapScale } from './components/motion'
 
 const iconProps = { viewBox: '0 0 20 20', className: 'h-5 w-5 shrink-0', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round' }
@@ -284,8 +282,6 @@ function AppRoutes() {
             </PageTransition>
           }
         />
-        <Route path="/bank" element={<PageTransition><RequireAuth><Shell><BankPage /></Shell></RequireAuth></PageTransition>} />
-        <Route path="/bank-callback" element={<BankCallbackPage />} />
       </Routes>
     </AnimatePresence>
   )

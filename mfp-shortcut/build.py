@@ -2,11 +2,16 @@
 
   python3 mfp-shortcut/build.py   (on a Mac)
 
-Writes supabase/private/Send MFP.shortcut, which stays off GitHub. It holds the
-app's web address and public key, the same two things the website uses.
+Writes two files that stay off GitHub, in supabase/private:
+  Send MFP.shortcut  - goes on the iPhone. Holds the secret code that lets it send.
+  lockdown.sql       - goes in the Supabase SQL Editor. Holds only a scrambled copy.
+The code is made once and kept in supabase/private/mfp_code.txt.
 """
 
+import hashlib
+import os
 import plistlib
+import secrets
 import subprocess
 import tempfile
 import uuid
@@ -25,6 +30,30 @@ def env(name):
         if line.startswith(name + "="):
             return line.split("=", 1)[1].strip().strip("\"'")
     raise SystemExit(f"{name} isn't in .env")
+
+
+def secret_code():
+    path = OUT.parent / "mfp_code.txt"
+    if not path.exists():
+        with open(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f:
+            f.write(secrets.token_urlsafe(32))
+    return path.read_text().strip()
+
+
+def write_sql(code):
+    """The lockdown file plus the scrambled code, ready to paste."""
+    marker = "-- TOKEN LINE:"
+    lines = (ROOT / "supabase" / "migration_lockdown.sql").read_text().splitlines()
+    at = next(i for i, line in enumerate(lines) if line.startswith(marker))
+    lines[at] = (
+        "insert into public.health_ingest_tokens (user_id, token_hash)\n"
+        f"select id, '{hashlib.sha256(code.encode()).hexdigest()}' from public.users where lower(name) = 'george'\n"
+        "on conflict (user_id) do update set token_hash = excluded.token_hash;"
+    )
+    path = OUT.parent / "lockdown.sql"
+    with open(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+        f.write("\n".join(lines) + "\n")
+    return path
 
 
 def new_id():
@@ -96,7 +125,7 @@ def detail(action_id, name):
     return action("properties.health.quantity", UUID=action_id, WFContentItemPropertyName=name, WFInput=item)
 
 
-def send_metric(metric, apple_name, days, url, key):
+def send_metric(metric, apple_name, days, url, key, code):
     found, loop, looped = new_id(), new_id(), new_id()
     start, day, value, unit, source = (new_id() for _ in range(5))
     return [
@@ -121,7 +150,7 @@ def send_metric(metric, apple_name, days, url, key):
         action(
             "downloadurl", UUID=new_id(), WFURL=url, WFHTTPMethod="POST", ShowHeaders=True,
             WFHTTPHeaders=fields(apikey=text(key)), WFHTTPBodyType="JSON",
-            WFJSONValues=fields(person=text("George"), lines=text(output(looped, "Repeat Results"))),
+            WFJSONValues=fields(token=text(code), lines=text(output(looped, "Repeat Results"))),
         ),
     ]
 
@@ -131,7 +160,8 @@ def main():
     key = env("VITE_SUPABASE_ANON_KEY")
     # Finding nothing stops a shortcut dead, so each metric is sent before the
     # next is looked for, with the one most likely to be empty last.
-    actions = [a for m in METRICS for a in send_metric(*m, url, key)]
+    code = secret_code()
+    actions = [a for m in METRICS for a in send_metric(*m, url, key, code)]
     workflow = {
         "WFWorkflowActions": actions,
         "WFWorkflowClientVersion": "2605.0.5",
@@ -156,7 +186,9 @@ def main():
         )
     if done.returncode or not OUT.exists():
         raise SystemExit("Signing failed: " + (done.stderr.strip() or "no reason given"))
+    OUT.chmod(0o600)
     print(f"Made {OUT} ({len(actions)} actions)")
+    print(f"Made {write_sql(code)}")
 
 
 if __name__ == "__main__":

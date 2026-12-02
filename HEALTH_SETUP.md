@@ -46,9 +46,11 @@ Your watch has to sync to your phone first.
 
 ## 4. Connect MyFitnessPal (iPhone)
 
-1. In Supabase, open **SQL Editor** and run `supabase/migration_health_mfp.sql`.
-2. On your Mac, AirDrop `supabase/private/Send MFP.shortcut` to your iPhone.
-   (If the file isn't there, run `python3 mfp-shortcut/build.py` to make it.)
+1. On your Mac, run `python3 mfp-shortcut/build.py`. In Supabase, open **SQL Editor**
+   and run `supabase/private/lockdown.sql`, which it makes. (Needs your login to exist
+   first: **Authentication → Users → Add user**.)
+2. AirDrop `supabase/private/Send MFP.shortcut` to your iPhone. Don't share this file:
+   it holds the code that lets it send.
 3. On your iPhone, tap **Add Shortcut**.
 4. Open **Send MFP**, press play, and allow everything it asks.
 5. Check the Health tab says **MyFitnessPal: updated just now**.

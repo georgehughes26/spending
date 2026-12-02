@@ -28,16 +28,14 @@ Not a market-facing product — built solely for the owner's own use, never mark
 - Spending is logged progressively through the month (weekly entries), with income and final splits typically only finalized at month-end — dashboard figures must stay meaningful mid-month, not just after closing.
 - Pay period can run payday-to-payday rather than strict calendar month, while still being labeled by calendar month name.
 - Reselling stock is real physical inventory (clothing/footwear resale) that gets shipped to the owner (Evri/InPost/Royal Mail in) and then shipped out to buyers (same couriers out) — parcel numbers are handwritten onto real parcels, so that number must stay stable and never be reused.
-- Both light (pink) and dark (emerald) themes are used regularly and must both be considered for any visual work.
+- Dark theme only, with three colours: neon green, neon yellow and neon red (`src/utils/colors.js`).
 - Used across both desktop and mobile; mobile is a frequent, first-class access pattern, not an edge case.
 
 ## Capabilities and Constraints
 
 - Stack: Vite + React 19 + Tailwind CSS v4 + Supabase (Postgres + JS client), `recharts` for charts, HashRouter-based SPA.
-- Auth is a lightweight name + 4-digit PIN check (client-side SHA-256), not real authentication; Supabase is accessed via the anon key with permissive "anon full access" RLS policies — **this is an intentional, accepted trade-off for a private single-user tool and should not be treated as a gap to design around or hardened as part of visual/UX work.**
+- Auth is Supabase email + password. Row Level Security limits every table to the signed-in account, and the public key alone can only send MyFitnessPal numbers with a secret code (`supabase/migration_lockdown.sql`). New tables need their own grant and "own rows" policy.
 - The Reselling module is permission-gated per-account (`resale_access` flag), currently enabled for the primary user only.
-- A Bank Sync feature (open banking integration, `BankPage`/`BankCallbackPage`) exists in the codebase but is paused/legacy — not part of the active product surface.
-- Two themes: pink accent in light mode, emerald accent in dark mode, switchable per-account.
 
 ## Brand Commitments
 

@@ -1,83 +1,83 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
-import { getStoredUserId, hashPin, setStoredUserId } from '../lib/auth'
 
 const AuthContext = createContext(null)
 const USER_COLUMNS = 'id, name, onboarded, resale_access, running_access'
 
+// The database only ever returns the row belonging to whoever is signed in,
+// so there's nothing to filter by here.
+async function loadAccount() {
+  const { data, error } = await supabase.from('users').select(USER_COLUMNS).maybeSingle()
+  if (error) throw new Error(`Couldn't load your account: ${error.message}`)
+  if (!data) throw new Error("This login isn't linked to an account.")
+  return data
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(null)
 
   useEffect(() => {
-    const storedId = getStoredUserId()
-    if (!storedId) {
-      setLoading(false)
-      return
-    }
+    // Left over from the old PIN sign-in.
+    localStorage.removeItem('fcc_user_id')
+    localStorage.removeItem('george_theme')
 
-    supabase
-      .from('users')
-      .select(USER_COLUMNS)
-      .eq('id', storedId)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (data) {
-          setUser(data)
-        } else {
-          setStoredUserId(null)
+    let current = true
+    const start = async () => {
+      try {
+        const { data } = await supabase.auth.getSession()
+        if (data.session) {
+          const account = await loadAccount()
+          if (current) setUser(account)
         }
-        setLoading(false)
-      })
+      } catch (err) {
+        if (current) setLoadError(err.message)
+      } finally {
+        if (current) setLoading(false)
+      }
+    }
+    start()
+
+    // Signed out here, in another tab, or because the login was removed.
+    const { data: listener } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') setUser(null)
+    })
+    return () => {
+      current = false
+      listener.subscription.unsubscribe()
+    }
   }, [])
 
-  const signUp = useCallback(async (name, pin) => {
-    const trimmed = name.trim()
-    if (!trimmed) throw new Error('Enter a name')
-    if (!/^\d{4}$/.test(pin)) throw new Error('PIN must be 4 digits')
-
-    const { data: existing } = await supabase
-      .from('users')
-      .select('id')
-      .ilike('name', trimmed)
-      .maybeSingle()
-    if (existing) throw new Error('That name is already signed up. Try signing in instead')
-
-    const pin_hash = await hashPin(trimmed, pin)
-    const { data, error } = await supabase
-      .from('users')
-      .insert({ name: trimmed, pin_hash })
-      .select(USER_COLUMNS)
-      .single()
-    if (error) throw new Error(error.message)
-
-    setStoredUserId(data.id)
-    setUser(data)
-    return data
+  const signIn = useCallback(async (email, password) => {
+    setLoadError(null)
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+    if (error) {
+      throw new Error(error.code === 'invalid_credentials' ? 'Wrong email or password.' : error.message)
+    }
+    try {
+      const account = await loadAccount()
+      setUser(account)
+      return account
+    } catch (err) {
+      await supabase.auth.signOut({ scope: 'local' })
+      throw err
+    }
   }, [])
 
-  const signIn = useCallback(async (name, pin) => {
-    const trimmed = name.trim()
-    const { data, error } = await supabase
-      .from('users')
-      .select(`${USER_COLUMNS}, pin_hash`)
-      .ilike('name', trimmed)
-      .maybeSingle()
-    if (error) throw new Error(error.message)
-    if (!data) throw new Error('No account with that name. Sign up instead')
-
-    const pin_hash = await hashPin(trimmed, pin)
-    if (pin_hash !== data.pin_hash) throw new Error('Incorrect PIN')
-
-    const { pin_hash: _drop, ...safeUser } = data
-    setStoredUserId(safeUser.id)
-    setUser(safeUser)
-    return safeUser
-  }, [])
-
-  const signOut = useCallback(() => {
-    setStoredUserId(null)
+  const signOut = useCallback(async () => {
+    await supabase.auth.signOut({ scope: 'local' })
     setUser(null)
+  }, [])
+
+  // Also signs out every other device, in case one of them isn't yours.
+  const changePassword = useCallback(async (current, next) => {
+    const { data } = await supabase.auth.getUser()
+    const { error: checkError } = await supabase.auth.signInWithPassword({ email: data.user.email, password: current })
+    if (checkError) throw new Error(checkError.code === 'invalid_credentials' ? "That isn't your current password." : checkError.message)
+    const { error } = await supabase.auth.updateUser({ password: next })
+    if (error) throw new Error(error.message)
+    await supabase.auth.signOut({ scope: 'others' })
   }, [])
 
   const markOnboarded = useCallback(async () => {
@@ -88,9 +88,7 @@ export function AuthProvider({ children }) {
   }, [user])
 
   return (
-    <AuthContext.Provider
-      value={{ user, loading, signUp, signIn, signOut, markOnboarded }}
-    >
+    <AuthContext.Provider value={{ user, loading, loadError, signIn, signOut, changePassword, markOnboarded }}>
       {children}
     </AuthContext.Provider>
   )
