@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 
-// A simple dated log for the reselling business (mileage, hours worked) --
-// same load/add/edit/remove shape as useResaleGeneralCosts, just pointed at
+// A simple dated log (reselling mileage and hours worked, and the Bet
+// Tracker's bets) -- same load/add/edit/remove shape as useResaleGeneralCosts, just pointed at
 // whichever table the log lives in. Newest first.
 export function useResaleLog(userId, table, dateField) {
   const [entries, setEntries] = useState([])

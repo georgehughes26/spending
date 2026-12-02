@@ -8,6 +8,7 @@ import SignInPage from './pages/SignInPage'
 import OnboardingPage from './pages/OnboardingPage'
 import ResalePage from './pages/ResalePage'
 import HealthPage from './pages/HealthPage'
+import BetsPage from './pages/BetsPage'
 import BankPage from './pages/BankPage'
 import BankCallbackPage from './pages/BankCallbackPage'
 import { PageTransition, tapScale } from './components/motion'
@@ -44,6 +45,12 @@ const icons = {
   health: (
     <svg {...iconProps}>
       <path d="M10 16.5S3 12.4 3 7.6A3.6 3.6 0 0 1 10 6a3.6 3.6 0 0 1 7 1.6c0 4.8-7 8.9-7 8.9z" />
+    </svg>
+  ),
+  bets: (
+    <svg {...iconProps}>
+      <path d="M2.5 14.5 7.5 9.5l3.2 3.2 6.8-6.8" />
+      <path d="M13 5.9h4.5v4.5" />
     </svg>
   ),
   signOut: (
@@ -88,9 +95,10 @@ function RequireResaleAccess({ children }) {
   return children
 }
 
-// Health is one person's own data, so it's only for accounts with the flag.
-// The column is called running_access from the first version of this idea.
-function RequireHealthAccess({ children }) {
+// Health and the Bet Tracker are one person's own data, so they're only for
+// accounts with the flag. The column is called running_access from the first
+// version of the Health idea.
+function RequirePersonalAccess({ children }) {
   const { user, loading } = useAuth()
   if (loading) return <p className="mx-auto max-w-7xl px-6 py-6 text-sm text-zinc-500 dark:text-zinc-400">Loading…</p>
   if (!user) return <Navigate to="/signin" replace />
@@ -131,6 +139,11 @@ function Shell({ children }) {
       {user?.running_access && (
         <NavLink to="/health" className={navItemClass}>
           {icons.health} Health
+        </NavLink>
+      )}
+      {user?.running_access && (
+        <NavLink to="/bets" className={navItemClass}>
+          {icons.bets} Bet Tracker
         </NavLink>
       )}
     </>
@@ -198,6 +211,12 @@ function Shell({ children }) {
             Health
           </NavLink>
         )}
+        {user?.running_access && (
+          <NavLink to="/bets" className={mobileTabItemClass}>
+            {icons.bets}
+            Bets
+          </NavLink>
+        )}
       </nav>
     </div>
   )
@@ -263,9 +282,19 @@ function AppRoutes() {
           path="/health"
           element={
             <PageTransition>
-              <RequireHealthAccess>
+              <RequirePersonalAccess>
                 <Shell><HealthPage /></Shell>
-              </RequireHealthAccess>
+              </RequirePersonalAccess>
+            </PageTransition>
+          }
+        />
+        <Route
+          path="/bets"
+          element={
+            <PageTransition>
+              <RequirePersonalAccess>
+                <Shell><BetsPage /></Shell>
+              </RequirePersonalAccess>
             </PageTransition>
           }
         />
