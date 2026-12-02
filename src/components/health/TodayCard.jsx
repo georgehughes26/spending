@@ -5,7 +5,23 @@ import ProgressBar from '../ProgressBar'
 import { tapScale } from '../motion'
 import { GhostButton, inputClass } from './parts'
 
-const WATER_STEPS = [250, 500, 750]
+const WATER_STEPS = [
+  { label: '400 ml', ml: 400 },
+  { label: 'Pint', ml: 568 },
+  { label: 'Owala', ml: 710 }, // the 24 oz bottle
+]
+
+// This device's taps today and yesterday, so the minus button takes off
+// exactly what was last added, even after the page reloads.
+const TAPS_KEY = 'health_water_taps'
+function readTaps() {
+  try {
+    return JSON.parse(localStorage.getItem(TAPS_KEY)) ?? {}
+  } catch {
+    return {}
+  }
+}
+
 const litres = (ml) => `${(ml / 1000).toFixed(2).replace(/0$/, '')} L`
 
 function Progress({ label, value, target, text }) {
@@ -24,10 +40,12 @@ export default function TodayCard({ today, yesterday, days, settings, onWater, o
   const [which, setWhich] = useState('today')
   const [waist, setWaist] = useState('')
   const [error, setError] = useState(null)
+  const [taps, setTaps] = useState(readTaps)
   const date = which === 'today' ? today : yesterday
   const day = days.find((d) => d.date === date) ?? {}
   const water = Number(day.water_ml) || 0
   const kcalTarget = Number(day.kcal_target ?? settings.kcal_target)
+  const takeOff = taps[date]?.at(-1) ?? WATER_STEPS[0].ml
 
   const attempt = async (fn) => {
     setError(null)
@@ -37,6 +55,21 @@ export default function TodayCard({ today, yesterday, days, settings, onWater, o
       setError(err.message)
     }
   }
+
+  const changeWater = (ml) =>
+    attempt(async () => {
+      await onWater(date, ml)
+      setTaps((all) => {
+        const list = all[date] ?? []
+        const kept = { [today]: all[today] ?? [], [yesterday]: all[yesterday] ?? [], [date]: ml > 0 ? [...list, ml] : list.slice(0, -1) }
+        try {
+          localStorage.setItem(TAPS_KEY, JSON.stringify(kept))
+        } catch {
+          // Storage is full or blocked: the minus button still works until a reload.
+        }
+        return kept
+      })
+    })
 
   const saveWaist = (e) => {
     e.preventDefault()
@@ -71,20 +104,29 @@ export default function TodayCard({ today, yesterday, days, settings, onWater, o
         <div>
           <Progress label="Water" value={water} target={Number(settings.water_target_ml)} text={`${litres(water)} of ${litres(Number(settings.water_target_ml))}`} />
           <div className="mt-3 grid grid-cols-4 gap-2">
-            {WATER_STEPS.map((ml) => (
+            {WATER_STEPS.map(({ label, ml }) => (
               <motion.button
                 {...tapScale}
-                key={ml}
+                key={label}
                 type="button"
-                onClick={() => attempt(() => onWater(date, ml))}
-                className="min-h-11 cursor-pointer rounded-lg bg-pink-100 text-sm font-medium text-pink-800 transition-colors duration-150 hover:bg-pink-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25"
+                aria-label={`Add ${ml} ml`}
+                onClick={() => changeWater(ml)}
+                className="min-h-12 cursor-pointer rounded-lg bg-pink-100 text-sm font-medium text-pink-800 transition-colors duration-150 hover:bg-pink-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25"
               >
-                +{ml} ml
+                <span className="block leading-tight">+{label}</span>
+                {label !== `${ml} ml` && <span className="block text-xs leading-tight font-normal">{ml} ml</span>}
               </motion.button>
             ))}
-            <GhostButton aria-label="Take off 250 ml" disabled={water === 0} onClick={() => attempt(() => onWater(date, -250))}>
-              −250
-            </GhostButton>
+            <motion.button
+              {...tapScale}
+              type="button"
+              aria-label={`Take off ${takeOff} ml`}
+              disabled={water === 0}
+              onClick={() => changeWater(-takeOff)}
+              className="min-h-12 cursor-pointer rounded-lg border border-zinc-300 text-sm font-medium text-zinc-700 transition-colors duration-150 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:text-zinc-300 dark:hover:bg-white/5"
+            >
+              −{takeOff}
+            </motion.button>
           </div>
         </div>
         <Progress label="Calories" value={Number(day.kcal) || 0} target={kcalTarget} text={`${(Number(day.kcal) || 0).toLocaleString('en-GB')} of ${kcalTarget.toLocaleString('en-GB')}`} />
