@@ -7,6 +7,7 @@ import SettingsPage from './pages/SettingsPage'
 import SignInPage from './pages/SignInPage'
 import OnboardingPage from './pages/OnboardingPage'
 import ResalePage from './pages/ResalePage'
+import HealthPage from './pages/HealthPage'
 import BankPage from './pages/BankPage'
 import BankCallbackPage from './pages/BankCallbackPage'
 import { PageTransition, tapScale } from './components/motion'
@@ -38,6 +39,11 @@ const icons = {
     <svg {...iconProps}>
       <path d="M3 3h6l8 8-6 6-8-8z" />
       <circle cx="7" cy="7" r="1.1" fill="currentColor" stroke="none" />
+    </svg>
+  ),
+  health: (
+    <svg {...iconProps}>
+      <path d="M10 16.5S3 12.4 3 7.6A3.6 3.6 0 0 1 10 6a3.6 3.6 0 0 1 7 1.6c0 4.8-7 8.9-7 8.9z" />
     </svg>
   ),
   signOut: (
@@ -82,6 +88,17 @@ function RequireResaleAccess({ children }) {
   return children
 }
 
+// Health is one person's own data, so it's only for accounts with the flag.
+// The column is called running_access from the first version of this idea.
+function RequireHealthAccess({ children }) {
+  const { user, loading } = useAuth()
+  if (loading) return <p className="mx-auto max-w-7xl px-6 py-6 text-sm text-zinc-500 dark:text-zinc-400">Loading…</p>
+  if (!user) return <Navigate to="/signin" replace />
+  if (!user.onboarded) return <Navigate to="/onboarding" replace />
+  if (!user.running_access) return <Navigate to="/" replace />
+  return children
+}
+
 function RequireSignedIn({ children }) {
   const { user, loading } = useAuth()
   if (loading) return <p className="mx-auto max-w-7xl px-6 py-6 text-sm text-zinc-500 dark:text-zinc-400">Loading…</p>
@@ -109,6 +126,11 @@ function Shell({ children }) {
       {user?.resale_access && (
         <NavLink to="/resale" className={navItemClass}>
           {icons.resale} Reselling
+        </NavLink>
+      )}
+      {user?.running_access && (
+        <NavLink to="/health" className={navItemClass}>
+          {icons.health} Health
         </NavLink>
       )}
     </>
@@ -170,6 +192,12 @@ function Shell({ children }) {
             Reselling
           </NavLink>
         )}
+        {user?.running_access && (
+          <NavLink to="/health" className={mobileTabItemClass}>
+            {icons.health}
+            Health
+          </NavLink>
+        )}
       </nav>
     </div>
   )
@@ -228,6 +256,16 @@ function AppRoutes() {
               <RequireResaleAccess>
                 <Shell><ResalePage /></Shell>
               </RequireResaleAccess>
+            </PageTransition>
+          }
+        />
+        <Route
+          path="/health"
+          element={
+            <PageTransition>
+              <RequireHealthAccess>
+                <Shell><HealthPage /></Shell>
+              </RequireHealthAccess>
             </PageTransition>
           }
         />

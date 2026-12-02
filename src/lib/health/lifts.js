@@ -1,0 +1,96 @@
+const num = (v) => (v == null ? null : Number(v))
+const sum = (list) => list.reduce((t, n) => t + n, 0)
+const trim = (n) => String(Math.round(n * 1000) / 1000)
+const plural = (n) => `${n} rep${Math.abs(n) === 1 ? '' : 's'}`
+
+// The sets that count are the ones at the heaviest weight. Anything lighter
+// is a warm-up or a drop, so it's shown but never added to the reps. (Mixing
+// those in is what made the old page say "NaN reps".)
+export function workingSets(sets) {
+  const list = (sets ?? []).map((s) => ({ kg: num(s.kg), reps: Number(s.reps) })).filter((s) => s.reps > 0)
+  const weights = list.map((s) => s.kg).filter((k) => k != null && k > 0)
+  const kg = weights.length ? Math.max(...weights) : null
+  return {
+    kg,
+    reps: list.filter((s) => kg == null || s.kg === kg).map((s) => s.reps),
+    lighter: kg == null ? [] : list.filter((s) => s.kg !== kg),
+  }
+}
+
+export function compare(now, before) {
+  if (!before || !before.reps?.length) return { label: 'First time', direction: 0 }
+  if (now.kg != null && before.kg != null && now.kg !== before.kg) {
+    const d = now.kg - before.kg
+    return { label: `${d > 0 ? '+' : ''}${trim(d)} kg`, direction: Math.sign(d) }
+  }
+  const d = sum(now.reps) - sum(before.reps)
+  if (d === 0) return { label: 'Same', direction: 0 }
+  return { label: `${d > 0 ? '+' : ''}${plural(d)}`, direction: Math.sign(d) }
+}
+
+// Go up once every set hits its target reps, otherwise stay.
+export function nextTime(now, exercise) {
+  const { target_sets: sets, target_reps: reps, step_kg: step } = exercise
+  if (now.kg == null) return `Beat ${sum(now.reps)} total reps`
+  const goal = `${sets}x${reps}`
+  const done = now.reps.slice().sort((a, b) => b - a).slice(0, sets)
+  if (done.length >= sets && done.every((r) => r >= reps)) {
+    return `Hit ${goal}. Go up${step ? ` to ${trim(now.kg + Number(step))} kg` : ' a weight'}`
+  }
+  if (done.length < sets) return `Stay at ${trim(now.kg)} kg for ${goal}`
+  const short = sum(done.map((r) => Math.max(0, reps - r)))
+  return `Stay at ${trim(now.kg)} kg, ${plural(short)} off ${goal}`
+}
+
+export const liftText = (now) =>
+  now.reps.join(', ') + (now.lighter.length ? ` (also ${now.lighter.map((s) => `${s.kg == null ? 'bodyweight' : trim(s.kg)}x${s.reps}`).join(', ')})` : '')
+
+export const kgText = (kg) => (kg == null ? 'Body' : trim(kg))
+
+const SESSION_ORDER = ['Push', 'Pull', 'Legs', 'Upper']
+
+// Every exercise with its latest result, grouped by session.
+export function liftGroups(exercises, lifts) {
+  const owner = new Map()
+  for (const e of exercises) for (const key of e.garmin_keys ?? []) owner.set(key, e.id)
+
+  const history = new Map(exercises.map((e) => [e.id, []]))
+  for (const l of lifts) {
+    const list = history.get(l.exercise_id ?? owner.get(l.garmin_key))
+    const work = workingSets(l.sets)
+    if (list && work.reps.length) list.push({ date: l.date, ...work })
+  }
+
+  const rows = exercises.map((e) => {
+    const list = history.get(e.id).sort((a, b) => a.date.localeCompare(b.date))
+    const now = list[list.length - 1]
+    if (!now) return { exercise: e, now: null }
+    const base = (kg, reps) => (reps?.length ? { kg: num(kg), reps } : null)
+    const before = list[list.length - 2] ?? base(e.prev_kg, e.prev_reps)
+    const first = base(e.first_kg, e.first_reps) ?? (list.length > 1 ? list[0] : null)
+    return { exercise: e, now, vsLast: compare(now, before), vsFirst: compare(now, first), next: nextTime(now, e) }
+  })
+
+  const groups = new Map()
+  for (const row of rows) {
+    const name = row.exercise.session
+    if (!groups.has(name)) groups.set(name, [])
+    groups.get(name).push(row)
+  }
+  const rank = (name) => (SESSION_ORDER.includes(name) ? SESSION_ORDER.indexOf(name) : 99)
+  return [...groups.entries()]
+    .sort((a, b) => rank(a[0]) - rank(b[0]))
+    .map(([name, list]) => ({
+      name,
+      date: list.map((r) => r.now?.date).filter(Boolean).sort().pop() ?? null,
+      rows: list.sort((a, b) => a.exercise.sort_order - b.exercise.sort_order),
+    }))
+}
+
+// Watch exercises not linked to one of yours yet.
+export function unlinkedKeys(exercises, lifts) {
+  const known = new Set(exercises.flatMap((e) => e.garmin_keys ?? []))
+  return [...new Set(lifts.filter((l) => l.garmin_key && !l.exercise_id && !known.has(l.garmin_key)).map((l) => l.garmin_key))]
+}
+
+export const readableKey = (key) => key.replace(/^_/, '').replaceAll('_', ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase())

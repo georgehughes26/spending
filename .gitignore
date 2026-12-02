@@ -24,3 +24,8 @@ supabase/.temp
 *.njsproj
 *.sln
 *.sw?
+
+# Personal health history, kept off GitHub
+supabase/private
+__pycache__
+garmin-sync/.venv
