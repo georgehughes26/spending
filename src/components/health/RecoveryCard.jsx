@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Bar, CartesianGrid, Cell, ComposedChart, LabelList, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import Card from '../Card'
-import { useAuth } from '../../context/AuthContext'
 import { dayMonth, longDay, weekday } from '../../lib/health/dates'
 import { averageOf } from '../../lib/health/days'
 import { axisTick, chartTheme, niceTicks } from './chartTheme'
@@ -79,8 +78,8 @@ function Dot({ cx, cy, payload, value, t, r = 4 }) {
 function Figure({ label, value, stat }) {
   return (
     <div>
-      <div className="text-lg leading-tight font-semibold text-zinc-900 dark:text-zinc-100">{value == null ? '—' : formatOf(stat)(value)}</div>
-      <div className="text-xs text-zinc-500 dark:text-zinc-400">{label}</div>
+      <div className="text-lg leading-tight font-semibold text-zinc-100">{value == null ? '—' : formatOf(stat)(value)}</div>
+      <div className="text-xs text-zinc-400">{label}</div>
     </div>
   )
 }
@@ -105,7 +104,7 @@ function Mini({ stat, rows, t, wholePlan }) {
   const bar = { maxBarSize: 20, isAnimationActive: false }
   return (
     <div className="min-w-0">
-      <div className="mb-1.5 text-sm text-zinc-600 dark:text-zinc-400">{stat.label}</div>
+      <div className="mb-1.5 text-sm text-zinc-400">{stat.label}</div>
       {logged.length > 0 && (
         <div className="flex gap-6">
           {today && <Figure stat={stat} value={today[stat.key]} label={stat.soFar ? 'Today so far' : 'Today'} />}
@@ -113,7 +112,7 @@ function Mini({ stat, rows, t, wholePlan }) {
         </div>
       )}
       {logged.length === 0 ? (
-        <p className="py-8 text-sm text-zinc-500 dark:text-zinc-400">Nothing from Garmin yet.</p>
+        <p className="py-8 text-sm text-zinc-400">Nothing from Garmin yet.</p>
       ) : (
         <div className="mt-2 h-28 w-full sm:h-36">
           <ResponsiveContainer width="100%" height="100%">
@@ -149,7 +148,7 @@ function Mini({ stat, rows, t, wholePlan }) {
       )}
       {stat.hitKey && logged.length > 0 && (
         <>
-          <p className="mt-2 text-sm text-zinc-700 dark:text-zinc-300">Goal hit {judged.filter((r) => r[stat.hitKey]).length} of {judged.length} day{judged.length === 1 ? '' : 's'}</p>
+          <p className="mt-2 text-sm text-zinc-300">Goal hit {judged.filter((r) => r[stat.hitKey]).length} of {judged.length} day{judged.length === 1 ? '' : 's'}</p>
           <Legend
             items={[
               { kind: 'bar', color: t.accent, label: wholePlan ? 'Hit' : 'Hit ✓' },
@@ -172,8 +171,7 @@ function Mini({ stat, rows, t, wholePlan }) {
 }
 
 export default function RecoveryCard({ rows, wholePlan, onNightOut }) {
-  const { theme } = useAuth()
-  const t = chartTheme(theme)
+  const t = chartTheme
   const [error, setError] = useState(null)
 
   const toggle = async (row) => {
@@ -191,7 +189,7 @@ export default function RecoveryCard({ rows, wholePlan, onNightOut }) {
       <div className="flex flex-col gap-6">
         {SECTIONS.map(([name, stats]) => (
           <section key={name}>
-            <h3 className="mb-3 text-sm font-semibold text-zinc-900 dark:text-zinc-100">{name}</h3>
+            <h3 className="mb-3 text-sm font-semibold text-zinc-100">{name}</h3>
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
               {stats.map((stat) => <Mini key={stat.key} stat={stat} rows={rows} t={t} wholePlan={wholePlan} />)}
             </div>
@@ -202,8 +200,8 @@ export default function RecoveryCard({ rows, wholePlan, onNightOut }) {
         ))}
       </div>
       {!wholePlan && (
-        <div className="mt-4 border-t border-zinc-200 pt-4 dark:border-white/10">
-          <p className="mb-2 text-sm text-zinc-600 dark:text-zinc-400">Tap the morning after a night out</p>
+        <div className="mt-4 border-t pt-4 border-white/10">
+          <p className="mb-2 text-sm text-zinc-400">Tap the morning after a night out</p>
           <div className="grid grid-cols-7 gap-1.5 sm:flex">
             {rows.map((r) => (
               <button
@@ -215,15 +213,15 @@ export default function RecoveryCard({ rows, wholePlan, onNightOut }) {
                 onClick={() => toggle(r)}
                 className={`min-h-11 cursor-pointer rounded-lg border text-sm font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 sm:px-4 ${
                   r.nightOut
-                    ? 'border-amber-600 bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200'
-                    : 'border-zinc-300 text-zinc-600 dark:border-white/15 dark:text-zinc-300'
+                    ? 'border-amber-600 bg-amber-500/20 text-amber-200'
+                    : ' border-white/15 text-zinc-300'
                 }`}
               >
                 {weekday(r.date)}
               </button>
             ))}
           </div>
-          {error && <p className="mt-2 text-sm text-red-600 dark:text-red-400">{error}</p>}
+          {error && <p className="mt-2 text-sm text-red-400">{error}</p>}
         </div>
       )}
     </Card>

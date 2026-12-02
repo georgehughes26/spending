@@ -34,11 +34,11 @@ export default function TargetsModal({ settings, onSave, onClose }) {
       <form onSubmit={save} className="grid grid-cols-2 gap-3">
         {FIELDS.map(([key, label, type]) => (
           <label key={key} className="text-sm">
-            <span className="mb-1 block text-zinc-600 dark:text-zinc-400">{label}</span>
+            <span className="mb-1 block text-zinc-400">{label}</span>
             <input type={type} step="any" min={type === 'number' ? 0 : undefined} value={form[key]} onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))} className={inputClass} />
           </label>
         ))}
-        {error && <p className="col-span-2 text-sm text-red-600 dark:text-red-400">{error}</p>}
+        {error && <p className="col-span-2 text-sm text-red-400">{error}</p>}
         <div className="col-span-2 flex gap-3">
           <MainButton type="submit">Save</MainButton>
           <GhostButton onClick={onClose}>Cancel</GhostButton>

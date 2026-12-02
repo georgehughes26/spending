@@ -17,8 +17,8 @@ export default function BetHero({ summary, label }) {
   return (
     <Card
       title="Profit and loss"
-      className="!border-0 bg-gradient-to-br from-pink-600 to-rose-600 dark:from-emerald-600 dark:to-teal-700 !shadow-[0_16px_40px_-12px_rgba(219,39,119,0.45)] dark:!shadow-[0_16px_40px_-12px_rgba(16,185,129,0.35)]"
-      titleClassName="!text-pink-100 dark:!text-emerald-50"
+      className="!border-0 bg-gradient-to-br from-emerald-600 to-teal-700 !shadow-[0_16px_40px_-12px_rgba(16,185,129,0.35)]"
+      titleClassName=" !text-emerald-50"
     >
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
         <div>

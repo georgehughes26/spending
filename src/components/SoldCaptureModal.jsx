@@ -21,16 +21,16 @@ export default function SoldCaptureModal({ item, onCancel, onConfirm }) {
       onClick={onCancel}
     >
       <motion.div
-        className="w-full max-w-sm rounded-t-2xl bg-white p-5 dark:bg-[var(--surface-dark)] sm:rounded-2xl"
+        className="w-full max-w-sm rounded-t-2xl p-5 bg-[var(--surface-dark)] sm:rounded-2xl"
         initial={{ y: 40, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         exit={{ y: 40, opacity: 0 }}
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className="mb-1 text-lg font-semibold text-zinc-900 dark:text-zinc-100">Sold it! 🎉</h3>
-        <p className="mb-4 text-sm text-zinc-500 dark:text-zinc-400">{item.name} — how much for?</p>
-        <div className={`${Number(soldPrice) > 0 ? 'mb-2' : 'mb-3'} flex h-11 items-center rounded-lg border border-zinc-300 dark:border-white/15 bg-white dark:bg-white/5 px-3`}>
-          <span className="text-zinc-500 dark:text-zinc-400">£</span>
+        <h3 className="mb-1 text-lg font-semibold text-zinc-100">Sold it! 🎉</h3>
+        <p className="mb-4 text-sm text-zinc-400">{item.name} — how much for?</p>
+        <div className={`${Number(soldPrice) > 0 ? 'mb-2' : 'mb-3'} flex h-11 items-center rounded-lg border border-white/15 bg-white/5 px-3`}>
+          <span className=" text-zinc-400">£</span>
           <input
             type="number"
             min="0"
@@ -38,32 +38,32 @@ export default function SoldCaptureModal({ item, onCancel, onConfirm }) {
             autoFocus
             value={soldPrice}
             onChange={(e) => setSoldPrice(e.target.value)}
-            className="w-full bg-transparent px-1 text-sm text-zinc-900 dark:text-zinc-100 outline-none"
+            className="w-full bg-transparent px-1 text-sm text-zinc-100 outline-none"
           />
         </div>
         {Number(soldPrice) > 0 && (
-          <p className="mb-3 text-xs text-zinc-500 dark:text-zinc-400">
-            Put <span className="font-semibold text-zinc-700 dark:text-zinc-200">{formatGBP(taxPotAmount(soldPrice), { pence: true })}</span> in your
+          <p className="mb-3 text-xs text-zinc-400">
+            Put <span className="font-semibold text-zinc-200">{formatGBP(taxPotAmount(soldPrice), { pence: true })}</span> in your
             tax pot when the money hits your bank ({TAX_POT_RATE * 100}% of the sale).
           </p>
         )}
         <label className="mb-3 block text-sm">
-          <span className="mb-1 block text-zinc-500 dark:text-zinc-400">Sold on (optional)</span>
+          <span className="mb-1 block text-zinc-400">Sold on (optional)</span>
           <select
             value={soldOn}
             onChange={(e) => setSoldOn(e.target.value)}
-            className="min-h-11 w-full rounded-lg border border-zinc-300 dark:border-white/15 bg-white dark:bg-white/5 px-3 text-sm text-zinc-900 dark:text-zinc-100 outline-none"
+            className="min-h-11 w-full rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-zinc-100 outline-none"
           >
             <option value="">—</option>
             {SOLD_ON_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
           </select>
         </label>
         <label className="mb-4 block text-sm">
-          <span className="mb-1 block text-zinc-500 dark:text-zinc-400">Shipping out (optional)</span>
+          <span className="mb-1 block text-zinc-400">Shipping out (optional)</span>
           <select
             value={shippingOut}
             onChange={(e) => setShippingOut(e.target.value)}
-            className="min-h-11 w-full rounded-lg border border-zinc-300 dark:border-white/15 bg-white dark:bg-white/5 px-3 text-sm text-zinc-900 dark:text-zinc-100 outline-none"
+            className="min-h-11 w-full rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-zinc-100 outline-none"
           >
             <option value="">—</option>
             {SHIPPING_COMPANIES.map((c) => <option key={c} value={c}>{c}</option>)}
@@ -74,11 +74,11 @@ export default function SoldCaptureModal({ item, onCancel, onConfirm }) {
             {...tapScale}
             type="button"
             onClick={() => onConfirm(Number(soldPrice) || 0, shippingOut, soldOn)}
-            className="min-h-11 flex-1 cursor-pointer rounded-lg bg-pink-600 dark:bg-emerald-400 text-sm font-medium text-white dark:text-zinc-950"
+            className="min-h-11 flex-1 cursor-pointer rounded-lg bg-emerald-400 text-sm font-medium text-zinc-950"
           >
             Confirm sale
           </motion.button>
-          <motion.button {...tapScale} type="button" onClick={onCancel} className="min-h-11 cursor-pointer px-3 text-sm text-zinc-500 dark:text-zinc-400">
+          <motion.button {...tapScale} type="button" onClick={onCancel} className="min-h-11 cursor-pointer px-3 text-sm text-zinc-400">
             Cancel
           </motion.button>
         </div>

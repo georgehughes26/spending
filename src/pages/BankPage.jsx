@@ -161,7 +161,7 @@ export default function BankPage() {
             <motion.button {...tapScale}
               type="button"
               onClick={openPicker}
-              className="cursor-pointer rounded-lg bg-pink-600 px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-pink-500"
+              className="cursor-pointer rounded-lg bg-emerald-400 px-4 py-2 text-sm font-medium text-zinc-950 transition-colors duration-150 hover:bg-emerald-300"
             >
               Connect a bank
             </motion.button>
@@ -170,7 +170,7 @@ export default function BankPage() {
                 type="button"
                 onClick={handleSync}
                 disabled={syncing}
-                className="cursor-pointer rounded-lg border border-pink-900/40 px-4 py-2 text-sm font-medium text-pink-300 transition-colors duration-150 hover:bg-pink-950/20 disabled:cursor-not-allowed disabled:opacity-50"
+                className="cursor-pointer rounded-lg border border-emerald-500/40 px-4 py-2 text-sm font-medium text-emerald-300 transition-colors duration-150 hover:bg-emerald-500/10 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {syncing ? 'Syncing…' : 'Sync transactions'}
               </motion.button>
@@ -183,7 +183,7 @@ export default function BankPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search for your bank…"
-              className="mb-3 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-pink-600"
+              className="mb-3 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-emerald-400"
             />
             {connectError && <p className="mb-3 text-sm text-red-400">{connectError}</p>}
             {institutionsLoading ? (
@@ -229,7 +229,7 @@ export default function BankPage() {
                 <motion.button {...tapScale}
                   type="button"
                   onClick={() => importMonth(key)}
-                  className="cursor-pointer rounded-lg border border-pink-900/40 px-3 py-1.5 text-xs font-medium text-pink-300 transition-colors duration-150 hover:bg-pink-950/20"
+                  className="cursor-pointer rounded-lg border border-emerald-500/40 px-3 py-1.5 text-xs font-medium text-emerald-300 transition-colors duration-150 hover:bg-emerald-500/10"
                 >
                   Import into Data Entry
                 </motion.button>
@@ -255,7 +255,7 @@ export default function BankPage() {
                 <select
                   value={tx.category ?? ''}
                   onChange={(e) => updateTransactionCategory(tx.id, e.target.value || null)}
-                  className="rounded-lg border border-zinc-700 bg-zinc-900 px-2 py-1 text-xs text-zinc-200 outline-none focus:border-pink-600"
+                  className="rounded-lg border border-zinc-700 bg-zinc-900 px-2 py-1 text-xs text-zinc-200 outline-none focus:border-emerald-400"
                 >
                   <option value="">Choose…</option>
                   {SPENDING_CATEGORIES.map((c) => (

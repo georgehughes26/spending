@@ -30,12 +30,6 @@ const icons = {
       <path d="M10.5 5 15 9.5" />
     </svg>
   ),
-  settings: (
-    <svg {...iconProps}>
-      <circle cx="10" cy="10" r="2.8" />
-      <path d="M10 2.5v2.2M10 15.3v2.2M17.5 10h-2.2M4.7 10H2.5M15.1 4.9l-1.6 1.6M6.5 13.5l-1.6 1.6M15.1 15.1l-1.6-1.6M6.5 6.5 4.9 4.9" />
-    </svg>
-  ),
   resale: (
     <svg {...iconProps}>
       <path d="M3 3h6l8 8-6 6-8-8z" />
@@ -64,7 +58,7 @@ const icons = {
 const navItemClass = ({ isActive }) =>
   `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors duration-150 ${
     isActive
-      ? 'bg-pink-600 dark:bg-emerald-400 text-white dark:text-zinc-950'
+      ? ' bg-emerald-400 text-zinc-950'
       : 'text-zinc-400 hover:bg-white/5 hover:text-zinc-100'
   }`
 
@@ -75,12 +69,12 @@ const navItemClass = ({ isActive }) =>
 // which is the platform-standard mobile nav pattern.
 const mobileTabItemClass = ({ isActive }) =>
   `flex flex-1 flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium whitespace-nowrap transition-colors duration-150 [&_svg]:h-5 [&_svg]:w-5 ${
-    isActive ? 'text-pink-500 dark:text-emerald-400' : 'text-zinc-500'
+    isActive ? ' text-emerald-400' : 'text-zinc-500'
   }`
 
 function RequireAuth({ children }) {
   const { user, loading } = useAuth()
-  if (loading) return <p className="mx-auto max-w-7xl px-6 py-6 text-sm text-zinc-500 dark:text-zinc-400">Loading…</p>
+  if (loading) return <p className="mx-auto max-w-7xl px-6 py-6 text-sm text-zinc-400">Loading…</p>
   if (!user) return <Navigate to="/signin" replace />
   if (!user.onboarded) return <Navigate to="/onboarding" replace />
   return children
@@ -88,7 +82,7 @@ function RequireAuth({ children }) {
 
 function RequireResaleAccess({ children }) {
   const { user, loading } = useAuth()
-  if (loading) return <p className="mx-auto max-w-7xl px-6 py-6 text-sm text-zinc-500 dark:text-zinc-400">Loading…</p>
+  if (loading) return <p className="mx-auto max-w-7xl px-6 py-6 text-sm text-zinc-400">Loading…</p>
   if (!user) return <Navigate to="/signin" replace />
   if (!user.onboarded) return <Navigate to="/onboarding" replace />
   if (!user.resale_access) return <Navigate to="/" replace />
@@ -100,7 +94,7 @@ function RequireResaleAccess({ children }) {
 // version of the Health idea.
 function RequirePersonalAccess({ children }) {
   const { user, loading } = useAuth()
-  if (loading) return <p className="mx-auto max-w-7xl px-6 py-6 text-sm text-zinc-500 dark:text-zinc-400">Loading…</p>
+  if (loading) return <p className="mx-auto max-w-7xl px-6 py-6 text-sm text-zinc-400">Loading…</p>
   if (!user) return <Navigate to="/signin" replace />
   if (!user.onboarded) return <Navigate to="/onboarding" replace />
   if (!user.running_access) return <Navigate to="/" replace />
@@ -109,14 +103,13 @@ function RequirePersonalAccess({ children }) {
 
 function RequireSignedIn({ children }) {
   const { user, loading } = useAuth()
-  if (loading) return <p className="mx-auto max-w-7xl px-6 py-6 text-sm text-zinc-500 dark:text-zinc-400">Loading…</p>
+  if (loading) return <p className="mx-auto max-w-7xl px-6 py-6 text-sm text-zinc-400">Loading…</p>
   if (!user) return <Navigate to="/signin" replace />
   return children
 }
 
-// The sidebar is always the same near-black chrome regardless of light/dark
-// theme -- a permanent, app-like frame around whichever theme the content
-// area is in, rather than the header re-skinning itself every toggle.
+// The sidebar is near-black chrome -- a permanent, app-like frame around the
+// content area.
 function Shell({ children }) {
   const { user, signOut } = useAuth()
 
@@ -127,9 +120,6 @@ function Shell({ children }) {
       </NavLink>
       <NavLink to="/entry" className={navItemClass}>
         {icons.entry} Data Entry
-      </NavLink>
-      <NavLink to="/settings" className={navItemClass}>
-        {icons.settings} Settings
       </NavLink>
       {user?.resale_access && (
         <NavLink to="/resale" className={navItemClass}>
@@ -155,7 +145,7 @@ function Shell({ children }) {
           that mobile has its own top header and bottom tab bar below. */}
       <aside className="sticky top-0 z-10 hidden flex-shrink-0 bg-zinc-950 lg:flex lg:h-svh lg:w-64 lg:flex-col lg:justify-between">
         <div className="px-6 py-6">
-          <h1 className="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-pink-500 to-rose-400">
+          <h1 className="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-300">
             George
           </h1>
           <p className="mt-0.5 text-xs text-zinc-500">Smart Spending Management</p>
@@ -177,7 +167,7 @@ function Shell({ children }) {
       {/* Mobile top header -- wordmark only, nav lives in the bottom tab
           bar so it doesn't compete for the same row. */}
       <header className="sticky top-0 z-10 bg-zinc-950 px-5 py-4 lg:hidden">
-        <h1 className="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-pink-500 to-rose-400">
+        <h1 className="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-300">
           George
         </h1>
       </header>
@@ -194,10 +184,6 @@ function Shell({ children }) {
         <NavLink to="/entry" className={mobileTabItemClass}>
           {icons.entry}
           Entry
-        </NavLink>
-        <NavLink to="/settings" className={mobileTabItemClass}>
-          {icons.settings}
-          Settings
         </NavLink>
         {user?.resale_access && (
           <NavLink to="/resale" className={mobileTabItemClass}>

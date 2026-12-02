@@ -1,6 +1,5 @@
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import Card from './Card'
-import { useAuth } from '../context/AuthContext'
 import { formatGBP } from '../utils/format'
 import { motion } from 'framer-motion'
 import { tapScale } from './motion'
@@ -11,9 +10,9 @@ const GRANULARITIES = [
   { value: 'year', label: 'Year' },
 ]
 
-function BarValueLabel({ x, y, width, height, value, isDark }) {
+function BarValueLabel({ x, y, width, height, value }) {
   const positive = value >= 0
-  const fill = positive ? (isDark ? '#34d399' : '#db2777') : isDark ? '#f87171' : '#dc2626'
+  const fill = positive ? '#34d399' : '#f87171'
   const label = formatGBP(value, { pence: true, showSign: true })
   // Recharts gives negative bars a negative height, with y as the *bottom*
   // edge (farthest from zero) rather than the top -- min/max sorts that out
@@ -33,20 +32,20 @@ function ChartTooltip({ active, payload }) {
   if (!active || !payload?.length) return null
   const point = payload[0].payload
   const rows = [
-    { label: 'Sales', value: point.totalSales, tone: 'text-zinc-900 dark:text-zinc-100' },
-    { label: 'Costs', value: point.totalCost, tone: 'text-zinc-900 dark:text-zinc-100' },
+    { label: 'Sales', value: point.totalSales, tone: ' text-zinc-100' },
+    { label: 'Costs', value: point.totalCost, tone: ' text-zinc-100' },
     {
       label: 'Gross Profit',
       value: point.grossProfit,
-      tone: point.grossProfit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400',
+      tone: point.grossProfit >= 0 ? ' text-emerald-400' : ' text-red-400',
       showSign: true,
     },
   ]
   return (
-    <div className="rounded-lg border border-pink-200 dark:border-[var(--border-dark)] bg-white dark:bg-[var(--surface-dark)] px-3 py-2 text-xs shadow-sm">
-      <div className="mb-1 font-medium text-zinc-900 dark:text-zinc-100">{point.label}</div>
+    <div className="rounded-lg border border-[var(--border-dark)] bg-[var(--surface-dark)] px-3 py-2 text-xs shadow-sm">
+      <div className="mb-1 font-medium text-zinc-100">{point.label}</div>
       {rows.map((r) => (
-        <div key={r.label} className="flex items-center justify-between gap-4 text-zinc-500 dark:text-zinc-400">
+        <div key={r.label} className="flex items-center justify-between gap-4 text-zinc-400">
           <span>{r.label}</span>
           <span className={r.tone}>{formatGBP(r.value, { pence: true, showSign: r.showSign })}</span>
         </div>
@@ -71,18 +70,16 @@ function profitDomain(data) {
 }
 
 export default function ResaleTimeSeriesChart({ data, granularity, onGranularityChange }) {
-  const { theme } = useAuth()
-  const isDark = theme === 'dark'
-  const axisColor = isDark ? '#a1a1aa' : '#71717a'
-  const gridColor = isDark ? 'rgba(255,255,255,0.08)' : '#e4e4e7'
-  const profitPositiveColor = isDark ? '#34d399' : '#db2777'
-  const profitNegativeColor = isDark ? '#f87171' : '#dc2626'
+  const axisColor = '#a1a1aa'
+  const gridColor = 'rgba(255,255,255,0.08)'
+  const profitPositiveColor = '#34d399'
+  const profitNegativeColor = '#f87171'
   const yDomain = profitDomain(data)
 
   return (
     <Card title="Performance Over Time">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">A sale's cost and revenue land together once it's completed.</p>
+        <p className="text-sm text-zinc-400">A sale's cost and revenue land together once it's completed.</p>
         <div className="flex gap-2">
           {GRANULARITIES.map((g) => (
             <motion.button {...tapScale}
@@ -91,8 +88,8 @@ export default function ResaleTimeSeriesChart({ data, granularity, onGranularity
               onClick={() => onGranularityChange(g.value)}
               className={`min-h-11 cursor-pointer rounded-lg border px-3 text-sm font-medium transition-colors duration-150 ${
                 granularity === g.value
-                  ? 'border-pink-600 dark:border-emerald-400 bg-pink-600 dark:bg-emerald-400 text-white dark:text-zinc-950'
-                  : 'border-zinc-300 dark:border-white/15 text-zinc-500 dark:text-zinc-400 hover:text-pink-700 dark:hover:text-emerald-400'
+                  ? ' border-emerald-400 bg-emerald-400 text-zinc-950'
+                  : ' border-white/15 text-zinc-400 hover:text-emerald-400'
               }`}
             >
               {g.label}
@@ -102,7 +99,7 @@ export default function ResaleTimeSeriesChart({ data, granularity, onGranularity
       </div>
 
       {data.length === 0 ? (
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">No stock activity in this view yet.</p>
+        <p className="text-sm text-zinc-400">No stock activity in this view yet.</p>
       ) : (
         <div className="h-72 w-full">
           <ResponsiveContainer width="100%" height="100%">
@@ -110,12 +107,12 @@ export default function ResaleTimeSeriesChart({ data, granularity, onGranularity
               <CartesianGrid stroke={gridColor} vertical={false} />
               <XAxis dataKey="label" tick={{ fontSize: 12, fontWeight: 500, fill: axisColor }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
               <YAxis hide domain={yDomain} />
-              <Tooltip content={<ChartTooltip />} cursor={{ fill: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)' }} />
+              <Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgba(255,255,255,0.04)' }} />
               <Bar dataKey="grossProfit" name="Gross Profit" radius={[8, 8, 8, 8]} maxBarSize={data.length <= 4 ? 88 : 56}>
                 {data.map((d) => (
                   <Cell key={d.key} fill={d.grossProfit >= 0 ? profitPositiveColor : profitNegativeColor} />
                 ))}
-                <LabelList dataKey="grossProfit" content={(props) => <BarValueLabel {...props} isDark={isDark} />} />
+                <LabelList dataKey="grossProfit" content={(props) => <BarValueLabel {...props} />} />
               </Bar>
             </BarChart>
           </ResponsiveContainer>

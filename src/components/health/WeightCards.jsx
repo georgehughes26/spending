@@ -1,6 +1,5 @@
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import Card from '../Card'
-import { useAuth } from '../../context/AuthContext'
 import { dayMonth, longDay, weekday } from '../../lib/health/dates'
 import { axisTick, chartTheme, niceTicks } from './chartTheme'
 import { Legend, Note, TooltipBox } from './parts'
@@ -23,8 +22,8 @@ export function WeightHero({ summary, settings, waist }) {
   return (
     <Card
       title="Weight"
-      className="!border-0 bg-gradient-to-br from-pink-600 to-rose-600 dark:from-emerald-600 dark:to-teal-700 !shadow-[0_16px_40px_-12px_rgba(219,39,119,0.45)] dark:!shadow-[0_16px_40px_-12px_rgba(16,185,129,0.35)]"
-      titleClassName="!text-pink-100 dark:!text-emerald-50"
+      className="!border-0 bg-gradient-to-br from-emerald-600 to-teal-700 !shadow-[0_16px_40px_-12px_rgba(16,185,129,0.35)]"
+      titleClassName=" !text-emerald-50"
     >
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
         <div>
@@ -70,8 +69,7 @@ function WeightTooltip({ active, payload }) {
 }
 
 export function WeightChart({ series, settings, wholePlan }) {
-  const { theme } = useAuth()
-  const t = chartTheme(theme)
+  const t = chartTheme
   const hasData = series.some((p) => p.weight != null || p.average != null)
   const values = series.flatMap((p) => [p.weight, p.average, ...(p.plan ?? [])]).filter((v) => v != null)
   const ticks = hasData ? niceTicks(Math.min(...values) - 0.1, Math.max(...values) + 0.1) : [0, 1]
@@ -82,7 +80,7 @@ export function WeightChart({ series, settings, wholePlan }) {
     <Card title="Weight against plan">
       <Note>Dots are weigh-ins. The shaded path is where losing {Number(settings.pace_min)} to {Number(settings.pace_max)} kg a week would take you.</Note>
       {!hasData ? (
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">No weigh-ins for this week yet.</p>
+        <p className="text-sm text-zinc-400">No weigh-ins for this week yet.</p>
       ) : (
         <>
           <div className="h-64 w-full">

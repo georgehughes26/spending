@@ -6,10 +6,10 @@ import { COLUMNS, itemColumn } from '../utils/resaleStages'
 import { formatDDMM, formatGBP, formatMonthYear } from '../utils/format'
 
 const STATUS_STYLES = {
-  purchased: 'bg-zinc-100 text-zinc-700 dark:bg-white/10 dark:text-zinc-300',
-  listed: 'bg-amber-100 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
-  sold: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400',
-  completed: 'bg-emerald-200 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300',
+  purchased: ' bg-white/10 text-zinc-300',
+  listed: ' bg-amber-500/10 text-amber-300',
+  sold: ' bg-emerald-500/10 text-emerald-400',
+  completed: ' bg-emerald-500/20 text-emerald-300',
 }
 const STATUS_LABELS = { purchased: 'Purchased', listed: 'Listed', sold: 'Sold', completed: 'Completed' }
 const SHIPPING_COMPANIES = ['Evri', 'InPost', 'Royal Mail']
@@ -17,7 +17,7 @@ const BOUGHT_FROM_OPTIONS = ['Vinted', 'eBay', 'Other']
 const SOLD_ON_OPTIONS = ['Vinted', 'eBay', 'Website', 'Other']
 
 const inputClass =
-  'min-h-11 w-full rounded-lg border border-zinc-300 dark:border-white/15 bg-white dark:bg-white/5 px-3 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-pink-600 dark:focus:border-emerald-400'
+  'min-h-11 w-full rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-zinc-100 outline-none focus:border-emerald-400'
 
 export default function ResaleDetailModal({ item, onClose, onUpdate, onDelete, onMoveToStage }) {
   const [editing, setEditing] = useState(false)
@@ -83,7 +83,7 @@ export default function ResaleDetailModal({ item, onClose, onUpdate, onDelete, o
         onClick={onClose}
       >
         <motion.div
-          className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-5 dark:bg-[var(--surface-dark)] sm:rounded-2xl"
+          className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl p-5 bg-[var(--surface-dark)] sm:rounded-2xl"
           initial={{ y: 40, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 40, opacity: 0 }}
@@ -92,19 +92,19 @@ export default function ResaleDetailModal({ item, onClose, onUpdate, onDelete, o
         >
           <div className="mb-4 flex items-start justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">{item.name}</h3>
+              <h3 className="text-lg font-semibold text-zinc-100">{item.name}</h3>
               <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_STYLES[item.status]}`}>
                 {STATUS_LABELS[item.status]}
               </span>
             </div>
-            <motion.button {...tapScale} type="button" onClick={onClose} className="cursor-pointer rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/10" aria-label="Close">
+            <motion.button {...tapScale} type="button" onClick={onClose} className="cursor-pointer rounded-lg p-1.5 text-zinc-400 hover:bg-white/10" aria-label="Close">
               <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M5 5l10 10M15 5 5 15" /></svg>
             </motion.button>
           </div>
 
           {!editing && onMoveToStage && (
             <div className="mb-4">
-              <div className="mb-2 text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Move to</div>
+              <div className="mb-2 text-xs font-medium uppercase tracking-wide text-zinc-400">Move to</div>
               <div className="flex flex-wrap gap-2">
                 {COLUMNS.filter((col) => col.status !== itemColumn(item)).map((col) => (
                   <motion.button
@@ -112,7 +112,7 @@ export default function ResaleDetailModal({ item, onClose, onUpdate, onDelete, o
                     {...tapScale}
                     type="button"
                     onClick={() => onMoveToStage(item, col.status)}
-                    className="min-h-11 cursor-pointer rounded-lg border border-zinc-300 px-3 text-sm font-medium text-zinc-700 transition-colors duration-150 hover:border-pink-400 hover:text-pink-700 dark:border-white/15 dark:text-zinc-300 dark:hover:border-emerald-400 dark:hover:text-emerald-400"
+                    className="min-h-11 cursor-pointer rounded-lg border px-3 text-sm font-medium transition-colors duration-150 border-white/15 text-zinc-300 hover:border-emerald-400 hover:text-emerald-400"
                   >
                     {col.label}
                   </motion.button>
@@ -121,7 +121,7 @@ export default function ResaleDetailModal({ item, onClose, onUpdate, onDelete, o
             </div>
           )}
 
-          {error && <p className="mb-3 text-sm text-red-600 dark:text-red-400">{error}</p>}
+          {error && <p className="mb-3 text-sm text-red-400">{error}</p>}
 
           {editing ? (
             <div className="mb-4 flex flex-col gap-3">
@@ -129,39 +129,39 @@ export default function ResaleDetailModal({ item, onClose, onUpdate, onDelete, o
               <input value={sku} onChange={(e) => setSku(e.target.value)} placeholder="# (optional)" className={inputClass} />
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label className="text-sm">
-                  <span className="mb-1 block text-zinc-500 dark:text-zinc-400">Cost price</span>
+                  <span className="mb-1 block text-zinc-400">Cost price</span>
                   <input type="number" min="0" step="0.01" value={costPrice} onChange={(e) => setCostPrice(e.target.value)} className={inputClass} />
                 </label>
                 <label className="text-sm">
-                  <span className="mb-1 block text-zinc-500 dark:text-zinc-400">Target sell price</span>
+                  <span className="mb-1 block text-zinc-400">Target sell price</span>
                   <input type="number" min="0" step="0.01" value={targetPrice} onChange={(e) => setTargetPrice(e.target.value)} className={inputClass} />
                 </label>
                 <label className="text-sm">
-                  <span className="mb-1 block text-zinc-500 dark:text-zinc-400">Bought from</span>
+                  <span className="mb-1 block text-zinc-400">Bought from</span>
                   <select value={boughtFrom} onChange={(e) => setBoughtFrom(e.target.value)} className={inputClass}>
                     <option value="">—</option>
                     {BOUGHT_FROM_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
                   </select>
                 </label>
                 <label className="text-sm">
-                  <span className="mb-1 block text-zinc-500 dark:text-zinc-400">Purchased date</span>
+                  <span className="mb-1 block text-zinc-400">Purchased date</span>
                   <input type="date" value={purchasedDate} onChange={(e) => setPurchasedDate(e.target.value)} className={inputClass} />
                 </label>
                 {isSoldOrCompleted && (
                   <>
                     <label className="text-sm">
-                      <span className="mb-1 block text-zinc-500 dark:text-zinc-400">Sold price</span>
+                      <span className="mb-1 block text-zinc-400">Sold price</span>
                       <input type="number" min="0" step="0.01" value={soldPrice} onChange={(e) => setSoldPrice(e.target.value)} className={inputClass} />
                     </label>
                     <label className="text-sm">
-                      <span className="mb-1 block text-zinc-500 dark:text-zinc-400">Sold on</span>
+                      <span className="mb-1 block text-zinc-400">Sold on</span>
                       <select value={soldOn} onChange={(e) => setSoldOn(e.target.value)} className={inputClass}>
                         <option value="">—</option>
                         {SOLD_ON_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
                       </select>
                     </label>
                     <label className="text-sm">
-                      <span className="mb-1 block text-zinc-500 dark:text-zinc-400">Shipping out</span>
+                      <span className="mb-1 block text-zinc-400">Shipping out</span>
                       <select value={shippingOut} onChange={(e) => setShippingOut(e.target.value)} className={inputClass}>
                         <option value="">—</option>
                         {SHIPPING_COMPANIES.map((c) => <option key={c} value={c}>{c}</option>)}
@@ -171,7 +171,7 @@ export default function ResaleDetailModal({ item, onClose, onUpdate, onDelete, o
                 )}
                 {item.status === 'completed' && (
                   <label className="text-sm">
-                    <span className="mb-1 block text-zinc-500 dark:text-zinc-400">Completed date</span>
+                    <span className="mb-1 block text-zinc-400">Completed date</span>
                     <input type="date" value={completedDate} onChange={(e) => setCompletedDate(e.target.value)} className={inputClass} />
                   </label>
                 )}
@@ -181,13 +181,13 @@ export default function ResaleDetailModal({ item, onClose, onUpdate, onDelete, o
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Notes (optional)"
                 rows={2}
-                className="w-full rounded-lg border border-zinc-300 dark:border-white/15 bg-white dark:bg-white/5 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-pink-600 dark:focus:border-emerald-400"
+                className="w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-emerald-400"
               />
               <div className="flex items-center gap-3">
-                <motion.button {...tapScale} type="button" onClick={handleSaveEdit} disabled={saving} className="min-h-11 cursor-pointer rounded-lg bg-pink-600 dark:bg-emerald-400 px-4 text-sm font-medium text-white dark:text-zinc-950 disabled:opacity-50">
+                <motion.button {...tapScale} type="button" onClick={handleSaveEdit} disabled={saving} className="min-h-11 cursor-pointer rounded-lg bg-emerald-400 px-4 text-sm font-medium text-zinc-950 disabled:opacity-50">
                   Save
                 </motion.button>
-                <motion.button {...tapScale} type="button" onClick={() => setEditing(false)} className="min-h-11 cursor-pointer px-2 text-sm text-zinc-500 dark:text-zinc-400">
+                <motion.button {...tapScale} type="button" onClick={() => setEditing(false)} className="min-h-11 cursor-pointer px-2 text-sm text-zinc-400">
                   Cancel
                 </motion.button>
               </div>
@@ -195,59 +195,59 @@ export default function ResaleDetailModal({ item, onClose, onUpdate, onDelete, o
           ) : (
             <div className="mb-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
               <div>
-                <div className="text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Cost price</div>
-                <div className="font-medium text-zinc-900 dark:text-zinc-100">{formatGBP(item.cost_price, { pence: true })}</div>
+                <div className="text-xs uppercase tracking-wide text-zinc-400">Cost price</div>
+                <div className="font-medium text-zinc-100">{formatGBP(item.cost_price, { pence: true })}</div>
               </div>
               <div>
-                <div className="text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Target price</div>
-                <div className="font-medium text-zinc-900 dark:text-zinc-100">{item.target_price != null ? formatGBP(item.target_price, { pence: true }) : '—'}</div>
+                <div className="text-xs uppercase tracking-wide text-zinc-400">Target price</div>
+                <div className="font-medium text-zinc-100">{item.target_price != null ? formatGBP(item.target_price, { pence: true }) : '—'}</div>
               </div>
               <div>
-                <div className="text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Sold price</div>
-                <div className="font-medium text-zinc-900 dark:text-zinc-100">{item.sold_price != null ? formatGBP(item.sold_price, { pence: true }) : '—'}</div>
+                <div className="text-xs uppercase tracking-wide text-zinc-400">Sold price</div>
+                <div className="font-medium text-zinc-100">{item.sold_price != null ? formatGBP(item.sold_price, { pence: true }) : '—'}</div>
               </div>
               <div>
-                <div className="text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400">All-in cost</div>
-                <div className="font-medium text-zinc-900 dark:text-zinc-100">{formatGBP(allInCost, { pence: true })}</div>
+                <div className="text-xs uppercase tracking-wide text-zinc-400">All-in cost</div>
+                <div className="font-medium text-zinc-100">{formatGBP(allInCost, { pence: true })}</div>
               </div>
               {item.bought_from && (
                 <div>
-                  <div className="text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Bought from</div>
-                  <div className="font-medium text-zinc-900 dark:text-zinc-100">{item.bought_from}</div>
+                  <div className="text-xs uppercase tracking-wide text-zinc-400">Bought from</div>
+                  <div className="font-medium text-zinc-100">{item.bought_from}</div>
                 </div>
               )}
               {item.sold_on && (
                 <div>
-                  <div className="text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Sold on</div>
-                  <div className="font-medium text-zinc-900 dark:text-zinc-100">{item.sold_on}</div>
+                  <div className="text-xs uppercase tracking-wide text-zinc-400">Sold on</div>
+                  <div className="font-medium text-zinc-100">{item.sold_on}</div>
                 </div>
               )}
               {item.shipping_out && (
                 <div>
-                  <div className="text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Shipping out</div>
-                  <div className="font-medium text-zinc-900 dark:text-zinc-100">{item.shipping_out}</div>
+                  <div className="text-xs uppercase tracking-wide text-zinc-400">Shipping out</div>
+                  <div className="font-medium text-zinc-100">{item.shipping_out}</div>
                 </div>
               )}
               {(profit != null || estimatedProfit != null) && (
                 <div>
-                  <div className="text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400">{profit != null ? 'Profit' : 'Est. profit'}</div>
-                  <div className={`font-medium ${(profit ?? estimatedProfit) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
+                  <div className="text-xs uppercase tracking-wide text-zinc-400">{profit != null ? 'Profit' : 'Est. profit'}</div>
+                  <div className={`font-medium ${(profit ?? estimatedProfit) >= 0 ? ' text-emerald-400' : ' text-red-400'}`}>
                     {formatGBP(profit ?? estimatedProfit, { pence: true, showSign: true })}
                   </div>
                 </div>
               )}
-              {item.notes && <div className="col-span-2 text-xs text-zinc-500 dark:text-zinc-400 sm:col-span-4">{item.notes}</div>}
+              {item.notes && <div className="col-span-2 text-xs text-zinc-400 sm:col-span-4">{item.notes}</div>}
             </div>
           )}
 
-          <div className="flex flex-wrap items-center gap-2 border-t border-zinc-200 dark:border-white/10 pt-3">
+          <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
             {item.status === 'completed' && (
-              <span className="text-xs text-zinc-500 dark:text-zinc-400">
+              <span className="text-xs text-zinc-400">
                 Completed {item.sold_date ? formatMonthYear(item.sold_date) : ''}
               </span>
             )}
             {!editing && (
-              <motion.button {...tapScale} type="button" onClick={() => setEditing(true)} className="min-h-11 cursor-pointer rounded-lg px-3 text-sm font-medium text-pink-700 dark:text-emerald-400">
+              <motion.button {...tapScale} type="button" onClick={() => setEditing(true)} className="min-h-11 cursor-pointer rounded-lg px-3 text-sm font-medium text-emerald-400">
                 Edit
               </motion.button>
             )}
@@ -260,7 +260,7 @@ export default function ResaleDetailModal({ item, onClose, onUpdate, onDelete, o
                   onClose()
                 }
               }}
-              className="min-h-11 cursor-pointer rounded-lg px-3 text-sm font-medium text-red-600 dark:text-red-400"
+              className="min-h-11 cursor-pointer rounded-lg px-3 text-sm font-medium text-red-400"
             >
               Delete
             </motion.button>

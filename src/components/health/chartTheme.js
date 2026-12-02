@@ -1,19 +1,14 @@
-// Missed-target marks are amber, not red: red is too close to this app's pink
-// to tell apart on a chart. Both pairs pass the colour-blind check.
-export function chartTheme(theme) {
-  const dark = theme === 'dark'
-  return {
-    accent: dark ? '#10b981' : '#db2777',
-    missed: '#d97706',
-    // Deep, REM, light: one colour in three strengths, strongest for deep.
-    sleep: dark ? ['#a7f3d0', '#10b981', '#047857'] : ['#831843', '#db2777', '#f472b6'],
-    muted: dark ? '#71717a' : '#a1a1aa',
-    axis: dark ? '#a1a1aa' : '#71717a',
-    grid: dark ? 'rgba(255,255,255,0.08)' : '#e4e4e7',
-    ink: dark ? '#f4f4f5' : '#27272a',
-    surface: dark ? '#141f18' : '#ffffff',
-    weekend: dark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)',
-  }
+export const chartTheme = {
+  accent: '#10b981',
+  missed: '#d97706',
+  // Deep, REM, light: one colour in three strengths, strongest for deep.
+  sleep: ['#a7f3d0', '#10b981', '#047857'],
+  muted: '#71717a',
+  axis: '#a1a1aa',
+  grid: 'rgba(255,255,255,0.08)',
+  ink: '#f4f4f5',
+  surface: '#141f18',
+  weekend: 'rgba(255,255,255,0.05)',
 }
 
 // Evenly spaced, round axis numbers covering min to max in about `count` steps.

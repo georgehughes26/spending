@@ -28,8 +28,8 @@ function Progress({ label, value, target, text }) {
   return (
     <div>
       <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
-        <span className="text-zinc-600 dark:text-zinc-400">{label}</span>
-        <span className="font-medium text-zinc-900 dark:text-zinc-100">{text}</span>
+        <span className=" text-zinc-400">{label}</span>
+        <span className="font-medium text-zinc-100">{text}</span>
       </div>
       <ProgressBar value={target > 0 ? ((value ?? 0) / target) * 100 : 0} />
     </div>
@@ -91,8 +91,8 @@ export default function TodayCard({ today, yesterday, days, settings, onWater, o
             onClick={() => setWhich(k)}
             className={`min-h-11 cursor-pointer rounded-lg border text-sm font-medium capitalize ${
               which === k
-                ? 'border-pink-600 text-pink-700 dark:border-emerald-400 dark:text-emerald-400'
-                : 'border-zinc-300 text-zinc-600 dark:border-white/15 dark:text-zinc-400'
+                ? ' border-emerald-400 text-emerald-400'
+                : ' border-white/15 text-zinc-400'
             }`}
           >
             {k}
@@ -111,7 +111,7 @@ export default function TodayCard({ today, yesterday, days, settings, onWater, o
                 type="button"
                 aria-label={`Add ${ml} ml`}
                 onClick={() => changeWater(ml)}
-                className="min-h-12 cursor-pointer rounded-lg bg-pink-100 text-sm font-medium text-pink-800 transition-colors duration-150 hover:bg-pink-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25"
+                className="min-h-12 cursor-pointer rounded-lg text-sm font-medium transition-colors duration-150 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
               >
                 <span className="block leading-tight">+{label}</span>
                 {label !== `${ml} ml` && <span className="block text-xs leading-tight font-normal">{ml} ml</span>}
@@ -123,7 +123,7 @@ export default function TodayCard({ today, yesterday, days, settings, onWater, o
               aria-label={`Take off ${takeOff} ml`}
               disabled={water === 0}
               onClick={() => changeWater(-takeOff)}
-              className="min-h-12 cursor-pointer rounded-lg border border-zinc-300 text-sm font-medium text-zinc-700 transition-colors duration-150 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:text-zinc-300 dark:hover:bg-white/5"
+              className="min-h-12 cursor-pointer rounded-lg border text-sm font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50 border-white/15 text-zinc-300 hover:bg-white/5"
             >
               −{takeOff}
             </motion.button>
@@ -133,12 +133,12 @@ export default function TodayCard({ today, yesterday, days, settings, onWater, o
         <Progress label="Protein" value={Number(day.protein_g) || 0} target={Number(settings.protein_target)} text={`${Number(day.protein_g) || 0} of ${Number(settings.protein_target)} g`} />
         <form onSubmit={saveWaist} className="flex items-end gap-2">
           <label className="min-w-0 flex-1 text-sm">
-            <span className="mb-1 block text-zinc-600 dark:text-zinc-400">Waist in cm{day.waist_cm ? ` (saved: ${Number(day.waist_cm)})` : ', on Sundays'}</span>
+            <span className="mb-1 block text-zinc-400">Waist in cm{day.waist_cm ? ` (saved: ${Number(day.waist_cm)})` : ', on Sundays'}</span>
             <input type="number" inputMode="decimal" min="40" max="200" step="0.1" value={waist} onChange={(e) => setWaist(e.target.value)} className={inputClass} />
           </label>
           <GhostButton type="submit" disabled={!(Number(waist) > 0)}>Save</GhostButton>
         </form>
-        {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+        {error && <p className="text-sm text-red-400">{error}</p>}
       </div>
     </Card>
   )

@@ -1,7 +1,6 @@
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import Card from './Card'
 import { AnimatedNumber } from './motion'
-import { useAuth } from '../context/AuthContext'
 import { formatGBP } from '../utils/format'
 import { formatMonthYear } from '../utils/format'
 
@@ -9,11 +8,11 @@ function ChartTooltip({ active, payload }) {
   if (!active || !payload?.length) return null
   const point = payload[0].payload
   return (
-    <div className="rounded-lg border border-pink-200 dark:border-[var(--border-dark)] bg-white dark:bg-[var(--surface-dark)] px-3 py-2 text-xs shadow-sm">
-      <div className="text-zinc-500 dark:text-zinc-400">{formatMonthYear(point.month)}</div>
-      <div className="font-medium text-zinc-900 dark:text-zinc-100">{formatGBP(point.total)}</div>
+    <div className="rounded-lg border border-[var(--border-dark)] bg-[var(--surface-dark)] px-3 py-2 text-xs shadow-sm">
+      <div className=" text-zinc-400">{formatMonthYear(point.month)}</div>
+      <div className="font-medium text-zinc-100">{formatGBP(point.total)}</div>
       {point.delta != null && (
-        <div className={`mt-0.5 font-medium ${point.delta >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
+        <div className={`mt-0.5 font-medium ${point.delta >= 0 ? ' text-emerald-400' : ' text-red-400'}`}>
           {formatGBP(point.delta, { showSign: true })} vs last month
         </div>
       )}
@@ -22,9 +21,8 @@ function ChartTooltip({ active, payload }) {
 }
 
 export default function TotalSavingsCard({ goals, history = [] }) {
-  const { theme } = useAuth()
-  const accent = theme === 'dark' ? '#34d399' : '#db2777'
-  const axisColor = theme === 'dark' ? '#a1a1aa' : '#71717a'
+  const accent = '#34d399'
+  const axisColor = '#a1a1aa'
   const total = goals.reduce((t, g) => t + g.current, 0)
   const baseData = history.length > 0 ? history : [{ month: new Date().toISOString(), total }]
   const chartData = baseData.map((point, i) => ({
@@ -34,7 +32,7 @@ export default function TotalSavingsCard({ goals, history = [] }) {
 
   return (
     <Card title="Total Savings">
-      <AnimatedNumber value={total} className="mb-4 block text-4xl font-bold tracking-tight tabular-nums text-zinc-900 dark:text-zinc-100" />
+      <AnimatedNumber value={total} className="mb-4 block text-4xl font-bold tracking-tight tabular-nums text-zinc-100" />
 
       <div className="mb-5 h-40 w-full">
         <ResponsiveContainer width="100%" height="100%">
@@ -66,15 +64,15 @@ export default function TotalSavingsCard({ goals, history = [] }) {
         </ResponsiveContainer>
       </div>
 
-      <ul className="flex flex-col divide-y divide-zinc-200 dark:divide-white/10">
+      <ul className="flex flex-col divide-y divide-white/10">
         {goals.map((goal) => {
           const share = total > 0 ? Math.round((goal.current / total) * 100) : 0
           return (
             <li key={goal.id} className="flex items-center justify-between py-2 text-sm">
-              <span className="text-zinc-700 dark:text-zinc-300">
-                {goal.name} <span className="text-xs text-zinc-500 dark:text-zinc-400">({share}%)</span>
+              <span className=" text-zinc-300">
+                {goal.name} <span className="text-xs text-zinc-400">({share}%)</span>
               </span>
-              <span className="font-medium text-zinc-900 dark:text-zinc-100">{formatGBP(goal.current)}</span>
+              <span className="font-medium text-zinc-100">{formatGBP(goal.current)}</span>
             </li>
           )
         })}

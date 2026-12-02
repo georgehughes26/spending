@@ -1,6 +1,5 @@
 import { Bar, CartesianGrid, Cell, ComposedChart, LabelList, Line, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import Card from '../Card'
-import { useAuth } from '../../context/AuthContext'
 import { dayMonth, longDay, weekday } from '../../lib/health/dates'
 import { axisTick, chartTheme, niceTicks } from './chartTheme'
 import { Legend, Note, TooltipBox } from './parts'
@@ -23,8 +22,7 @@ function BarTip({ active, payload, dataKey, missedKey, targetOf, format, missedT
 // One bar a day against a target line. Used for calories, protein and water,
 // so all three read the same way.
 export default function DayBars({ title, note, rows, dataKey, missedKey, target, targetOf = () => target, format, short, label = short, metText, missedText, wholePlan }) {
-  const { theme } = useAuth()
-  const t = chartTheme(theme)
+  const t = chartTheme
   const logged = rows.filter((r) => r[dataKey] != null)
   const data = rows.map((r) => ({ ...r, targetLine: targetOf(r) }))
   const ticks = niceTicks(0, Math.max(...data.map((r) => Math.max(r.targetLine, r[dataKey] ?? 0))) * 1.08)
@@ -35,7 +33,7 @@ export default function DayBars({ title, note, rows, dataKey, missedKey, target,
     <Card title={title} className="h-full">
       <Note>{note}</Note>
       {logged.length === 0 ? (
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">Nothing logged for this week yet.</p>
+        <p className="text-sm text-zinc-400">Nothing logged for this week yet.</p>
       ) : (
         <>
           <div className="h-52 w-full">

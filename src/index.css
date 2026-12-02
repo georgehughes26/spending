@@ -1,16 +1,11 @@
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
 @import "tailwindcss";
-@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
   --surface-dark: #141f18;
   --page-dark: #0d1410;
   --border-dark: #1f2e24;
-}
-
-:root.dark {
-  color-scheme: dark;
 }
 
 * {
@@ -25,14 +20,6 @@ html, body, #root {
 
 body {
   background:
-    radial-gradient(ellipse 900px 500px at 15% -10%, rgba(236, 72, 153, 0.12), transparent),
-    radial-gradient(ellipse 700px 500px at 100% 0%, rgba(219, 39, 119, 0.10), transparent),
-    #fce7f3;
-  color: #27272a;
-}
-
-.dark body {
-  background:
     radial-gradient(ellipse 900px 500px at 15% -10%, rgba(52, 211, 153, 0.10), transparent),
     radial-gradient(ellipse 700px 500px at 100% 0%, rgba(16, 185, 129, 0.08), transparent),
     var(--page-dark);
@@ -40,10 +27,6 @@ body {
 }
 
 ::selection {
-  background: rgba(219, 39, 119, 0.25);
-}
-
-.dark ::selection {
   background: rgba(52, 211, 153, 0.25);
 }
 

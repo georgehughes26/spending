@@ -3,31 +3,11 @@ import { supabase } from '../lib/supabaseClient'
 import { getStoredUserId, hashPin, setStoredUserId } from '../lib/auth'
 
 const AuthContext = createContext(null)
-const THEME_KEY = 'george_theme'
-const USER_COLUMNS = 'id, name, onboarded, theme, resale_access, running_access'
-
-function applyTheme(theme) {
-  document.documentElement.classList.toggle('dark', theme === 'dark')
-}
-
-function readStoredTheme() {
-  return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'pink'
-}
+const USER_COLUMNS = 'id, name, onboarded, resale_access, running_access'
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
-  const [theme, setThemeState] = useState(readStoredTheme)
-
-  useEffect(() => {
-    applyTheme(theme)
-  }, [theme])
-
-  const syncThemeFromUser = useCallback((userTheme) => {
-    const next = userTheme === 'dark' ? 'dark' : 'pink'
-    localStorage.setItem(THEME_KEY, next)
-    setThemeState(next)
-  }, [])
 
   useEffect(() => {
     const storedId = getStoredUserId()
@@ -44,13 +24,12 @@ export function AuthProvider({ children }) {
       .then(({ data }) => {
         if (data) {
           setUser(data)
-          syncThemeFromUser(data.theme)
         } else {
           setStoredUserId(null)
         }
         setLoading(false)
       })
-  }, [syncThemeFromUser])
+  }, [])
 
   const signUp = useCallback(async (name, pin) => {
     const trimmed = name.trim()
@@ -74,9 +53,8 @@ export function AuthProvider({ children }) {
 
     setStoredUserId(data.id)
     setUser(data)
-    syncThemeFromUser(data.theme)
     return data
-  }, [syncThemeFromUser])
+  }, [])
 
   const signIn = useCallback(async (name, pin) => {
     const trimmed = name.trim()
@@ -94,9 +72,8 @@ export function AuthProvider({ children }) {
     const { pin_hash: _drop, ...safeUser } = data
     setStoredUserId(safeUser.id)
     setUser(safeUser)
-    syncThemeFromUser(safeUser.theme)
     return safeUser
-  }, [syncThemeFromUser])
+  }, [])
 
   const signOut = useCallback(() => {
     setStoredUserId(null)
@@ -110,19 +87,9 @@ export function AuthProvider({ children }) {
     setUser((prev) => ({ ...prev, onboarded: true }))
   }, [user])
 
-  const setTheme = useCallback(async (next) => {
-    localStorage.setItem(THEME_KEY, next)
-    setThemeState(next)
-    if (user) {
-      const { error } = await supabase.from('users').update({ theme: next }).eq('id', user.id)
-      if (error) throw new Error(error.message)
-      setUser((prev) => ({ ...prev, theme: next }))
-    }
-  }, [user])
-
   return (
     <AuthContext.Provider
-      value={{ user, loading, theme, setTheme, signUp, signIn, signOut, markOnboarded }}
+      value={{ user, loading, signUp, signIn, signOut, markOnboarded }}
     >
       {children}
     </AuthContext.Provider>

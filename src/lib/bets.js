@@ -4,11 +4,16 @@ import { addDays, datesFrom, mondayOf } from './health/dates'
 export const START_DATE = '2026-12-01'
 export const SPORTS = ['Football', 'Horses', 'Dogs', 'NBA']
 export const RESULTS = [
+  { value: 'pending', label: 'Pending' },
   { value: 'won', label: 'Won', short: 'W' },
   { value: 'lost', label: 'Lost', short: 'L' },
-  { value: 'each_way', label: 'EW', short: 'EW' },
+  { value: 'each_way', label: 'EW', long: 'EW / part', short: 'EW' },
 ]
-export const resultOf = (bet) => RESULTS.find((r) => r.value === bet.result) ?? RESULTS[1]
+export const resultOf = (bet) => RESULTS.find((r) => r.value === bet.result) ?? RESULTS[0]
+
+// No result yet, so it's kept out of every total and chart until it's settled.
+export const isPending = (bet) => bet.result === 'pending'
+export const totalStaked = (bets) => totalOf(bets, (b) => pence(b.stake))
 
 // Added up in whole pence, so totals never pick up stray fractions.
 const pence = (v) => Math.round((Number(v) || 0) * 100)
@@ -20,8 +25,9 @@ export const money = (v) => formatGBP(v || 0, { pence: true })
 export const signed = (v) => formatGBP(v || 0, { pence: true, showSign: true })
 export const percent = (v, showSign = false) => (v == null ? '—' : `${showSign && v > 0 ? '+' : ''}${(Math.round(v * 10) / 10 || 0).toLocaleString('en-GB')}%`)
 
+// Everything below here works on settled bets only.
 export function summarise(bets) {
-  const staked = totalOf(bets, (b) => pence(b.stake))
+  const staked = totalStaked(bets)
   const returned = totalOf(bets, (b) => pence(b.returns))
   const profit = totalOf(bets, profitPence)
   const count = (result) => bets.filter((b) => b.result === result).length

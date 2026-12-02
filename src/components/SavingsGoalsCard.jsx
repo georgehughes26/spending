@@ -4,13 +4,11 @@ import { formatGBP, formatMonthYear } from '../utils/format'
 
 const springFill = { duration: 0.7, ease: [0.16, 1, 0.3, 1] }
 
-// Always green regardless of theme, with the amount added last month picked
-// out in yellow -- unlike the shared ProgressBar, this one isn't meant to
-// reflect the pink/emerald theme toggle.
+// Green, with the amount added last month picked out in yellow.
 function GoalProgressBar({ basePercent, addedPercent, className = '' }) {
   return (
     <div
-      className={`flex h-2 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-white/10 ${className}`}
+      className={`flex h-2 w-full overflow-hidden rounded-full bg-white/10 ${className}`}
       role="progressbar"
       aria-valuenow={Math.round(basePercent + addedPercent)}
       aria-valuemin={0}
@@ -70,15 +68,15 @@ export default function SavingsGoalsCard({ goals }) {
           return (
             <li key={goal.id}>
               <div className="mb-1 flex items-baseline justify-between">
-                <span className="font-medium text-zinc-900 dark:text-zinc-100">
-                  {goal.name} <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400">({Math.round(goal.percentage * 100)}%)</span>
+                <span className="font-medium text-zinc-100">
+                  {goal.name} <span className="text-xs font-normal text-zinc-400">({Math.round(goal.percentage * 100)}%)</span>
                 </span>
-                <span className="text-sm text-zinc-500 dark:text-zinc-400">
+                <span className="text-sm text-zinc-400">
                   {hasTarget ? `${formatGBP(goal.current)} / ${formatGBP(goal.target)}` : formatGBP(goal.current)}
                 </span>
               </div>
               {hasTarget && <GoalProgressBar basePercent={basePercent} addedPercent={addedPercent} className="mb-2" />}
-              <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400">
+              <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs text-zinc-400">
                 {hasTarget ? (
                   <>
                     <span>{goal.targetDate ? `Target: ${formatMonthYear(goal.targetDate)}` : 'No deadline'}</span>

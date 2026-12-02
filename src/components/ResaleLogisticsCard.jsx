@@ -45,14 +45,14 @@ const ICONS = {
 // that's pinned to match the chart card beside it.
 function SquareStat({ icon, label, value, caption }) {
   return (
-    <div title={caption} className="flex flex-col items-center justify-center gap-1.5 rounded-xl bg-pink-50 px-2 py-4 text-center dark:bg-emerald-500/10 lg:gap-1 lg:py-0">
+    <div title={caption} className="flex flex-col items-center justify-center gap-1.5 rounded-xl px-2 py-4 text-center bg-emerald-500/10 lg:gap-1 lg:py-0">
       <div className="flex items-center gap-1.5">
-        <span className="flex h-5 w-5 shrink-0 items-center justify-center text-pink-600 dark:text-emerald-400 [&_svg]:h-4 [&_svg]:w-4 lg:h-4 lg:w-4 lg:[&_svg]:h-3.5 lg:[&_svg]:w-3.5">
+        <span className="flex h-5 w-5 shrink-0 items-center justify-center text-emerald-400 [&_svg]:h-4 [&_svg]:w-4 lg:h-4 lg:w-4 lg:[&_svg]:h-3.5 lg:[&_svg]:w-3.5">
           {icon}
         </span>
-        <span className="text-sm font-medium text-zinc-600 dark:text-zinc-300 lg:text-xs">{label}</span>
+        <span className="text-sm font-medium text-zinc-300 lg:text-xs">{label}</span>
       </div>
-      <div className="text-2xl font-extrabold tabular-nums text-zinc-900 dark:text-zinc-100">{value}</div>
+      <div className="text-2xl font-extrabold tabular-nums text-zinc-100">{value}</div>
     </div>
   )
 }
@@ -61,14 +61,14 @@ function SquareStat({ icon, label, value, caption }) {
 // block with its own comfortable padding.
 function RectStat({ icon, label, value, caption }) {
   return (
-    <div title={caption} className="flex flex-col justify-center rounded-xl bg-pink-50 px-3.5 py-3 dark:bg-emerald-500/10 lg:flex-1 lg:py-0">
+    <div title={caption} className="flex flex-col justify-center rounded-xl px-3.5 py-3 bg-emerald-500/10 lg:flex-1 lg:py-0">
       <div className="mb-1 flex items-center gap-2">
-        <span className="flex h-5 w-5 shrink-0 items-center justify-center text-pink-600 dark:text-emerald-400 [&_svg]:h-3.5 [&_svg]:w-3.5">
+        <span className="flex h-5 w-5 shrink-0 items-center justify-center text-emerald-400 [&_svg]:h-3.5 [&_svg]:w-3.5">
           {icon}
         </span>
-        <span className="text-sm font-medium text-zinc-600 dark:text-zinc-300">{label}</span>
+        <span className="text-sm font-medium text-zinc-300">{label}</span>
       </div>
-      <div className="pl-7 text-base font-bold leading-snug break-words text-zinc-900 dark:text-zinc-100">{value}</div>
+      <div className="pl-7 text-base font-bold leading-snug break-words text-zinc-100">{value}</div>
     </div>
   )
 }

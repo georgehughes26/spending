@@ -25,7 +25,7 @@ export function fireConfetti() {
     spread: 65,
     startVelocity: 35,
     origin: { y: 0.7 },
-    colors: ['#db2777', '#34d399', '#fbbf24', '#f472b6'],
+    colors: ['#10b981', '#34d399', '#fbbf24', '#a7f3d0'],
   })
 }
 

@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import MonthlyOverviewCard from '../components/MonthlyOverviewCard'
 import TotalSavingsCard from '../components/TotalSavingsCard'
 import SavingsGoalsCard from '../components/SavingsGoalsCard'
@@ -20,6 +21,26 @@ import {
   deriveTotalSavingsHistory,
 } from '../data/derive'
 
+// Settings lives here rather than in the menu, and shows even while the rest
+// of the page is loading or couldn't load.
+function Header() {
+  return (
+    <div className="mb-5 flex items-center justify-between gap-3">
+      <h2 className="text-lg font-semibold text-zinc-100">Dashboard</h2>
+      <Link
+        to="/settings"
+        className="flex h-11 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors duration-150 bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25"
+      >
+        <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="10" cy="10" r="2.8" />
+          <path d="M10 2.5v2.2M10 15.3v2.2M17.5 10h-2.2M4.7 10H2.5M15.1 4.9l-1.6 1.6M6.5 13.5l-1.6 1.6M15.1 15.1l-1.6-1.6M6.5 6.5 4.9 4.9" />
+        </svg>
+        Settings
+      </Link>
+    </div>
+  )
+}
+
 export default function DashboardPage() {
   const { user } = useAuth()
   const { entries, loading, error } = useMonthlyEntries(user?.id)
@@ -31,14 +52,20 @@ export default function DashboardPage() {
   const { weeks: previousWeeks } = useWeeklySpending(user?.id, previousMonthValue)
 
   if (loading || potsLoading) {
-    return <p className="mx-auto max-w-7xl px-6 py-6 text-sm text-zinc-500 dark:text-zinc-400">Loading your data…</p>
+    return (
+      <main className="mx-auto max-w-7xl px-6 py-6">
+        <Header />
+        <p className="text-sm text-zinc-400">Loading your data…</p>
+      </main>
+    )
   }
 
   if (error) {
     return (
-      <p className="mx-auto max-w-7xl px-6 py-6 text-sm text-red-600 dark:text-red-400">
-        Couldn't load your data: {error}
-      </p>
+      <main className="mx-auto max-w-7xl px-6 py-6">
+        <Header />
+        <p className="text-sm text-red-400">Couldn't load your data: {error}</p>
+      </main>
     )
   }
 
@@ -53,8 +80,9 @@ export default function DashboardPage() {
 
   return (
     <main className="mx-auto max-w-7xl px-6 py-6">
+      <Header />
       {entries.length === 0 && (
-        <p className="mb-5 rounded-lg border border-pink-300 dark:border-emerald-500/40 bg-pink-100 dark:bg-emerald-500/10 px-4 py-3 text-sm text-pink-700 dark:text-emerald-400">
+        <p className="mb-5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-400">
           No monthly entries yet. Figures below use your starting balances. Add your first month on the Data Entry page.
         </p>
       )}

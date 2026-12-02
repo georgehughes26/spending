@@ -29,10 +29,10 @@ function SyncLine({ sync }) {
   const garmin = ago(sync?.garmin_ok_at)
   const mfp = ago(sync?.mfp_ok_at)
   return (
-    <div className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+    <div className="mt-1 text-sm text-zinc-400">
       <p>Garmin: {garmin ? `updated ${garmin}` : 'not connected yet'} · MyFitnessPal: {mfp ? `updated ${mfp}` : 'not connected yet'}</p>
-      {sync?.garmin_error && <p className="text-amber-700 dark:text-amber-400">{sync.garmin_error}</p>}
-      {sync?.mfp_error && <p className="text-amber-700 dark:text-amber-400">{sync.mfp_error}</p>}
+      {sync?.garmin_error && <p className=" text-amber-400">{sync.garmin_error}</p>}
+      {sync?.mfp_error && <p className=" text-amber-400">{sync.mfp_error}</p>}
     </div>
   )
 }
@@ -85,13 +85,13 @@ export default function HealthPage() {
     if (changed != null) setRefreshNote(changed ? 'New numbers loaded.' : 'Nothing new since the last update.')
   }
 
-  if (loading) return <p className="mx-auto max-w-6xl px-6 py-6 text-sm text-zinc-500 dark:text-zinc-400">Loading your health data…</p>
+  if (loading) return <p className="mx-auto max-w-6xl px-6 py-6 text-sm text-zinc-400">Loading your health data…</p>
 
   if (!settings) {
     return (
       <div className="mx-auto max-w-6xl px-6 py-6">
-        <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">Health</h2>
-        <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
+        <h2 className="text-lg font-semibold text-zinc-100">Health</h2>
+        <p className="mt-2 text-sm text-zinc-400">
           {error ? `Couldn't load your health data: ${error}. ` : ''}Health isn't set up yet. Follow the steps in HEALTH_SETUP.md.
         </p>
       </div>
@@ -107,9 +107,9 @@ export default function HealthPage() {
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">Health</h2>
+          <h2 className="text-lg font-semibold text-zinc-100">Health</h2>
           <SyncLine sync={sync} />
-          <p role="status" className="text-sm text-zinc-700 dark:text-zinc-300">{refreshNote}</p>
+          <p role="status" className="text-sm text-zinc-300">{refreshNote}</p>
         </div>
         <div className="flex gap-2">
           <GhostButton onClick={() => setEditingTargets(true)}>Targets</GhostButton>
@@ -117,17 +117,17 @@ export default function HealthPage() {
         </div>
       </div>
 
-      {error && <p className="mb-4 text-sm text-red-600 dark:text-red-400">Couldn't refresh: {error}</p>}
+      {error && <p className="mb-4 text-sm text-red-400">Couldn't refresh: {error}</p>}
 
       <FadeInStagger className="flex flex-col gap-5">
         <FadeInItem>
           {summary
             ? <WeightHero summary={summary} settings={settings} waist={waist} />
-            : <p className="text-sm text-zinc-600 dark:text-zinc-400">No weigh-ins yet.</p>}
+            : <p className="text-sm text-zinc-400">No weigh-ins yet.</p>}
         </FadeInItem>
 
         <FadeInItem>
-          <label className="flex items-center gap-3 text-sm text-zinc-600 dark:text-zinc-400">
+          <label className="flex items-center gap-3 text-sm text-zinc-400">
             Week
             <span className="w-44">
               <select value={week} onChange={(e) => setPicked(e.target.value)} className={inputClass}>

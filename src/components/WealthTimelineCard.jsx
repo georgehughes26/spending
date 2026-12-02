@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts'
 import Card from './Card'
 import { AnimatedNumber, tapScale } from './motion'
-import { useAuth } from '../context/AuthContext'
 import { formatGBP } from '../utils/format'
 import { motion } from 'framer-motion'
 
@@ -42,10 +41,10 @@ function projectNetWorth(startingNetWorth, assumptions) {
 
 function SliderField({ label, value, min, max, step, onChange, format }) {
   return (
-    <label className="block text-xs text-zinc-500 dark:text-zinc-400">
+    <label className="block text-xs text-zinc-400">
       <div className="mb-1 flex justify-between">
         <span>{label}</span>
-        <span className="font-medium text-zinc-700 dark:text-zinc-200">{format(value)}</span>
+        <span className="font-medium text-zinc-200">{format(value)}</span>
       </div>
       <input
         type="range"
@@ -54,17 +53,16 @@ function SliderField({ label, value, min, max, step, onChange, format }) {
         step={step}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="w-full accent-pink-600 dark:accent-emerald-400"
+        className="w-full accent-emerald-400"
       />
     </label>
   )
 }
 
 export default function WealthTimelineCard({ startingNetWorth, initialAssumptions }) {
-  const { theme } = useAuth()
-  const accent = theme === 'dark' ? '#34d399' : '#db2777'
-  const gridColor = theme === 'dark' ? 'rgba(255,255,255,0.08)' : '#e4e4e7'
-  const axisColor = theme === 'dark' ? '#a1a1aa' : '#71717a'
+  const accent = '#34d399'
+  const gridColor = 'rgba(255,255,255,0.08)'
+  const axisColor = '#a1a1aa'
   const [assumptions, setAssumptions] = useState(initialAssumptions)
   const [showControls, setShowControls] = useState(false)
 
@@ -88,11 +86,11 @@ export default function WealthTimelineCard({ startingNetWorth, initialAssumption
           { label: '24 months', value: at24?.value },
           { label: '36 months', value: at36?.value },
         ].map((p) => (
-          <div key={p.label} className="rounded-xl bg-zinc-100 dark:bg-white/5 py-3">
-            <div className="text-xs text-zinc-500 dark:text-zinc-400">{p.label}</div>
+          <div key={p.label} className="rounded-xl bg-white/5 py-3">
+            <div className="text-xs text-zinc-400">{p.label}</div>
             <AnimatedNumber
               value={p.value ?? 0}
-              className="mt-1 block text-sm font-semibold tabular-nums text-zinc-900 dark:text-zinc-100 sm:text-base"
+              className="mt-1 block text-sm font-semibold tabular-nums text-zinc-100 sm:text-base"
             />
           </div>
         ))}
@@ -123,8 +121,8 @@ export default function WealthTimelineCard({ startingNetWorth, initialAssumption
             />
             <Tooltip
               contentStyle={{
-                background: theme === 'dark' ? 'var(--surface-dark)' : '#ffffff',
-                border: `1px solid ${theme === 'dark' ? 'var(--border-dark)' : '#fbcfe8'}`,
+                background: 'var(--surface-dark)',
+                border: '1px solid var(--border-dark)',
                 borderRadius: 8,
               }}
               labelStyle={{ color: axisColor }}
@@ -138,13 +136,13 @@ export default function WealthTimelineCard({ startingNetWorth, initialAssumption
       <motion.button {...tapScale}
         type="button"
         onClick={() => setShowControls((s) => !s)}
-        className="mt-4 cursor-pointer text-sm font-medium text-pink-600 dark:text-emerald-400 transition-colors duration-150 hover:text-pink-700 dark:hover:text-emerald-300"
+        className="mt-4 cursor-pointer text-sm font-medium text-emerald-400 transition-colors duration-150 hover:text-emerald-300"
       >
         {showControls ? 'Hide assumptions' : 'Adjust assumptions'}
       </motion.button>
 
       {showControls && (
-        <div className="mt-4 grid grid-cols-1 gap-4 border-t border-zinc-200 dark:border-white/10 pt-4 sm:grid-cols-2">
+        <div className="mt-4 grid grid-cols-1 gap-4 border-t border-white/10 pt-4 sm:grid-cols-2">
           <SliderField
             label="Monthly savings"
             value={assumptions.monthlySavings}

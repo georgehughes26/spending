@@ -1,12 +1,12 @@
 import { useId } from 'react'
 import { Area, Bar, CartesianGrid, Cell, ComposedChart, LabelList, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import Card from '../Card'
-import { useAuth } from '../../context/AuthContext'
 import { addDays, dayMonth, longDay } from '../../lib/health/dates'
 import { signed } from '../../lib/bets'
 import { formatGBP } from '../../utils/format'
-import { axisTick, chartTheme, niceTicks } from '../health/chartTheme'
+import { axisTick, niceTicks } from '../health/chartTheme'
 import { Legend, Note, TooltipBox } from '../health/parts'
+import { betTheme } from './betTheme'
 
 const pounds = (v) => formatGBP(v, { pence: v % 1 !== 0 })
 const countText = (n) => `${n} bet${n === 1 ? '' : 's'}`
@@ -26,12 +26,11 @@ function RunningTip({ active, payload }) {
 // A dot marks each day you had a bet on.
 function BetDot({ cx, cy, payload, t }) {
   if (!payload?.count || cx == null || cy == null) return null
-  return <circle cx={cx} cy={cy} r={4} fill={payload.day < 0 ? t.missed : t.accent} stroke={t.surface} strokeWidth={2} />
+  return <circle cx={cx} cy={cy} r={4} fill={payload.day < 0 ? t.lost : t.won} stroke={t.surface} strokeWidth={2} />
 }
 
 export function RunningProfitCard({ points }) {
-  const { theme } = useAuth()
-  const t = chartTheme(theme)
+  const t = betTheme
   const fill = useId().replaceAll(':', '')
   const values = points.map((p) => p.total)
   const high = Math.max(0, ...values)
@@ -47,8 +46,8 @@ export function RunningProfitCard({ points }) {
           <ComposedChart data={points} margin={{ top: 10, right: 14, bottom: 0, left: 0 }}>
             <defs>
               <linearGradient id={fill} x1="0" y1="0" x2="0" y2="1">
-                <stop offset={zero} stopColor={t.accent} stopOpacity={0.22} />
-                <stop offset={zero} stopColor={t.missed} stopOpacity={0.22} />
+                <stop offset={zero} stopColor={t.won} stopOpacity={0.22} />
+                <stop offset={zero} stopColor={t.lost} stopOpacity={0.22} />
               </linearGradient>
             </defs>
             <CartesianGrid stroke={t.grid} vertical={false} />
@@ -60,7 +59,7 @@ export function RunningProfitCard({ points }) {
           </ComposedChart>
         </ResponsiveContainer>
       </div>
-      <Legend items={[{ kind: 'dot', color: t.accent, label: 'Up or level that day' }, { kind: 'dot', color: t.missed, label: 'Down that day' }]} />
+      <Legend items={[{ kind: 'dot', color: t.won, label: 'Up or level that day' }, { kind: 'dot', color: t.lost, label: 'Down that day' }]} />
     </Card>
   )
 }
@@ -84,8 +83,7 @@ function WeekLabel({ x, y, width, height, value, t }) {
 }
 
 export function WeeklyProfitCard({ weeks }) {
-  const { theme } = useAuth()
-  const t = chartTheme(theme)
+  const t = betTheme
   const values = weeks.map((w) => w.profit)
   const ticks = niceTicks(Math.min(0, ...values) * 1.15, Math.max(1, ...values) * 1.15)
   return (
@@ -100,13 +98,13 @@ export function WeeklyProfitCard({ weeks }) {
             <Tooltip content={<WeekTip />} cursor={{ fill: t.weekend }} />
             <ReferenceLine y={0} stroke={t.axis} />
             <Bar dataKey="profit" maxBarSize={36} radius={[4, 4, 0, 0]} isAnimationActive={false}>
-              {weeks.map((w) => <Cell key={w.week} fill={w.profit < 0 ? t.missed : t.accent} />)}
+              {weeks.map((w) => <Cell key={w.week} fill={w.profit < 0 ? t.lost : t.won} />)}
               {weeks.length <= 8 && <LabelList dataKey="profit" content={<WeekLabel t={t} />} />}
             </Bar>
           </ComposedChart>
         </ResponsiveContainer>
       </div>
-      <Legend items={[{ kind: 'bar', color: t.accent, label: 'Profit' }, { kind: 'bar', color: t.missed, label: 'Loss' }]} />
+      <Legend items={[{ kind: 'bar', color: t.won, label: 'Profit' }, { kind: 'bar', color: t.lost, label: 'Loss' }]} />
     </Card>
   )
 }

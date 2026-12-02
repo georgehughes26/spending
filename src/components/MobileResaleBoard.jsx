@@ -18,13 +18,13 @@ function StageTab({ status, label, count, active, onClick }) {
       onClick={onClick}
       className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition-colors duration-150 ${
         active
-          ? 'border-pink-600 bg-pink-600 text-white dark:border-emerald-400 dark:bg-emerald-400 dark:text-zinc-950'
-          : 'border-zinc-300 text-zinc-600 dark:border-white/15 dark:text-zinc-300'
+          ? ' border-emerald-400 bg-emerald-400 text-zinc-950'
+          : ' border-white/15 text-zinc-300'
       }`}
     >
-      <span className={`h-2 w-2 rounded-[2px] ${active ? 'bg-white dark:bg-zinc-950' : box}`} />
+      <span className={`h-2 w-2 rounded-[2px] ${active ? ' bg-zinc-950' : box}`} />
       {label}
-      <span className={`rounded-full px-1.5 text-xs ${active ? 'bg-white/25 dark:bg-zinc-950/20' : 'bg-zinc-200 dark:bg-white/10'}`}>
+      <span className={`rounded-full px-1.5 text-xs ${active ? ' bg-zinc-950/20' : ' bg-white/10'}`}>
         {count}
       </span>
     </motion.button>
@@ -88,17 +88,17 @@ export default function MobileResaleBoard({ items, onUpdate, onDelete, onMarkSol
 
   return (
     <div>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1 text-sm text-zinc-500 dark:text-zinc-400">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1 text-sm text-zinc-400">
         <span>Tap a card to move it</span>
         <div className="flex items-center gap-3">
-          <span className="font-medium text-zinc-700 dark:text-zinc-300">
+          <span className="font-medium text-zinc-300">
             {activeItems.length} in progress · {formatGBP(totalValue, { pence: true })} tied up
           </span>
           <motion.button
             {...tapScale}
             type="button"
             onClick={onToggleHideCompleted}
-            className="min-h-9 cursor-pointer rounded-lg border border-zinc-300 dark:border-white/15 px-3 text-xs font-medium text-zinc-600 dark:text-zinc-300"
+            className="min-h-9 cursor-pointer rounded-lg border border-white/15 px-3 text-xs font-medium text-zinc-300"
           >
             {hideCompleted ? 'Show completed' : 'Hide completed'}
           </motion.button>
@@ -125,7 +125,7 @@ export default function MobileResaleBoard({ items, onUpdate, onDelete, onMarkSol
           </button>
         ))}
         {visibleItems.length === 0 && (
-          <div className="rounded-xl border border-dashed border-zinc-300 p-6 text-center text-sm text-zinc-400 dark:border-white/10 dark:text-zinc-600">
+          <div className="rounded-xl border border-dashed p-6 text-center text-sm border-white/10 text-zinc-600">
             Nothing here yet.
           </div>
         )}

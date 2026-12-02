@@ -17,13 +17,13 @@ function Column({ status, label, items, onOpen, itemCount }) {
     <div
       ref={setNodeRef}
       className={`flex w-72 shrink-0 flex-col rounded-2xl border p-3 transition-colors duration-150 sm:w-auto sm:flex-1 ${
-        isOver ? 'border-pink-400 bg-pink-50 dark:border-emerald-400/50 dark:bg-emerald-500/10' : 'border-zinc-200 bg-zinc-50 dark:border-white/10 dark:bg-white/[0.03]'
+        isOver ? ' border-emerald-400/50 bg-emerald-500/10' : ' border-white/10 bg-white/[0.03]'
       }`}
     >
       <div className="mb-3 flex items-center gap-2 px-1">
         <span className={`h-3 w-3 rounded-[3px] ${box}`} />
-        <span className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">{label}</span>
-        <span className="ml-auto rounded-full bg-zinc-200 px-1.5 py-0.5 text-xs font-medium text-zinc-500 dark:bg-white/10 dark:text-zinc-400">
+        <span className="text-sm font-semibold text-zinc-300">{label}</span>
+        <span className="ml-auto rounded-full px-1.5 py-0.5 text-xs font-medium bg-white/10 text-zinc-400">
           {itemCount}
         </span>
       </div>
@@ -32,7 +32,7 @@ function Column({ status, label, items, onOpen, itemCount }) {
           <ResaleCard key={item.id} item={item} onOpen={onOpen} />
         ))}
         {items.length === 0 && (
-          <div className="rounded-xl border border-dashed border-zinc-300 p-4 text-center text-xs text-zinc-400 dark:border-white/10 dark:text-zinc-600">
+          <div className="rounded-xl border border-dashed p-4 text-center text-xs border-white/10 text-zinc-600">
             Drop here
           </div>
         )}
@@ -108,17 +108,17 @@ export default function ResaleBoard({ items, onUpdate, onDelete, onMarkSold, hid
 
   return (
     <div>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1 text-sm text-zinc-500 dark:text-zinc-400">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1 text-sm text-zinc-400">
         <span>Drag a card either way to move it through the pipeline</span>
         <div className="flex items-center gap-3">
-          <span className="font-medium text-zinc-700 dark:text-zinc-300">
+          <span className="font-medium text-zinc-300">
             {activeItems.length} in progress · {formatGBP(totalValue, { pence: true })} tied up
           </span>
           <motion.button
             {...tapScale}
             type="button"
             onClick={onToggleHideCompleted}
-            className="min-h-9 cursor-pointer rounded-lg border border-zinc-300 dark:border-white/15 px-3 text-xs font-medium text-zinc-600 dark:text-zinc-300"
+            className="min-h-9 cursor-pointer rounded-lg border border-white/15 px-3 text-xs font-medium text-zinc-300"
           >
             {hideCompleted ? 'Show completed' : 'Hide completed'}
           </motion.button>

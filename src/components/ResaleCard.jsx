@@ -7,10 +7,10 @@ const COURIER_INITIAL = { Evri: 'E', InPost: 'I', 'Royal Mail': 'R' }
 
 // One colour-coded stage per item, matching its board column.
 export const STAGE_META = {
-  purchased: { label: 'Purchased', box: 'bg-zinc-300 dark:bg-zinc-600', border: 'border-l-zinc-300 dark:border-l-zinc-600' },
-  listed: { label: 'Listed', box: 'bg-amber-400 dark:bg-amber-500', border: 'border-l-amber-400 dark:border-l-amber-500' },
-  sold: { label: 'Sold', box: 'bg-emerald-300 dark:bg-emerald-500/60', border: 'border-l-emerald-300 dark:border-l-emerald-500/60' },
-  completed: { label: 'Completed', box: 'bg-emerald-800 opacity-50 dark:bg-emerald-700 dark:opacity-60', border: 'border-l-emerald-800/50 dark:border-l-emerald-700/60' },
+  purchased: { label: 'Purchased', box: ' bg-zinc-600', border: ' border-l-zinc-600' },
+  listed: { label: 'Listed', box: ' bg-amber-500', border: ' border-l-amber-500' },
+  sold: { label: 'Sold', box: ' bg-emerald-500/60', border: ' border-l-emerald-500/60' },
+  completed: { label: 'Completed', box: ' bg-emerald-700 opacity-60', border: ' border-l-emerald-700/60' },
 }
 
 // Pure presentation, no drag hooks -- shared by the draggable card in the
@@ -32,16 +32,16 @@ export function ResaleCardVisual({ item, dragging = false }) {
         dragging ? 'rotate-2 cursor-grabbing shadow-xl' : 'cursor-grab hover:shadow-md active:cursor-grabbing'
       } ${
         completed
-          ? 'border-zinc-200 bg-zinc-50 opacity-60 dark:border-white/5 dark:bg-white/[0.02]'
-          : 'border-zinc-200 bg-white dark:border-white/10 dark:bg-white/5'
+          ? ' opacity-60 border-white/5 bg-white/[0.02]'
+          : ' border-white/10 bg-white/5'
       }`}
     >
       <div className="mb-1.5 flex items-start justify-between gap-2">
-        <span className="text-sm font-semibold leading-tight text-zinc-900 dark:text-zinc-100">{item.name}</span>
-        <span className="shrink-0 text-[11px] font-medium text-zinc-400 dark:text-zinc-500">#{item.sku}</span>
+        <span className="text-sm font-semibold leading-tight text-zinc-100">{item.name}</span>
+        <span className="shrink-0 text-[11px] font-medium text-zinc-500">#{item.sku}</span>
       </div>
 
-      <div className="mb-2 text-xs text-zinc-500 dark:text-zinc-400">
+      <div className="mb-2 text-xs text-zinc-400">
         {item.status === 'sold' && item.sold_price != null
           ? `Sold for ${formatGBP(item.sold_price, { pence: true })} · awaiting completion`
           : dateLabel ? formatDDMM(dateLabel) : null}
@@ -49,16 +49,16 @@ export function ResaleCardVisual({ item, dragging = false }) {
       </div>
 
       <div className="flex items-end justify-between">
-        <div className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
+        <div className="text-sm font-medium text-zinc-300">
           {formatGBP(allInCost, { pence: true })}
         </div>
         {profit != null && (
-          <span className={`text-sm font-bold ${profit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
+          <span className={`text-sm font-bold ${profit >= 0 ? ' text-emerald-400' : ' text-red-400'}`}>
             {formatGBP(profit, { pence: true, showSign: true })}
           </span>
         )}
         {profit == null && (pendingProfit ?? potentialProfit) != null && (
-          <span className="text-xs font-medium text-pink-600 dark:text-emerald-400">
+          <span className="text-xs font-medium text-emerald-400">
             est. {formatGBP(pendingProfit ?? potentialProfit, { pence: true, showSign: true })}
           </span>
         )}
@@ -67,10 +67,10 @@ export function ResaleCardVisual({ item, dragging = false }) {
       {(item.status === 'sold' || item.shipping_out) && (
         <div className="mt-2 flex items-center gap-1.5">
           {item.status === 'sold' && (
-            <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">{STAGE_META[stage]?.label}</span>
+            <span className="text-[11px] font-medium text-zinc-400">{STAGE_META[stage]?.label}</span>
           )}
           {item.shipping_out && (
-            <span className="ml-auto flex h-4 w-4 items-center justify-center rounded-full bg-zinc-100 text-[9px] font-bold text-zinc-500 dark:bg-white/10 dark:text-zinc-400">
+            <span className="ml-auto flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold bg-white/10 text-zinc-400">
               {COURIER_INITIAL[item.shipping_out] ?? '?'}
             </span>
           )}
