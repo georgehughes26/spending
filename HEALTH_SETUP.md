@@ -49,6 +49,7 @@ Your watch has to sync to your phone first.
 1. On your Mac, run `python3 mfp-shortcut/build.py`. In Supabase, open **SQL Editor**
    and run `supabase/private/lockdown.sql`, which it makes. (Needs your login to exist
    first: **Authentication → Users → Add user**.)
+   Then run `supabase/migration_health_macros.sql`.
 2. AirDrop `supabase/private/Send MFP.shortcut` to your iPhone. Don't share this file:
    it holds the code that lets it send.
 3. On your iPhone, tap **Add Shortcut**.

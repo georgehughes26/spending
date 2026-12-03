@@ -6,6 +6,7 @@ import { average7, weightSummary } from './weight.js'
 const NONE = 'not in the app'
 const whole = (v) => Math.round(v).toLocaleString('en-GB')
 const kg = (v) => `${v.toFixed(1)} kg`
+const grams = (v) => `${whole(v)} g`
 const litres = (ml) => `${(ml / 1000).toFixed(1)} L`
 const day = (date) => `${weekday(date)} ${dayMonth(date)}`
 const hoursMins = (h) => {
@@ -37,7 +38,9 @@ function todayLines(r, settings) {
   const stages = r.sleepDeep == null ? '' : ` (deep ${hoursMins(r.sleepDeep)}, REM ${hoursMins(r.sleepRem)}, light ${hoursMins(r.sleepLight)}${r.sleepAwake == null ? '' : `, awake ${whole(r.sleepAwake)} min`})`
   return [
     `Calories: ${show(r.kcal)} (target ${whole(r.kcalTarget)})`,
-    `Protein: ${show(r.protein, (v) => `${whole(v)} g`)} (target ${whole(Number(settings.protein_target))} g)`,
+    `Protein: ${show(r.protein, grams)} (target ${whole(Number(settings.protein_target))} g)`,
+    `Carbs: ${show(r.carbs, grams)}`,
+    `Fat: ${show(r.fat, grams)}`,
     `Water: ${show(r.water, litres)} (target ${litres(Number(settings.water_target_ml))})`,
     `Sleep last night: score ${show(r.sleep)}, time asleep ${show(r.sleepHours, hoursMins)}${stages}`,
     `Overnight HRV: ${show(r.hrv, (v) => `${whole(v)} ms`)}`,
@@ -58,7 +61,7 @@ function weekLines(days, settings, monday, today) {
   const food = foodSummary(rows, days.find((d) => d.kcal != null)?.date)
   const avg = (key, skipToday, format) => show(averageOf(rows, key, skipToday), format)
   return [
-    `Calories ${show(food.kcal)}, protein ${show(food.protein, (v) => `${v} g`)}, water ${show(food.water, litres)} (finished days only${food.missing ? `, ${food.missing} not logged` : ''})`,
+    `Calories ${show(food.kcal)}, protein ${show(food.protein, grams)}, carbs ${avg('carbs', true, grams)}, fat ${avg('fat', true, grams)}, water ${show(food.water, litres)} (finished days only${food.missing ? `, ${food.missing} not logged` : ''})`,
     `7-day average weight on ${day(end)}: ${show(average7(days, end), kg)}`,
     `Sleep score ${avg('sleep')}, time asleep ${avg('sleepHours', false, hoursMins)}, HRV ${avg('hrv')}, resting heart rate ${avg('rhr')}, Body Battery on waking ${avg('battery')}`,
     `Steps ${avg('steps', true)} (goal hit ${rows.filter((r) => r.stepsHit).length} days), stress ${avg('stress', true)}, calories burned ${avg('burned', true)}`,
@@ -69,9 +72,9 @@ function dayTable(days, settings, today) {
   const rows = dayRows(days, settings, datesFrom(addDays(today, -13), today), today)
   const cell = (v, format = whole) => (v == null ? '-' : format(v))
   return [
-    'Day | Weight kg | Calories | Protein g | Water L | Steps | Sleep score | Asleep | HRV | Resting HR | Battery on waking | Stress | Calories burned | Night out',
+    'Day | Weight kg | Calories | Protein g | Carbs g | Fat g | Water L | Steps | Sleep score | Asleep | HRV | Resting HR | Battery on waking | Stress | Calories burned | Night out',
     ...rows.map((r) => [
-      `${day(r.date)}${r.isToday ? ' (so far)' : ''}`, cell(r.weight, (v) => v.toFixed(1)), cell(r.kcal), cell(r.protein), cell(r.water, (v) => (v / 1000).toFixed(1)),
+      `${day(r.date)}${r.isToday ? ' (so far)' : ''}`, cell(r.weight, (v) => v.toFixed(1)), cell(r.kcal), cell(r.protein), cell(r.carbs), cell(r.fat), cell(r.water, (v) => (v / 1000).toFixed(1)),
       cell(r.steps), cell(r.sleep), cell(r.sleepHours, hoursMins), cell(r.hrv), cell(r.rhr), cell(r.battery), cell(r.stress), cell(r.burned), r.nightOut ? 'yes' : '-',
     ].join(' | ')),
   ]

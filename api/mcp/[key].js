@@ -7,7 +7,7 @@ const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
 const TOOL = {
   name: 'get_health_numbers',
   title: 'Get health numbers',
-  description: "Reads the latest numbers from George's Health app: weight, calories, protein, water, sleep, HRV, resting heart rate, Body Battery, stress, steps, workouts, and lifts with next-time targets. Covers today, this week, last week and the last 14 days. Read only.",
+  description: "Reads the latest numbers from George's Health app: weight, calories, protein, carbs, fat, water, sleep, HRV, resting heart rate, Body Battery, stress, steps, workouts, and lifts with next-time targets. Covers today, this week, last week and the last 14 days. Read only.",
   inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
 }

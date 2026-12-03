@@ -22,7 +22,10 @@ OUT = ROOT / "supabase" / "private" / "Send MFP.shortcut"
 OBJ = "￼"  # where Shortcuts drops a variable into text
 
 # Apple's own names for these, which aren't always what the Health app shows.
-METRICS = [("kcal", "Dietary Calories", 3), ("protein", "Protein", 3), ("weight", "Weight", 7)]
+METRICS = [
+    ("kcal", "Dietary Calories", 3), ("protein", "Protein", 3), ("weight", "Weight", 7),
+    ("carbs", "Carbohydrates", 3), ("fat", "Total Fat", 3),
+]
 
 
 def env(name):
@@ -159,7 +162,7 @@ def main():
     url = env("VITE_SUPABASE_URL").rstrip("/") + "/rest/v1/rpc/health_ingest"
     key = env("VITE_SUPABASE_ANON_KEY")
     # Finding nothing stops a shortcut dead, so each metric is sent before the
-    # next is looked for, with the one most likely to be empty last.
+    # next is looked for, with the ones the app can do without last.
     code = secret_code()
     actions = [a for m in METRICS for a in send_metric(*m, url, key, code)]
     workflow = {

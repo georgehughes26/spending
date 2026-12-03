@@ -36,6 +36,8 @@ export function dayRows(days, settings, dates, today) {
       kcalTarget,
       kcalMissed: kcal != null && kcal > kcalTarget + KCAL_LEEWAY,
       protein,
+      carbs: num(d.carbs_g),
+      fat: num(d.fat_g),
       // Today isn't a miss until it's over.
       proteinMissed: done && protein != null && protein < Number(settings.protein_target),
       water,
