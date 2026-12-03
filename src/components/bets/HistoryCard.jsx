@@ -2,7 +2,7 @@ import { useState } from 'react'
 import Card from '../Card'
 import CardAddButton from '../CardAddButton'
 import { dayMonth, weekday } from '../../lib/health/dates'
-import { groupByDay, money, oddsOf, profitOf, resultOf, signed, units } from '../../lib/bets'
+import { groupByDay, money, oddsOf, profitOf, resultOf, signed } from '../../lib/bets'
 import { GhostButton } from '../health/parts'
 import { TINT } from './betTheme'
 
@@ -54,13 +54,11 @@ export default function HistoryCard({ bets, onAdd, onEdit }) {
     <Card title="Settled bets" action={<CardAddButton label="Add bet" onClick={onAdd} />}>
       {visible.map((day) => (
         <section key={day.date} className="mt-4 border-t-2 border-white/25 pt-3 first-of-type:mt-0 first-of-type:border-t-0 first-of-type:pt-0">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
-            <h3 className="font-semibold text-zinc-100">
-              {weekday(day.date)} {dayMonth(day.date)}
-              <span className="ml-2 font-normal text-zinc-400">{day.bets.length} bet{day.bets.length === 1 ? '' : 's'}</span>
-            </h3>
-            <span className={`font-semibold tabular-nums ${profitColor(day.profit)}`}>{signed(day.profit)} · {units(day.profit)}</span>
-          </div>
+          <h3 className="flex flex-wrap items-baseline gap-x-2 text-sm font-semibold text-zinc-100">
+            {weekday(day.date)} {dayMonth(day.date)}
+            <span className="font-normal text-zinc-400">{day.bets.length} bet{day.bets.length === 1 ? '' : 's'}</span>
+            <span className={`tabular-nums ${profitColor(day.profit)}`}>{signed(day.profit)}</span>
+          </h3>
           <ul className="mt-1 divide-y divide-white/10">
             {day.bets.map((bet) => <BetRow key={bet.id} bet={bet} onEdit={onEdit} />)}
           </ul>

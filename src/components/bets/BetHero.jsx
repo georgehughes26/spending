@@ -1,7 +1,6 @@
 import Card from '../Card'
 import { AnimatedNumber } from '../motion'
-import { money, percent, UNIT, units } from '../../lib/bets'
-import { formatGBP } from '../../utils/format'
+import { money, percent } from '../../lib/bets'
 
 function Figure({ label, value, note }) {
   return (
@@ -23,11 +22,8 @@ export default function BetHero({ summary, label }) {
     >
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
         <div>
-          <div className="flex flex-wrap items-baseline gap-x-4">
-            <AnimatedNumber value={profit} showSign pence className="text-5xl font-bold tracking-tight text-white" />
-            <span className="text-2xl font-semibold text-white">{units(profit)}</span>
-          </div>
-          <div className="mt-1 text-sm text-white/90">{label} · 1u = {formatGBP(UNIT)}</div>
+          <AnimatedNumber value={profit} showSign pence className="block text-5xl font-bold tracking-tight text-white" />
+          <div className="mt-1 text-sm text-white/90">{label}</div>
         </div>
         <div className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">
           <Figure label="Staked" value={money(staked)} note={`${bets} bet${bets === 1 ? '' : 's'}`} />

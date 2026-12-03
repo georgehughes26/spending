@@ -2,7 +2,6 @@ import { formatGBP } from '../utils/format'
 import { addDays, datesFrom, mondayOf } from './health/dates'
 
 export const START_DATE = '2026-12-01'
-export const UNIT = 5 // what one unit is worth, in pounds
 export const SPORTS = ['Football', 'Horses', 'Dogs', 'NBA']
 export const RESULTS = [
   { value: 'pending', label: 'Pending' },
@@ -24,16 +23,37 @@ const profitPence = (b) => pence(b.returns) - pence(b.stake)
 export const profitOf = (bet) => profitPence(bet) / 100
 export const money = (v) => formatGBP(v || 0, { pence: true })
 export const signed = (v) => formatGBP(v || 0, { pence: true, showSign: true })
-export const units = (profit) => {
-  const u = Math.round((profit / UNIT) * 100) / 100 || 0
-  return `${u > 0 ? '+' : ''}${u.toLocaleString('en-GB', { maximumFractionDigits: 2 })}u`
+// The prices bookmakers show, usual ones first. Any whole number to one
+// (3/1) counts as usual too.
+const prices = (list) => list.split(/\s+/).map((text) => ({ text, value: text.split('/')[0] / text.split('/')[1] }))
+const USUAL = prices(`1/20 1/16 1/14 1/12 1/10 1/9 1/8 1/7 1/6 2/11 1/5 2/9 1/4 2/7 3/10 1/3 4/11 2/5 4/9 1/2 8/15 4/7 8/13 4/6
+  8/11 4/5 5/6 10/11 1/1 21/20 11/10 6/5 5/4 13/10 11/8 7/5 6/4 8/5 13/8 17/10 7/4 9/5 15/8 19/10 2/1 21/10 11/5 9/4 12/5
+  5/2 13/5 11/4 14/5 3/1 16/5 10/3 7/2 18/5 4/1 9/2 11/2 13/2 15/2 17/2`)
+const LESS_USUAL = prices('3/5 7/10 3/4 17/20 9/10 19/20 20/21 23/20 4/3 27/20 29/20 31/20 33/20 37/20 39/20 23/10 27/10 29/10 31/10 17/5 15/4 19/5')
+
+// The price that turns this stake into this profit, to the penny. If no
+// bookmaker price does (like an acca), it's a number to one, such as 7.43/1.
+function priceFor(profit, stake) {
+  if (!(profit > 0) || !(stake > 0)) return null
+  const value = profit / stake
+  const whole = Math.round(value)
+  const off = (p) => Math.abs(p.value - value)
+  const match = (list) => {
+    const best = list.reduce((a, b) => (off(b) < off(a) ? b : a))
+    return off(best) * stake < 1 ? best.text : null
+  }
+  const text = match(whole > 0 ? [...USUAL, { text: `${whole}/1`, value: whole }] : USUAL) ?? match(LESS_USUAL)
+  if (text) return text === '1/1' ? 'Evens' : text
+  return `${value.toLocaleString('en-GB', { maximumFractionDigits: 2 })}/1`
 }
 
-// Decimal odds, worked out from what came back, so a bet with no stake or no
-// returns has none. For EW it's what the whole stake paid, not the price taken.
+// Worked out from what came back. An EW bet is taken as placed but not won, at
+// 1/5 odds: half the stake is lost, the other half pays a fifth of the price.
 export function oddsOf(bet) {
-  if (!['won', 'each_way'].includes(bet.result) || !(pence(bet.stake) > 0) || !(pence(bet.returns) > 0)) return null
-  return (pence(bet.returns) / pence(bet.stake)).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  const stake = pence(bet.stake)
+  if (bet.result === 'won') return priceFor(profitPence(bet), stake)
+  if (bet.result === 'each_way') return priceFor(pence(bet.returns) - stake / 2, stake / 10)
+  return null
 }
 
 export const percent = (v, showSign = false) => (v == null ? '—' : `${showSign && v > 0 ? '+' : ''}${(Math.round(v * 10) / 10 || 0).toLocaleString('en-GB')}%`)
