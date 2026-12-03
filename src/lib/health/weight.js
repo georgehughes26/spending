@@ -1,4 +1,4 @@
-import { addDays, datesFrom, daysBetween } from './dates'
+import { addDays, datesFrom, daysBetween } from './dates.js'
 
 const weighIns = (days) => days.filter((d) => d.weight_kg != null).map((d) => ({ date: d.date, kg: Number(d.weight_kg) }))
 

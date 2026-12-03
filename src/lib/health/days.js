@@ -1,4 +1,4 @@
-import { isWeekend } from './dates'
+import { isWeekend } from './dates.js'
 
 const num = (v) => (v == null ? null : Number(v))
 const hours = (mins) => (mins == null ? null : Number(mins) / 60)

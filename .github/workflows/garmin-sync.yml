@@ -1,8 +1,8 @@
 name: Garmin sync
 
+# Started every 30 minutes by the timer in Supabase (supabase/garmin_timer.sql).
+# GitHub's own timer skips most runs, and turns the workflow off after 60 quiet days.
 on:
-  schedule:
-    - cron: '7,37 5-23 * * *'
   workflow_dispatch:
 
 permissions:
