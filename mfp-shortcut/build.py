@@ -22,9 +22,17 @@ OUT = ROOT / "supabase" / "private" / "Send MFP.shortcut"
 OBJ = "￼"  # where Shortcuts drops a variable into text
 
 # Apple's own names for these, which aren't always what the Health app shows.
+# MyFitnessPal dates a meal later in the day than when you log it, so "the last
+# 3 days" misses today's food until that time has passed. Food is sent again
+# for "today" at the end, which replaces today's totals with the whole day.
+# The "today" searches go last: on a morning with nothing logged they find
+# nothing, which stops the shortcut, so everything else is sent first.
+FOOD = [("kcal", "Dietary Calories"), ("protein", "Protein"), ("carbs", "Carbohydrates"), ("fat", "Total Fat")]
 METRICS = [
-    ("kcal", "Dietary Calories", 3), ("protein", "Protein", 3), ("weight", "Weight", 7),
-    ("carbs", "Carbohydrates", 3), ("fat", "Total Fat", 3),
+    *((metric, name, {"days": 3}) for metric, name in FOOD[:2]),
+    ("weight", "Weight", {"days": 7}),
+    *((metric, name, {"days": 3}) for metric, name in FOOD[2:]),
+    *((metric, name, {"today": True}) for metric, name in FOOD),
 ]
 
 
@@ -97,7 +105,15 @@ def action(kind, **params):
     return {"WFWorkflowActionIdentifier": "is.workflow.actions." + kind, "WFWorkflowActionParameters": params}
 
 
-def find_samples(action_id, apple_name, days):
+def find_samples(action_id, apple_name, how):
+    # Every search needs a date row. Without one, the iPhone ignored the type
+    # and sent steps instead.
+    if "today" in how:
+        # "Start Date is today". Apple's own exports carry these values too.
+        when = {"Operator": 1002, "Values": {"Number": "7", "Unit": 16}}
+    else:
+        # "Start Date is in the last N days". 16 is Apple's code for days.
+        when = {"Operator": 1001, "Values": {"Number": str(how["days"]), "Unit": 16}}
     return action(
         "filter.health.quantity",
         UUID=action_id,
@@ -111,11 +127,7 @@ def find_samples(action_id, apple_name, days):
                         "Bounded": True, "Operator": 4, "Property": "Type", "Removable": False,
                         "Values": {"Enumeration": {"Value": apple_name, "WFSerializationType": "WFStringSubstitutableState"}},
                     },
-                    {
-                        # "Start Date is in the last N days". 16 is Apple's code for days.
-                        "Bounded": True, "Operator": 1001, "Property": "Start Date", "Removable": False,
-                        "Values": {"Number": str(days), "Unit": 16},
-                    },
+                    {"Bounded": True, "Property": "Start Date", "Removable": False, **when},
                 ],
             },
             "WFSerializationType": "WFContentPredicateTableTemplate",
@@ -128,11 +140,11 @@ def detail(action_id, name):
     return action("properties.health.quantity", UUID=action_id, WFContentItemPropertyName=name, WFInput=item)
 
 
-def send_metric(metric, apple_name, days, url, key, code):
+def send_metric(metric, apple_name, how, url, key, code):
     found, loop, looped = new_id(), new_id(), new_id()
     start, day, value, unit, source = (new_id() for _ in range(5))
     return [
-        find_samples(found, apple_name, days),
+        find_samples(found, apple_name, how),
         action("repeat.each", GroupingIdentifier=loop, WFControlFlowMode=0, WFInput=attach(output(found, "Health Samples"))),
         detail(start, "Start Date"),
         action(
@@ -161,8 +173,8 @@ def send_metric(metric, apple_name, days, url, key, code):
 def main():
     url = env("VITE_SUPABASE_URL").rstrip("/") + "/rest/v1/rpc/health_ingest"
     key = env("VITE_SUPABASE_ANON_KEY")
-    # Finding nothing stops a shortcut dead, so each metric is sent before the
-    # next is looked for, with the ones the app can do without last.
+    # Finding nothing stops a shortcut dead, so each search is sent before the
+    # next is looked for, in the order METRICS explains.
     code = secret_code()
     actions = [a for m in METRICS for a in send_metric(*m, url, key, code)]
     workflow = {
