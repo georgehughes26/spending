@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { GhostButton, inputClass, MainButton, Modal } from '../health/parts'
-import { NOT_SPENDING, merchantKey, suggestionFor } from '../../lib/payments/sorting'
+import { NOT_SPENDING, merchantKey, paidWhen, suggestionFor } from '../../lib/payments/sorting'
 import { formatGBP } from '../../utils/format'
-import { dayMonth, weekday } from '../../lib/health/dates'
 
 const pence = (v) => Math.round((Number(v) || 0) * 100)
 const money = (v) => formatGBP(v, { pence: true })
@@ -55,7 +54,7 @@ export default function SplitModal({ payment, categories, rules, onSave, onClose
   return (
     <Modal title={payment.merchant} onClose={onClose}>
       <p className="mb-4 text-sm text-zinc-400">
-        {refund ? 'Money back' : 'Paid'} <span className="font-semibold text-zinc-100">{money(total)}</span> on {weekday(payment.date)} {dayMonth(payment.date)}
+        {refund ? 'Money back' : 'Paid'} <span className="font-semibold text-zinc-100">{money(total)}</span> on {paidWhen(payment)}
       </p>
       <form onSubmit={submit} className="flex flex-col gap-3">
         <span className="text-sm text-zinc-400">{refund ? 'Take it off' : 'Count it as'}</span>

@@ -11,7 +11,7 @@ create table if not exists public.payments (
   date date not null,           -- the UK date it was paid
   merchant text not null,
   amount numeric not null,      -- money spent is positive, money back is negative
-  status text not null default 'to_sort' check (status in ('to_sort', 'sorted', 'ignored')),
+  status text not null default 'to_sort' check (status in ('to_sort', 'sorted', 'ignored', 'deleted')),
   parts jsonb not null default '[]', -- what counts as your spending: [{ "category": "Food", "amount": 10 }]
   note text,
   created_at timestamptz not null default now(),

@@ -1,4 +1,6 @@
 // Sorting payments into spending categories. Pure functions, no database.
+import { dayMonth, weekday } from '../health/dates.js'
+
 export const NOT_SPENDING = ''
 
 const pence = (v) => Math.round((Number(v) || 0) * 100)
@@ -43,3 +45,7 @@ export function sortAs(payment, category) {
   if (category === NOT_SPENDING) return { id: payment.id, date: payment.date, status: 'ignored', parts: [], rule: { merchant_key: key, category } }
   return { id: payment.id, date: payment.date, status: 'sorted', parts: [{ category, amount: Number(payment.amount) }], rule: { merchant_key: key, category } }
 }
+
+// "Sun 29 Nov · 19:29", in UK time.
+const clock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit' })
+export const paidWhen = (p) => `${weekday(p.date)} ${dayMonth(p.date)} · ${clock.format(new Date(p.paid_at))}`

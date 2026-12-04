@@ -2,13 +2,11 @@ import { useRef, useState } from 'react'
 import { AnimatePresence } from 'framer-motion'
 import Card from '../Card'
 import { GhostButton, inputClass } from '../health/parts'
-import { dayMonth, weekday } from '../../lib/health/dates'
-import { NOT_SPENDING, countedOf, sortAs, suggestionFor } from '../../lib/payments/sorting'
+import { NOT_SPENDING, countedOf, paidWhen as when, sortAs, suggestionFor } from '../../lib/payments/sorting'
 import { formatGBP } from '../../utils/format'
 import SplitModal from './SplitModal'
 
 const money = (v) => formatGBP(Math.abs(Number(v) || 0), { pence: true })
-const when = (date) => `${weekday(date)} ${dayMonth(date)}`
 const amountText = (p) => (Number(p.amount) < 0 ? `+${money(p.amount)}` : money(p.amount))
 const NONE = '__none'
 const PAGE = 15
@@ -25,7 +23,7 @@ function Row({ payment, children }) {
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5 text-sm">
       <span className="min-w-0 flex-1 basis-40">
         <span className="block truncate font-medium text-zinc-100">{payment.merchant}</span>
-        <span className="block text-xs text-zinc-400">{when(payment.date)}{payment.note ? ` · ${payment.note}` : ''}</span>
+        <span className="block text-xs text-zinc-400">{when(payment)}{payment.note ? ` · ${payment.note}` : ''}</span>
       </span>
       <span className={`shrink-0 font-semibold tabular-nums ${Number(payment.amount) < 0 ? 'text-neon-green' : 'text-zinc-100'}`}>{amountText(payment)}</span>
       {children}
@@ -43,10 +41,12 @@ export default function PaymentsCard({ payments, rules, categories, toSortElsewh
   const [actionError, setActionError] = useState(null)
   const [editing, setEditing] = useState(null)
   const [showSorted, setShowSorted] = useState(false)
+  const [showDeleted, setShowDeleted] = useState(false)
   const [shown, setShown] = useState(PAGE)
 
   const toSort = payments.filter((p) => p.status === 'to_sort')
-  const sorted = payments.filter((p) => p.status !== 'to_sort')
+  const sorted = payments.filter((p) => p.status === 'sorted' || p.status === 'ignored')
+  const deleted = payments.filter((p) => p.status === 'deleted')
   const guessed = toSort.map((p) => [p, suggestionFor(p, rules)]).filter(([, g]) => g !== undefined && (g === NOT_SPENDING || categories.includes(g)))
 
   const run = async (changes) => {
@@ -135,6 +135,8 @@ export default function PaymentsCard({ payments, rules, categories, toSortElsewh
                       <option value={NONE}>Not spending</option>
                     </select>
                     <button type="button" onClick={() => setEditing(p)} className="min-h-11 shrink-0 cursor-pointer px-1 text-sm font-medium text-neon-green hover:underline">Split</button>
+                    <button type="button" disabled={busy} onClick={() => run([{ id: p.id, date: p.date, status: 'deleted', parts: [] }])} aria-label={`Delete ${p.merchant}`}
+                      className="min-h-11 shrink-0 cursor-pointer px-1 text-sm font-medium text-neon-red hover:underline disabled:opacity-50">Delete</button>
                   </span>
                 </Row>
               )
@@ -160,6 +162,23 @@ export default function PaymentsCard({ payments, rules, categories, toSortElsewh
                     <button type="button" onClick={() => setEditing(p)} className="min-h-9 shrink-0 cursor-pointer text-xs font-medium text-neon-green hover:underline">Edit</button>
                     <button type="button" disabled={busy} onClick={() => run([{ id: p.id, date: p.date, status: 'to_sort', parts: [] }])} className="min-h-9 shrink-0 cursor-pointer text-xs font-medium text-zinc-400 hover:underline disabled:opacity-50">Undo</button>
                   </span>
+                </Row>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      {deleted.length > 0 && (
+        <div className="mt-4 border-t border-white/10 pt-3">
+          <button type="button" onClick={() => setShowDeleted((v) => !v)} aria-expanded={showDeleted} className="cursor-pointer text-sm font-semibold text-zinc-100">
+            Deleted ({deleted.length}) <span className="font-normal text-zinc-400">{showDeleted ? 'Hide' : 'Show'}</span>
+          </button>
+          {showDeleted && (
+            <ul className="mt-1 divide-y divide-white/10">
+              {deleted.map((p) => (
+                <Row key={p.id} payment={p}>
+                  <button type="button" disabled={busy} onClick={() => run([{ id: p.id, date: p.date, status: 'to_sort', parts: [] }])} className="min-h-9 shrink-0 cursor-pointer text-xs font-medium text-neon-green hover:underline disabled:opacity-50">Restore</button>
                 </Row>
               ))}
             </ul>
