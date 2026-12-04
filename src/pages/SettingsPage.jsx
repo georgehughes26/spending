@@ -2,6 +2,7 @@ import { useState } from 'react'
 import Card from '../components/Card'
 import PotRow from '../components/PotRow'
 import FixedCostsCard from '../components/FixedCostsCard'
+import BankCard from '../components/BankCard'
 import { useAuth } from '../context/AuthContext'
 import { useSavingsPots } from '../hooks/useSavingsPots'
 import { useSpendingCategories } from '../hooks/useSpendingCategories'
@@ -350,6 +351,7 @@ export default function SettingsPage() {
       </div>
 
       <PotsCard />
+      <BankCard userId={user?.id} />
       <CategoriesCard />
       <FixedCostsCard
         costs={ongoingCosts}

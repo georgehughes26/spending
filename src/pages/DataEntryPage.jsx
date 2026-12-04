@@ -3,6 +3,10 @@ import Card from '../components/Card'
 import NumberField from '../components/NumberField'
 import WeekEntryRow from '../components/WeekEntryRow'
 import FixedCostsCard from '../components/FixedCostsCard'
+import PaymentsCard from '../components/payments/PaymentsCard'
+import { usePayments } from '../hooks/usePayments'
+import { bucketFor, weekSpendingFromPayments } from '../lib/payments/sorting'
+import { readT212Statement } from '../lib/payments/t212'
 import { useAuth } from '../context/AuthContext'
 import { useMonthlyEntries } from '../hooks/useMonthlyEntries'
 import { aggregateWeeklySpending, useWeeklySpending } from '../hooks/useWeeklySpending'
@@ -77,6 +81,7 @@ export default function DataEntryPage() {
   const { pots, loading: potsLoading } = useSavingsPots(user?.id)
   const { categories: categoryRows, loading: categoriesLoading } = useSpendingCategories(user?.id)
   const categories = useMemo(() => categoryRows.map((c) => c.name), [categoryRows])
+  const paymentData = usePayments(user?.id, periodStart, periodEnd)
 
   // True only when the user has actually typed into a payday input since
   // the last save -- see the payday-sync effect below for why this exists.
@@ -193,16 +198,22 @@ export default function DataEntryPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fixedCostsTotal, fixedCostsLoading, existingEntry])
 
-  // Saving a week only touches weekly_spending + the aggregate spending total
+  // Weeks with sorted payments take their spending from them.
+  const paymentWeeks = useMemo(
+    () => weekSpendingFromPayments(paymentData.payments, buckets, categories),
+    [paymentData.payments, buckets, categories],
+  )
+
+  // Saving weeks only touches weekly_spending + the aggregate spending total
   // synced onto monthly_entries — it never overwrites income/balances/notes
   // with whatever's currently sitting in the form (those need "Update month").
-  const handleWeekSave = async (weekStart, weekEnd, spendingForWeek) => {
+  const saveWeeks = async (list) => {
     setWeekSaveError(null)
     try {
-      await saveWeek(weekStart, weekEnd, spendingForWeek)
+      for (const w of list) await saveWeek(w.weekStart, w.weekEnd, w.spending)
       const updatedWeeks = [
-        ...weeks.filter((w) => w.week_start !== weekStart),
-        { week_start: weekStart, spending: spendingForWeek },
+        ...weeks.filter((w) => !list.some((l) => l.weekStart === w.week_start)),
+        ...list.map((l) => ({ week_start: l.weekStart, spending: l.spending })),
       ]
       const totals = { ...aggregateWeeklySpending(updatedWeeks), [FIXED_COSTS_CATEGORY]: fixedCostsTotal }
 
@@ -226,6 +237,27 @@ export default function DataEntryPage() {
     } catch (err) {
       setWeekSaveError(err.message)
       throw err
+    }
+  }
+
+  const handleWeekSave = (weekStart, weekEnd, spending) => saveWeeks([{ weekStart, weekEnd, spending }])
+
+  const uploadStatement = async (file) => {
+    const { pdfText } = await import('../lib/payments/pdfText')
+    const { payments, problems } = readT212Statement(await pdfText(file))
+    if (!payments.length) return { problems }
+    const added = await paymentData.importPayments(payments)
+    return { added, skipped: payments.length - added, problems }
+  }
+
+  // Saves sorting changes, then works out again every week they touched.
+  const changePayments = async (changes) => {
+    const fresh = await paymentData.applyChanges(changes)
+    const fromPayments = weekSpendingFromPayments(fresh, buckets, categories)
+    const zero = Object.fromEntries(categories.map((c) => [c, 0]))
+    const touched = [...new Set(changes.map((c) => bucketFor(c.date, buckets)).filter(Boolean))]
+    if (touched.length) {
+      await saveWeeks(touched.map((b) => ({ weekStart: b.weekStart, weekEnd: b.weekEnd, spending: fromPayments[b.weekStart] ?? zero })))
     }
   }
 
@@ -322,6 +354,17 @@ export default function DataEntryPage() {
             emptyLabel="No fixed costs for this month yet."
           />
 
+          <PaymentsCard
+            payments={paymentData.payments}
+            rules={paymentData.rules}
+            categories={categories}
+            toSortElsewhere={paymentData.toSortElsewhere}
+            loading={paymentData.loading}
+            error={paymentData.error}
+            onUpload={uploadStatement}
+            onChange={changePayments}
+          />
+
           <Card title="Weekly Spending" className="mb-5">
             <p className="mb-3 text-sm text-zinc-400">
               Log spending week by week. No need to wait until the month's over.
@@ -368,7 +411,8 @@ export default function DataEntryPage() {
                     weekStart={bucket.weekStart}
                     weekEnd={bucket.weekEnd}
                     categories={categories}
-                    initialSpending={weeksByStart[bucket.weekStart]?.spending}
+                    initialSpending={paymentWeeks[bucket.weekStart] ?? weeksByStart[bucket.weekStart]?.spending}
+                    fromPayments={Boolean(paymentWeeks[bucket.weekStart])}
                     onSave={handleWeekSave}
                   />
                 ))}

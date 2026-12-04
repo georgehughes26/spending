@@ -2,7 +2,7 @@ import { supabase } from '../lib/supabaseClient'
 
 const TABLES = [
   'users', 'monthly_entries', 'weekly_spending', 'fixed_costs', 'savings_pots', 'spending_categories',
-  'resale_items', 'resale_general_costs', 'resale_mileage', 'resale_hours', 'bets',
+  'resale_items', 'resale_general_costs', 'resale_mileage', 'resale_hours', 'bets', 'payments', 'payment_rules', 'live_balances', 'money_sync',
   'health_settings', 'health_days', 'health_workouts', 'health_exercises', 'health_lifts', 'health_sync',
 ]
 const PAGE = 1000

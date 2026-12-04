@@ -1,4 +1,4 @@
-name: Garmin sync
+name: Garmin and money sync
 
 # Started every 30 minutes by the timer in Supabase (supabase/garmin_timer.sql).
 # GitHub's own timer skips most runs, and turns the workflow off after 60 quiet days.
@@ -31,3 +31,15 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      # Runs even if Garmin failed. Does nothing until Monzo or Trading 212 is set up.
+      - if: always()
+        run: python money-sync/sync.py
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          MONZO_CLIENT_ID: ${{ secrets.MONZO_CLIENT_ID }}
+          MONZO_CLIENT_SECRET: ${{ secrets.MONZO_CLIENT_SECRET }}
+          T212_INVEST_KEY: ${{ secrets.T212_INVEST_KEY }}
+          T212_INVEST_SECRET: ${{ secrets.T212_INVEST_SECRET }}
+          T212_ISA_KEY: ${{ secrets.T212_ISA_KEY }}
+          T212_ISA_SECRET: ${{ secrets.T212_ISA_SECRET }}

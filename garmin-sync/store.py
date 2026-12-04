@@ -29,6 +29,16 @@ class Store:
             headers={"Prefer": "resolution=merge-duplicates,return=minimal"},
         )
 
+    def insert(self, table, rows, ignore_duplicates_on=None):
+        params, prefer = {}, "return=minimal"
+        if ignore_duplicates_on:
+            params["on_conflict"] = ignore_duplicates_on
+            prefer = "resolution=ignore-duplicates,return=minimal"
+        self._call("POST", table, params=params, json=rows, headers={"Prefer": prefer})
+
+    def update(self, table, fields, **params):
+        self._call("PATCH", table, params=params, json=fields, headers={"Prefer": "return=minimal"})
+
     def delete(self, table, **params):
         self._call("DELETE", table, params=params, headers={"Prefer": "return=minimal"})
 

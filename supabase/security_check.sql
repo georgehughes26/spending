@@ -13,8 +13,8 @@ with checks(n, what, found) as (
     (select string_agg(p.oid::regprocedure::text, ', ') from pg_proc p where pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute') and proname not in ('health_ingest', 'health_read'))
   union all select 6, 'Old PIN readable by a login',
     (select 'yes' where has_column_privilege('authenticated', 'public.users', 'pin_hash', 'select'))
-  union all select 7, 'Garmin login, Shortcut code or Claude link readable',
-    (select string_agg(t || ' by ' || r, ', ') from unnest(array['health_garmin_tokens', 'running_garmin_sessions', 'health_ingest_tokens', 'health_read_tokens']) t, unnest(array['anon', 'authenticated']) r
+  union all select 7, 'Garmin or Monzo login, Shortcut code or Claude link readable',
+    (select string_agg(t || ' by ' || r, ', ') from unnest(array['health_garmin_tokens', 'running_garmin_sessions', 'health_ingest_tokens', 'health_read_tokens', 'money_tokens']) t, unnest(array['anon', 'authenticated']) r
       where to_regclass('public.' || t) is not null and has_table_privilege(r, 'public.' || t, 'select'))
   union all select 8, 'Powerful functions that could be tricked (no fixed search path)',
     (select string_agg(p.oid::regprocedure::text, ', ') from pg_proc p where pronamespace = 'public'::regnamespace and prosecdef and not exists (select 1 from unnest(coalesce(proconfig, '{}')) c where c like 'search_path=%'))

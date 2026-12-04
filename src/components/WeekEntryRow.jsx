@@ -9,7 +9,9 @@ function emptySpending(categories) {
   return Object.fromEntries(categories.map((c) => [c, 0]))
 }
 
-export default function WeekEntryRow({ weekStart, weekEnd, categories, initialSpending, onSave }) {
+// A week with sorted payments shows their total and can't be typed over:
+// change the payments instead.
+export default function WeekEntryRow({ weekStart, weekEnd, categories, initialSpending, fromPayments = false, onSave }) {
   const [expanded, setExpanded] = useState(false)
   const [spending, setSpending] = useState({ ...emptySpending(categories), ...initialSpending })
   const [saving, setSaving] = useState(false)
@@ -40,7 +42,7 @@ export default function WeekEntryRow({ weekStart, weekEnd, categories, initialSp
     <li className="py-3">
       <motion.button {...tapScale}
         type="button"
-        onClick={() => setExpanded((v) => !v)}
+        onClick={() => !fromPayments && setExpanded((v) => !v)}
         className="flex min-h-11 w-full cursor-pointer items-center justify-between text-left text-sm"
       >
         <span className="flex items-center gap-2 text-zinc-200">
@@ -49,11 +51,11 @@ export default function WeekEntryRow({ weekStart, weekEnd, categories, initialSp
         </span>
         <span className="flex items-center gap-3">
           <span className="font-medium text-zinc-100">{formatGBP(total)}</span>
-          <span className="text-xs text-zinc-400">{expanded ? 'Hide' : hasData ? 'Edit' : 'Add'}</span>
+          <span className="text-xs text-zinc-400">{fromPayments ? 'From payments' : expanded ? 'Hide' : hasData ? 'Edit' : 'Add'}</span>
         </span>
       </motion.button>
 
-      {expanded && (
+      {expanded && !fromPayments && (
         <div className="mt-3 rounded-lg border border-white/10 bg-white/5 p-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {categories.map((category) => (
