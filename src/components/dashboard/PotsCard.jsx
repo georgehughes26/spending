@@ -1,7 +1,18 @@
 import { Link } from 'react-router-dom'
 import Card from '../Card'
 import { Note } from '../health/parts'
-import { gbp, monthLong, signedGbp } from './format'
+import { gbp, monthLong, monthsOn, signedGbp } from './format'
+
+// When it reaches its target if it keeps changing at its average rate.
+function Estimate({ pot }) {
+  if (!pot.eta) return null
+  if (pot.eta.never) {
+    return <span className="text-neon-yellow">Not getting closer to {gbp(pot.target)}: {pot.perMonth < 0 ? `down ${gbp(-pot.perMonth)}` : 'no change'} a month on average</span>
+  }
+  const { months, from } = pot.eta
+  const when = months <= 36 ? `around ${monthsOn(from, months)}` : `in about ${Math.round(months / 12)} years`
+  return <span className="text-zinc-300">At {signedGbp(pot.perMonth)} a month, you'll reach {gbp(pot.target)} {when}</span>
+}
 
 function Status({ pot }) {
   if (pot.done) return <span className="text-neon-green">Target reached</span>
@@ -21,7 +32,7 @@ export default function PotsCard({ pots }) {
     <Card title="Your pots" className="h-full" action={<Link to="/settings" className="text-sm font-medium text-neon-green hover:underline">Edit</Link>}>
       <Note>
         "Other changes" is growth, losses, and money moved that wasn't entered{since ? `, since ${monthLong(since)}` : ''}.
-        {pots.some((p) => p.target && !p.done && !p.plan) && ' Add target dates in Settings to see if each pot is on track.'}
+        {' Target estimates use how much each pot has gone up or down a month, on average, over its last 6 months.'}
       </Note>
       <ul className="flex flex-col gap-5">
         {pots.map((p) => (
@@ -41,6 +52,7 @@ export default function PotsCard({ pots }) {
               </div>
             )}
             {(p.done || p.plan) && <div className="mt-1 text-xs"><Status pot={p} /></div>}
+            {!p.done && p.eta && <div className="mt-1 text-xs"><Estimate pot={p} /></div>}
             <div className="mt-1 text-xs text-zinc-400">
               {p.lastMonth != null && <>{signedGbp(p.lastMonth)} last month · </>}
               Put in {gbp(p.putIn)} · Other changes {signedGbp(p.other)}

@@ -5,6 +5,8 @@ import { GhostButton, inputClass } from '../health/parts'
 import { NOT_SPENDING, countedOf, paidWhen as when, sortAs, suggestionFor } from '../../lib/payments/sorting'
 import { formatGBP } from '../../utils/format'
 import SplitModal from './SplitModal'
+import { monthForDate } from '../../lib/money/insights'
+import { dayMonth } from '../../lib/health/dates'
 
 const money = (v) => formatGBP(Math.abs(Number(v) || 0), { pence: true })
 const amountText = (p) => (Number(p.amount) < 0 ? `+${money(p.amount)}` : money(p.amount))
@@ -33,7 +35,7 @@ function Row({ payment, children }) {
 
 // Upload a statement, then sort each payment into a category. Sorted payments
 // fill in that week's spending below.
-export default function PaymentsCard({ payments, rules, categories, toSortElsewhere, loading, error, onUpload, onChange }) {
+export default function PaymentsCard({ payments, rules, categories, toSortElsewhere, entries = [], selectedMonth, onPickMonth, loading, error, onUpload, onChange }) {
   const fileInput = useRef(null)
   const [uploading, setUploading] = useState(false)
   const [notice, setNotice] = useState(null)
@@ -76,7 +78,16 @@ export default function PaymentsCard({ payments, rules, categories, toSortElsewh
     }
   }
 
-  const elsewhere = toSortElsewhere.length
+  // Payments to sort in other months, by month, and any that fall between
+  // two months' payday dates, so belong to no month at all.
+  const otherMonths = {}
+  const between = []
+  for (const date of toSortElsewhere) {
+    const month = monthForDate(entries, date)
+    if (!month) between.push(date)
+    else if (month !== selectedMonth) otherMonths[month] = (otherMonths[month] ?? 0) + 1
+  }
+  const monthName = (m) => new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${m}T00:00:00Z`))
   return (
     <Card
       title="Payments"
@@ -96,9 +107,19 @@ export default function PaymentsCard({ payments, rules, categories, toSortElsewh
       {notice?.problems?.map((p) => <p key={p} className="mb-3 text-sm text-neon-yellow">{p}</p>)}
       {error && <p className="mb-3 text-sm text-neon-red">Couldn't load payments: {error}. If this says the table is missing, run supabase/migration_payments.sql in the Supabase SQL Editor.</p>}
       {actionError && <p className="mb-3 text-sm text-neon-red">{actionError}</p>}
-      {elsewhere > 0 && (
-        <p className="mb-3 text-sm text-zinc-300">
-          {elsewhere} more to sort in other months. Pick the month at the top to see them.
+      {Object.keys(otherMonths).length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 text-sm text-zinc-300">
+          <span>Also to sort:</span>
+          {Object.entries(otherMonths).sort().map(([month, n]) => (
+            <button key={month} type="button" onClick={() => onPickMonth?.(month)} className="min-h-9 cursor-pointer rounded-lg border border-neon-green/40 bg-neon-green/10 px-3 text-sm font-medium text-neon-green hover:bg-neon-green/20">
+              {monthName(month)} ({n})
+            </button>
+          ))}
+        </div>
+      )}
+      {between.length > 0 && (
+        <p className="mb-3 rounded-lg border border-neon-yellow/40 bg-neon-yellow/10 px-3 py-2 text-sm text-neon-yellow">
+          {between.length} payment{between.length === 1 ? '' : 's'} on {[...new Set(between)].sort().map(dayMonth).join(', ')} {between.length === 1 ? "isn't" : "aren't"} in any month: {between.length === 1 ? 'it falls' : 'they fall'} between one month's payday and the next. Change that month's "Payday to", or the next month's "Payday from", to include {between.length === 1 ? 'it' : 'them'}.
         </p>
       )}
 

@@ -5,10 +5,10 @@ import PotsUpdated from '../components/PotsUpdated'
 import CategoryTrendsCard from '../components/dashboard/CategoryTrendsCard'
 import MonthHero from '../components/dashboard/MonthHero'
 import NetWorthCard from '../components/dashboard/NetWorthCard'
-import NightsOutCard from '../components/dashboard/NightsOutCard'
 import PaceCard from '../components/dashboard/PaceCard'
 import PotsCard from '../components/dashboard/PotsCard'
 import SavingsRateCard from '../components/dashboard/SavingsRateCard'
+import SpendingCard from '../components/dashboard/SpendingCard'
 import WhereItWentCard from '../components/dashboard/WhereItWentCard'
 import { useAuth } from '../context/AuthContext'
 import { useDashboard } from '../hooks/useDashboard'
@@ -17,7 +17,7 @@ import { usePayments } from '../hooks/usePayments'
 import { useSavingsPots } from '../hooks/useSavingsPots'
 import { LIABILITIES } from '../data/config'
 import { todayStr } from '../lib/health/dates'
-import { categoryTrends, monthPace, netWorth, nightsOut, paceSeries, payPeriod, potDetails, savingsRates, whereItWent } from '../lib/money/insights'
+import { categoryTrends, monthForDate, monthPace, netWorth, paceSeries, payPeriod, potDetails, savingsRates, spendingMonths, whereItWent } from '../lib/money/insights'
 
 // Settings lives here rather than in the menu, and shows even while the rest
 // of the page is loading or couldn't load.
@@ -43,13 +43,13 @@ export default function DashboardPage() {
   const { user } = useAuth()
   const { entries, loading, error } = useMonthlyEntries(user?.id)
   const { pots, loading: potsLoading } = useSavingsPots(user?.id)
-  const extra = useDashboard(user?.id, Boolean(user?.running_access))
+  const extra = useDashboard(user?.id)
   const today = todayStr()
   const period = useMemo(() => payPeriod(entries, today), [entries, today])
   const payments = usePayments(user?.id, period.start, period.end)
 
   const view = useMemo(() => {
-    const pace = monthPace({ entries, weeks: extra.weeks, period, today, liveBalances: extra.liveBalances, pots })
+    const pace = monthPace({ entries, weeks: extra.weeks, period, today })
     return {
       pace,
       series: paceSeries({ period, weeks: extra.weeks, payments: payments.payments, normal: pace.normal, today }),
@@ -58,7 +58,7 @@ export default function DashboardPage() {
       rates: savingsRates(entries, period),
       worth: netWorth({ entries, pots, liveBalances: extra.liveBalances, liabilities: LIABILITIES }),
       pots: potDetails({ entries, pots, today }),
-      nights: nightsOut({ entries, weeks: extra.weeks, period, healthDays: extra.healthDays }),
+      spending: spendingMonths(entries, period),
     }
   }, [entries, extra, period, today, pots, payments.payments])
 
@@ -80,8 +80,12 @@ export default function DashboardPage() {
     )
   }
 
-  const toSort = payments.payments.filter((p) => p.status === 'to_sort').length + payments.toSortElsewhere.length
-  const showNights = view.nights.some((m) => m.nights > 0)
+  // Opens Data Entry on this month if it has payments to sort, otherwise
+  // on the first other month that does.
+  const toSortHere = payments.payments.filter((p) => p.status === 'to_sort').length
+  const toSort = toSortHere + payments.toSortElsewhere.length
+  const firstMonth = toSortHere ? period.month : payments.toSortElsewhere.map((d) => monthForDate(entries, d)).find(Boolean)
+  const toSortLink = firstMonth ? `/entry?month=${firstMonth.slice(0, 7)}` : '/entry'
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
@@ -98,14 +102,14 @@ export default function DashboardPage() {
 
         <FadeInItem className="grid grid-cols-1 gap-5 lg:grid-cols-3">
           <div className="min-w-0 lg:col-span-2"><PaceCard series={view.series} pace={view.pace} /></div>
-          <WhereItWentCard where={view.where} toSort={toSort} />
+          <WhereItWentCard where={view.where} toSort={toSort} toSortLink={toSortLink} />
         </FadeInItem>
 
         <FadeInItem className="grid grid-cols-1 gap-5 lg:grid-cols-3">
           <div className="min-w-0 lg:col-span-2"><CategoryTrendsCard trends={view.trends} /></div>
           <div className="flex min-w-0 flex-col gap-5">
             <SavingsRateCard rates={view.rates} />
-            {showNights && <NightsOutCard months={view.nights} />}
+            <SpendingCard spending={view.spending} />
           </div>
         </FadeInItem>
 

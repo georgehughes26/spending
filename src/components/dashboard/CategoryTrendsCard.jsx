@@ -1,17 +1,42 @@
+import { useState } from 'react'
 import Card from '../Card'
 import { Note, Strong } from '../health/parts'
-import { gbp, monthShort } from './format'
+import { gbp, monthLong, monthShort } from './format'
 
 // One small bar chart per category: the last 6 months, this month in green.
-function MiniBars({ months, label }) {
+// Hover over a bar, or tap it, to see that month's total. Phones send a
+// fake "pointer left" after a tap, so only a real mouse leaving hides it.
+function MiniBars({ months, name }) {
+  const [shown, setShown] = useState(null)
   const top = Math.max(1, ...months.map((m) => m.value))
+  const active = shown == null ? null : months[shown]
   return (
-    <div className="flex h-10 items-end gap-1" role="img" aria-label={label}>
-      {months.map((m) => (
-        <div key={m.month} title={`${monthShort(m.month)}: ${gbp(m.value)}`} className="flex h-full w-4 flex-col items-center justify-end sm:w-5">
-          <div className={`w-full rounded-t-[3px] ${m.current ? 'bg-neon-green' : 'bg-zinc-500'}`} style={{ height: `${Math.max(m.value > 0 ? 3 : 0, (m.value / top) * 100)}%` }} />
+    <div className="relative w-fit" onPointerLeave={(e) => e.pointerType === 'mouse' && setShown(null)}>
+      {active && (
+        <div className="pointer-events-none absolute bottom-full left-0 z-10 mb-1.5 whitespace-nowrap rounded-lg border border-[var(--border-dark)] bg-[var(--surface-dark)] px-2.5 py-1.5 text-xs shadow-sm sm:left-auto sm:right-0" role="status">
+          <span className="font-medium text-zinc-100">{monthLong(active.month)}</span>
+          <span className="text-zinc-300">: {gbp(active.value)}{active.current ? ' so far' : ''}</span>
         </div>
-      ))}
+      )}
+      <div className="flex h-10 items-end gap-1">
+        {months.map((m, i) => (
+          <button
+            key={m.month}
+            type="button"
+            aria-label={`${name}, ${monthLong(m.month)}: ${gbp(m.value)}`}
+            onPointerEnter={(e) => e.pointerType === 'mouse' && setShown(i)}
+            onFocus={() => setShown(i)}
+            onBlur={() => setShown(null)}
+            onClick={() => setShown(i)}
+            className="flex h-full w-4 cursor-pointer flex-col items-center justify-end rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-neon-green sm:w-5"
+          >
+            <span
+              className={`block w-full rounded-t-[3px] ${m.current ? 'bg-neon-green' : i === shown ? 'bg-zinc-300' : 'bg-zinc-500'}`}
+              style={{ height: `${Math.max(m.value > 0 ? 3 : 0, (m.value / top) * 100)}%` }}
+            />
+          </button>
+        ))}
+      </div>
     </div>
   )
 }
@@ -43,13 +68,13 @@ export default function CategoryTrendsCard({ trends }) {
                 {over && <span className="block text-xs text-neon-red">Over average already</span>}
               </span>
               <div className="col-span-2 sm:col-span-1">
-                <MiniBars months={r.months} label={`${r.name}: ${r.months.map((m) => `${monthShort(m.month)} ${gbp(m.value)}`).join(', ')}`} />
+                <MiniBars months={r.months} name={r.name} />
               </div>
             </li>
           )
         })}
       </ul>
-      <p className="mt-3 text-xs text-zinc-400">Bars: {trends.months.map((m) => monthShort(m)).join(', ')}. This month is green.</p>
+      <p className="mt-3 text-xs text-zinc-400">Bars: {trends.months.map((m) => monthShort(m)).join(', ')}. This month is green. Hover over or tap a bar to see its total.</p>
     </Card>
   )
 }

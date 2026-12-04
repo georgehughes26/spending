@@ -7,12 +7,12 @@ import { formatGBP } from '../../utils/format'
 const money = (v) => formatGBP(v, { pence: true })
 
 // Biggest shops and payments this pay month, from your sorted payments.
-export default function WhereItWentCard({ where, toSort }) {
+export default function WhereItWentCard({ where, toSort, toSortLink = '/entry' }) {
   const top = where.shops[0]?.total || 1
   return (
     <Card title="Where it went" className="h-full">
       {toSort > 0 && (
-        <Link to="/entry" className="mb-4 flex min-h-11 items-center justify-between gap-3 rounded-lg border border-neon-yellow/40 bg-neon-yellow/10 px-3 text-sm font-medium text-neon-yellow hover:bg-neon-yellow/15">
+        <Link to={toSortLink} className="mb-4 flex min-h-11 items-center justify-between gap-3 rounded-lg border border-neon-yellow/40 bg-neon-yellow/10 px-3 text-sm font-medium text-neon-yellow hover:bg-neon-yellow/15">
           {toSort} payment{toSort === 1 ? '' : 's'} to sort <span aria-hidden="true">→</span>
         </Link>
       )}

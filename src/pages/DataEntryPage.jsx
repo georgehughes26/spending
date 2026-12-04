@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import Card from '../components/Card'
 import NumberField from '../components/NumberField'
 import WeekEntryRow from '../components/WeekEntryRow'
@@ -16,6 +17,7 @@ import { useSavingsPots } from '../hooks/useSavingsPots'
 import { useSpendingCategories } from '../hooks/useSpendingCategories'
 import { formatGBP, formatMonthYear } from '../utils/format'
 import { listText } from '../utils/ago'
+import { defaultPeriod } from '../lib/money/insights'
 import { motion } from 'framer-motion'
 import { tapScale } from '../components/motion'
 
@@ -63,7 +65,16 @@ function latestClosingBalances(entries, pots, monthValue) {
 export default function DataEntryPage() {
   const { user } = useAuth()
   const { entries, loading, error, saveEntry, deleteEntry } = useMonthlyEntries(user?.id)
-  const [selectedMonth, setSelectedMonth] = useState(currentMonthValue())
+  useEffect(() => {
+    if (!loading) setEntriesReady(true)
+  }, [loading])
+  // ?month=2026-11 opens that month, as the dashboard's links do.
+  const [searchParams] = useSearchParams()
+  const linkedMonth = searchParams.get('month')
+  const [selectedMonth, setSelectedMonth] = useState(/^\d{4}-\d{2}$/.test(linkedMonth ?? '') ? linkedMonth : currentMonthValue())
+  // Turns true once, when the months first load, so a month with no payday
+  // dates of its own can start the day after the month before's payday.
+  const [entriesReady, setEntriesReady] = useState(false)
   const [periodStart, setPeriodStart] = useState(monthValueToDate(currentMonthValue()))
   const [periodEnd, setPeriodEnd] = useState(lastDayOfMonth(currentMonthValue()))
   const { buckets, weeks, loading: weeksLoading, error: weeksError, saveWeek } = useWeeklySpending(
@@ -126,8 +137,9 @@ export default function DataEntryPage() {
       setClosingBalances(latestClosingBalances(entries, pots, selectedMonth))
     }
     setActualSplit({ ...emptyGoalSplit(pots), ...existingEntry?.goal_contributions })
-    setPeriodStart(existingEntry?.period_start ?? monthValueToDate(selectedMonth))
-    setPeriodEnd(existingEntry?.period_end ?? lastDayOfMonth(selectedMonth))
+    const fallback = defaultPeriod(entries, monthValueToDate(selectedMonth))
+    setPeriodStart(existingEntry?.period_start ?? fallback.start)
+    setPeriodEnd(existingEntry?.period_end ?? fallback.end)
     periodEditedRef.current = false
     editedBalancePotsRef.current = new Set()
     editedSplitPotsRef.current = new Set()
@@ -139,7 +151,7 @@ export default function DataEntryPage() {
     // which would otherwise re-run this and stomp on an in-progress payday
     // edit before it's had a chance to save.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedMonth, existingEntry?.id, pots])
+  }, [selectedMonth, existingEntry?.id, pots, entriesReady])
 
   // Keeps a saved month's payday dates in sync as soon as they're edited,
   // the same way fixedCostsTotal below syncs itself -- no separate save step.
@@ -364,6 +376,9 @@ export default function DataEntryPage() {
             rules={paymentData.rules}
             categories={categories}
             toSortElsewhere={paymentData.toSortElsewhere}
+            entries={entries}
+            selectedMonth={monthValueToDate(selectedMonth)}
+            onPickMonth={(month) => setSelectedMonth(month.slice(0, 7))}
             loading={paymentData.loading}
             error={paymentData.error}
             onUpload={uploadStatement}

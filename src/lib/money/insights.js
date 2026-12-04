@@ -17,6 +17,11 @@ function nextMonth(month) {
   return m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, '0')}-01`
 }
 
+function prevMonth(month) {
+  const [y, m] = month.split('-').map(Number)
+  return m === 1 ? `${y - 1}-12-01` : `${y}-${String(m - 1).padStart(2, '0')}-01`
+}
+
 // The same day one month on, or the month's last day if it's shorter.
 function oneMonthOn(date) {
   const target = nextMonth(monthOf(date))
@@ -35,20 +40,36 @@ export function periodOf(entry) {
   }
 }
 
-// The pay month today falls in: the saved month whose payday dates cover it,
-// or the month after one whose payday has passed, or the calendar month.
+// The payday dates a month uses when it has none of its own: the day after
+// the month before's payday, up to a month later. Or the calendar month.
+export function defaultPeriod(entries, month) {
+  const before = entries.find((e) => e.month === prevMonth(month))
+  if (!before?.period_end) return { start: month, end: lastDayOfMonth(month.slice(0, 7)) }
+  const start = addDays(before.period_end, 1)
+  return { start, end: addDays(oneMonthOn(start), -1) }
+}
+
+// The month a date belongs to: the saved month whose payday dates cover it,
+// or a month without its own dates whose default dates do. Null when it falls
+// between two months' payday dates.
+export function monthForDate(entries, date) {
+  const covering = entries.find((e) => e.period_start && e.period_end && e.period_start <= date && date <= e.period_end)
+  if (covering) return covering.month
+  const month = monthOf(date)
+  return [prevMonth(month), month, nextMonth(month)].find((m) => {
+    const entry = entries.find((e) => e.month === m)
+    if (entry?.period_start && entry?.period_end) return false
+    const p = defaultPeriod(entries, m)
+    return p.start <= date && date <= p.end
+  }) ?? null
+}
+
+// The pay month today falls in.
 export function payPeriod(entries, today) {
-  const covering = entries.find((e) => e.period_start && e.period_end && e.period_start <= today && today <= e.period_end)
-  if (covering) return periodOf(covering)
-  const month = monthOf(today)
-  const entry = entries.find((e) => e.month === month)
-  if (entry?.period_end && today > entry.period_end) {
-    const next = nextMonth(month)
-    const nextEntry = entries.find((e) => e.month === next)
-    const start = addDays(entry.period_end, 1)
-    return { month: next, start, end: nextEntry?.period_end ?? addDays(oneMonthOn(start), -1), entry: nextEntry ?? null }
-  }
-  return entry ? periodOf(entry) : { month, start: month, end: lastDayOfMonth(month.slice(0, 7)), entry: null }
+  const month = monthForDate(entries, today) ?? monthOf(today)
+  const entry = entries.find((e) => e.month === month) ?? null
+  const fallback = defaultPeriod(entries, month)
+  return { month, start: entry?.period_start ?? fallback.start, end: entry?.period_end ?? fallback.end, entry }
 }
 
 // Variable spending by category for each month: from its weeks when it has
@@ -75,7 +96,7 @@ function pastMonths(byMonth, month, count) {
 const counted = (p) => (p.parts ?? []).reduce((t, part) => t + num(part.amount), 0)
 
 // This pay month so far, against a normal month (the last 3 averaged).
-export function monthPace({ entries, weeks, period, today, liveBalances = [], pots = [] }) {
+export function monthPace({ entries, weeks, period, today }) {
   const byMonth = variableByMonth(entries, weeks)
   const past = pastMonths(byMonth, period.month, 3)
   const normal = past.length ? average(past.map((m) => total(byMonth[m]))) : null
@@ -86,9 +107,6 @@ export function monthPace({ entries, weeks, period, today, liveBalances = [], po
   const fixed = num(period.entry?.spending?.[FIXED] ?? earlier.at(-1)?.spending?.[FIXED])
   const income = num(period.entry?.income) || num(earlier.at(-1)?.income)
   const projected = normal == null ? null : spent + (normal / days) * (days - day)
-  const linked = new Set(pots.map((p) => p.live_source).filter(Boolean))
-  const current = liveBalances.filter((b) => b.source === 'monzo' && !String(b.account).startsWith('pot_') && !linked.has(`monzo:${b.account}`))
-  const monzo = current.length ? current.reduce((t, b) => t + num(b.balance), 0) : null
   const daysLeft = days - day + 1
   return {
     start: period.start,
@@ -105,8 +123,6 @@ export function monthPace({ entries, weeks, period, today, liveBalances = [], po
     fixed: round2(fixed),
     income: round2(income),
     likelySaved: projected == null || !income ? null : round2(income - fixed - projected),
-    monzo: monzo == null ? null : round2(monzo),
-    perDay: monzo == null ? null : round2(monzo / daysLeft),
   }
 }
 
@@ -169,6 +185,23 @@ export function savingsRates(entries, period, count = 6) {
     })
 }
 
+// Each month's total spending, fixed costs included: the finished months and
+// this one so far.
+export function spendingMonths(entries, period, count = 6) {
+  const rows = entries
+    .filter((e) => e.month <= period.month && total(e.spending) > 0)
+    .map((e) => {
+      const spent = total(e.spending)
+      const fixed = num(e.spending?.[FIXED])
+      const income = num(e.income)
+      return { month: e.month, spent: round2(spent), fixed: round2(fixed), other: round2(spent - fixed), income: round2(income), share: income ? Math.round((spent / income) * 100) : null, current: e.month === period.month }
+    })
+    .slice(-count)
+  const finished = rows.filter((r) => !r.current)
+  const top = finished.reduce((b, r) => (!b || r.spent > b.spent ? r : b), null)
+  return { rows: rows.map((r) => ({ ...r, top: r === top })), average: finished.length ? round2(average(finished.map((r) => r.spent))) : null, top }
+}
+
 function latestBalance(entries, pot) {
   for (let i = entries.length - 1; i >= 0; i--) {
     const v = entries[i].account_balances?.[pot.id]
@@ -227,9 +260,21 @@ export function potDetails({ entries, pots, today }) {
       const need = (target - current) / monthsUntil(today, pot.target_date)
       plan = { need: round2(need), monthly: monthly == null ? 0 : round2(monthly), onTrack: (monthly ?? 0) >= need, by: pot.target_date }
     }
+    // Average change a month over its last 6 entered months, up or down.
+    const points = entries.filter((e) => e.account_balances?.[pot.id] != null).slice(-7)
+    const span = points.length > 1 ? monthsUntil(points[0].month, points.at(-1).month) : 0
+    const perMonth = span ? (num(points.at(-1).account_balances[pot.id]) - num(points[0].account_balances[pot.id])) / span : null
+    let eta = null
+    if (target && current < target && perMonth != null) {
+      eta = perMonth > 0
+        ? { months: Math.ceil((target - current) / perMonth), from: today }
+        : { never: true }
+    }
     return {
       id: pot.id,
       name: pot.name,
+      perMonth: perMonth == null ? null : round2(perMonth),
+      eta,
       source: pot.live_source ? label[pot.live_source.split(':')[0]] ?? 'Bank' : null,
       current: round2(current),
       lastMonth: before ? round2(current - before.value) : null,
@@ -262,17 +307,4 @@ export function whereItWent(payments, count = 5) {
     shops: [...shops.values()].filter((s) => s.total > 0).sort((a, b) => b.total - a.total).slice(0, count).map((s) => ({ ...s, total: round2(s.total) })),
     biggest: sorted.map((p) => ({ ...p, counted: round2(counted(p)) })).filter((p) => p.counted > 0).sort((a, b) => b.counted - a.counted).slice(0, count),
   }
-}
-
-// What a night out costs: a month's Drinking spending against the nights out
-// marked on the Health page (marked on the morning after).
-export function nightsOut({ entries, weeks, period, healthDays, count = 3 }) {
-  const byMonth = variableByMonth(entries, weeks)
-  const periods = [...entries.filter((e) => e.month < period.month).map(periodOf), period].slice(-count)
-  const nights = healthDays.filter((d) => d.night_out).map((d) => addDays(d.date, -1))
-  return periods.map((p) => {
-    const n = nights.filter((d) => d >= p.start && d <= p.end).length
-    const drinking = round2(num(byMonth[p.month]?.Drinking))
-    return { month: p.month, nights: n, drinking, perNight: n ? round2(drinking / n) : null, current: p.month === period.month }
-  })
 }

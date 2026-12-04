@@ -23,11 +23,10 @@ export default function MonthHero({ pace }) {
             {dayMonth(pace.start)} to {dayMonth(pace.end)} · day {pace.day} of {pace.days} · plus {gbp(pace.fixed)} fixed costs
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-3">
           <Figure label="Likely spending" value={pace.projected == null ? '—' : gbp(pace.projected)} note={pace.normal == null ? null : `A normal month is ${gbp(pace.normal)}`} />
           <Figure label="Likely saved" value={pace.likelySaved == null ? '—' : gbp(pace.likelySaved)} note={keptShare == null ? 'Needs your pay entered' : `${keptShare}% of ${gbp(pace.income)} pay`} />
           <Figure label="Payday" value={`${pace.daysLeft} day${pace.daysLeft === 1 ? '' : 's'}`} note={dayMonth(pace.payday)} />
-          <Figure label="To spend a day" value={pace.perDay == null ? '—' : gbp(pace.perDay)} note={pace.monzo == null ? 'Connect Monzo to see' : `${gbp(pace.monzo)} in Monzo`} />
         </div>
       </div>
     </Card>
