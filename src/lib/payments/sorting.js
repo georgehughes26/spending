@@ -48,4 +48,5 @@ export function sortAs(payment, category) {
 
 // "Sun 29 Nov · 19:29", in UK time.
 const clock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit' })
-export const paidWhen = (p) => `${weekday(p.date)} ${dayMonth(p.date)} · ${clock.format(new Date(p.paid_at))}`
+export const paidTime = (p) => clock.format(new Date(p.paid_at))
+export const paidWhen = (p) => `${weekday(p.date)} ${dayMonth(p.date)} · ${paidTime(p)}`

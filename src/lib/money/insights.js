@@ -64,12 +64,16 @@ export function monthForDate(entries, date) {
   }) ?? null
 }
 
-// The pay month today falls in.
-export function payPeriod(entries, today) {
-  const month = monthForDate(entries, today) ?? monthOf(today)
+// A month's payday dates: its own if saved, otherwise the default ones.
+export function periodFor(entries, month) {
   const entry = entries.find((e) => e.month === month) ?? null
   const fallback = defaultPeriod(entries, month)
   return { month, start: entry?.period_start ?? fallback.start, end: entry?.period_end ?? fallback.end, entry }
+}
+
+// The pay month today falls in.
+export function payPeriod(entries, today) {
+  return periodFor(entries, monthForDate(entries, today) ?? monthOf(today))
 }
 
 // Variable spending by category for each month: from its weeks when it has
@@ -306,5 +310,49 @@ export function whereItWent(payments, count = 5) {
     sortedCount: sorted.length,
     shops: [...shops.values()].filter((s) => s.total > 0).sort((a, b) => b.total - a.total).slice(0, count).map((s) => ({ ...s, total: round2(s.total) })),
     biggest: sorted.map((p) => ({ ...p, counted: round2(counted(p)) })).filter((p) => p.counted > 0).sort((a, b) => b.counted - a.counted).slice(0, count),
+  }
+}
+
+// The months the spending history can show, newest first: this one back to
+// the month of your first payment.
+export function historyMonths(entries, firstDate, current) {
+  const first = firstDate ? (monthForDate(entries, firstDate) ?? monthOf(firstDate)) : current
+  const months = [current]
+  for (let m = prevMonth(current); m >= first && months.length < 120; m = prevMonth(m)) months.push(m)
+  return months
+}
+
+// One month's payments for the spending history, grouped by day, newest
+// first. `show` is 'all', 'to_sort', 'ignored' (not spending) or a category.
+// Each payment's `counts` is what it adds to the total shown: its spending
+// (refunds take off), or just its share of the chosen category.
+export function paymentHistory(payments, show = 'all') {
+  const live = payments.filter((p) => p.status !== 'deleted')
+  const byCategory = {}
+  for (const p of live) {
+    if (p.status !== 'sorted') continue
+    for (const part of p.parts ?? []) byCategory[part.category] = (byCategory[part.category] ?? 0) + num(part.amount)
+  }
+  const isStatus = show === 'to_sort' || show === 'ignored'
+  const inCategory = (p) => (p.parts ?? []).filter((part) => part.category === show).reduce((t, part) => t + num(part.amount), 0)
+  const shown = live
+    .filter((p) => show === 'all' || (isStatus ? p.status === show : p.status === 'sorted' && p.parts?.some((part) => part.category === show)))
+    .map((p) => ({ ...p, counts: round2(isStatus ? num(p.amount) : p.status !== 'sorted' ? 0 : show === 'all' ? counted(p) : inCategory(p)) }))
+    .sort((a, b) => b.date.localeCompare(a.date) || String(b.paid_at).localeCompare(String(a.paid_at)))
+  const days = []
+  for (const p of shown) {
+    if (days.at(-1)?.date !== p.date) days.push({ date: p.date, total: 0, payments: [] })
+    const day = days.at(-1)
+    day.payments.push(p)
+    day.total = round2(day.total + p.counts)
+  }
+  const waiting = live.filter((p) => p.status === 'to_sort')
+  return {
+    days,
+    count: shown.length,
+    total: round2(shown.reduce((t, p) => t + p.counts, 0)),
+    toSort: waiting.length,
+    toSortTotal: round2(waiting.reduce((t, p) => t + num(p.amount), 0)),
+    categories: Object.entries(byCategory).sort((a, b) => b[1] - a[1]).map(([name, value]) => ({ name, total: round2(value) })),
   }
 }

@@ -9,6 +9,7 @@ import PaceCard from '../components/dashboard/PaceCard'
 import PotsCard from '../components/dashboard/PotsCard'
 import SavingsRateCard from '../components/dashboard/SavingsRateCard'
 import SpendingCard from '../components/dashboard/SpendingCard'
+import SpendingHistoryCard from '../components/dashboard/SpendingHistoryCard'
 import WhereItWentCard from '../components/dashboard/WhereItWentCard'
 import { useAuth } from '../context/AuthContext'
 import { useDashboard } from '../hooks/useDashboard'
@@ -117,6 +118,8 @@ export default function DashboardPage() {
           <NetWorthCard worth={view.worth} />
           <div className="min-w-0 lg:col-span-2"><PotsCard pots={view.pots} /></div>
         </FadeInItem>
+
+        <FadeInItem><SpendingHistoryCard userId={user?.id} entries={entries} period={period} /></FadeInItem>
       </FadeInStagger>
     </main>
   )

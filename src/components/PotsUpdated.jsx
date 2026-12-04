@@ -12,10 +12,25 @@ const SOURCES = [
 export default function PotsUpdated({ userId, pots }) {
   const [sync, setSync] = useState(null)
 
+  // Reads again every minute, and as soon as you come back to the app, so the
+  // times don't stay stuck at when the page first opened. A failed read keeps
+  // the last times rather than hiding the line.
   useEffect(() => {
     if (!userId) return
-    supabase.from('money_sync').select('*').eq('user_id', userId).maybeSingle()
-      .then(({ data, error }) => setSync(error ? null : data ?? {}))
+    let alive = true
+    const load = () => {
+      if (document.visibilityState !== 'visible') return
+      supabase.from('money_sync').select('*').eq('user_id', userId).maybeSingle()
+        .then(({ data, error }) => { if (alive && !error) setSync(data ?? {}) })
+    }
+    load()
+    const timer = setInterval(load, 60000)
+    document.addEventListener('visibilitychange', load)
+    return () => {
+      alive = false
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', load)
+    }
   }, [userId])
 
   if (!sync) return null
