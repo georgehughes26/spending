@@ -5,7 +5,7 @@ import { useHealth } from '../hooks/useHealth'
 import { addDays, datesFrom, dayMonth, mondayOf, todayStr, weekDates } from '../lib/health/dates'
 import { weightSeries, weightSummary } from '../lib/health/weight'
 import { dayRows, foodSummary } from '../lib/health/days'
-import { liftGroups, unlinkedKeys } from '../lib/health/lifts'
+import { countedLifts, gymSessions, liftGroups, unlinkedKeys } from '../lib/health/lifts'
 import { FadeInItem, FadeInStagger } from '../components/motion'
 import { WeightChart, WeightHero } from '../components/health/WeightCards'
 import DayBars from '../components/health/DayBars'
@@ -40,7 +40,7 @@ function SyncLine({ sync }) {
 export default function HealthPage() {
   const { user } = useAuth()
   const health = useHealth(user?.id)
-  const { settings, days, exercises, lifts, sync, loading, error } = health
+  const { settings, days, exercises, lifts, workouts, sync, loading, error } = health
   const [picked, setPicked] = useState(null)
   const [editingTargets, setEditingTargets] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
@@ -72,8 +72,11 @@ export default function HealthPage() {
   }, [settings, days, week, wholePlan, today])
 
   const summary = useMemo(() => (settings ? weightSummary(days, settings, today) : null), [settings, days, today])
-  const groups = useMemo(() => liftGroups(exercises, lifts), [exercises, lifts])
-  const unlinked = useMemo(() => unlinkedKeys(exercises, lifts), [exercises, lifts])
+  // Only approved gym sessions count. Ones waiting are checked in the Lifts card.
+  const counted = useMemo(() => countedLifts(workouts, lifts), [workouts, lifts])
+  const groups = useMemo(() => liftGroups(exercises, counted), [exercises, counted])
+  const unlinked = useMemo(() => unlinkedKeys(exercises, counted), [exercises, counted])
+  const sessions = useMemo(() => gymSessions(workouts, lifts), [workouts, lifts])
   const waist = [...days].reverse().find((d) => d.waist_cm != null)
 
   const refresh = async () => {
@@ -198,7 +201,10 @@ export default function HealthPage() {
         <FadeInItem><DaysTable rows={rows} /></FadeInItem>
 
         <FadeInItem>
-          <LiftsCard groups={groups} unlinked={unlinked} exercises={exercises} onSave={health.saveExercise} onAdd={health.addExercise} />
+          <LiftsCard
+            groups={groups} unlinked={unlinked} exercises={exercises} sessions={sessions}
+            onSave={health.saveExercise} onAdd={health.addExercise} onSaveSession={health.saveSession}
+          />
         </FadeInItem>
       </FadeInStagger>
 

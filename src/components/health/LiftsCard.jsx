@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { AnimatePresence } from 'framer-motion'
 import Card from '../Card'
 import { dayMonth } from '../../lib/health/dates'
-import { kgText, liftText, readableKey } from '../../lib/health/lifts'
+import { kgText, liftText, readableKey, sessionTitle } from '../../lib/health/lifts'
 import { GhostButton, inputClass, MainButton, Modal, Note } from './parts'
+import SessionEditor from './SessionEditor'
 
 function Change({ value }) {
   const arrow = value.direction > 0 ? '▲ ' : value.direction < 0 ? '▼ ' : ''
@@ -100,8 +101,27 @@ function Unlinked({ keys, exercises, onSave, onAdd }) {
 const head = 'px-2 py-2 text-left text-xs font-medium text-zinc-400'
 const cell = 'px-2 py-2.5 align-top text-sm text-zinc-300'
 
-export default function LiftsCard({ groups, unlinked, exercises, onSave, onAdd }) {
+// Sessions from the watch waiting for you to check them. They don't count
+// until you approve them.
+function Waiting({ sessions, onOpen }) {
+  return (
+    <ul className="mb-4 flex flex-col gap-2">
+      {sessions.map((s) => (
+        <li key={s.workout.activity_id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neon-yellow/30 bg-neon-yellow/10 p-4">
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-neon-yellow">To check: {sessionTitle(s.workout)}</p>
+            <p className="text-xs text-zinc-300">{s.lifts.length} exercise{s.lifts.length === 1 ? '' : 's'} from your watch. Not counted until you approve it.</p>
+          </div>
+          <MainButton onClick={() => onOpen(s)}>Check and approve</MainButton>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+export default function LiftsCard({ groups, unlinked, exercises, sessions = { waiting: [], recent: [] }, onSave, onAdd, onSaveSession }) {
   const [editing, setEditing] = useState(null)
+  const [checking, setChecking] = useState(null)
   // A skipped exercise's result is older than the session, so it says when.
   const nameOf = (exercise, now, sessionDate) => (
     <>
@@ -114,7 +134,8 @@ export default function LiftsCard({ groups, unlinked, exercises, onSave, onAdd }
 
   return (
     <Card title="Lifts">
-      <Note>Your latest session, against the one before and your first. Tap an exercise to change its target.</Note>
+      <Note>Your latest approved session, against the one before and your first. Tap an exercise to change its target.</Note>
+      {sessions.waiting.length > 0 && <Waiting sessions={sessions.waiting} onOpen={setChecking} />}
       {unlinked.length > 0 && <Unlinked keys={unlinked} exercises={exercises} onSave={onSave} onAdd={onAdd} />}
       {groups.length === 0 && <p className="text-sm text-zinc-400">No exercises yet. They appear once your watch logs a gym session.</p>}
       <div className="flex flex-col gap-6">
@@ -176,7 +197,20 @@ export default function LiftsCard({ groups, unlinked, exercises, onSave, onAdd }
           </section>
         ))}
       </div>
+      {sessions.recent.length > 0 && (
+        <div className="mt-6 border-t border-white/10 pt-4">
+          <h3 className="mb-2 text-sm font-semibold text-zinc-100">Fix a recent session</h3>
+          <div className="flex flex-wrap gap-2">
+            {sessions.recent.map((s) => (
+              <GhostButton key={s.workout.activity_id} onClick={() => setChecking(s)}>{sessionTitle(s.workout)}</GhostButton>
+            ))}
+          </div>
+        </div>
+      )}
       <AnimatePresence>{editing && <EditExercise exercise={editing} onSave={onSave} onClose={() => setEditing(null)} />}</AnimatePresence>
+      <AnimatePresence>
+        {checking && <SessionEditor key={checking.workout.activity_id} session={checking} exercises={exercises} onSave={onSaveSession} onClose={() => setChecking(null)} />}
+      </AnimatePresence>
     </Card>
   )
 }

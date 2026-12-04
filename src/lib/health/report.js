@@ -105,7 +105,7 @@ function liftLines(exercises, lifts) {
 
 // The Health page as plain text, for Claude to read. Uses the page's own sums,
 // so both always say the same. UK dates, because it runs on a server elsewhere.
-export function healthReport({ settings, sync, days, exercises, lifts, workouts }, now = new Date()) {
+export function healthReport({ settings, sync, days, exercises, lifts, workouts, to_approve: toApprove = [] }, now = new Date()) {
   if (!settings) return "The Health page isn't set up yet."
   const today = ukDate.format(now)
   const monday = mondayOf(today)
@@ -124,6 +124,9 @@ export function healthReport({ settings, sync, days, exercises, lifts, workouts 
     part(`LAST WEEK, averages from ${day(addDays(monday, -7))}`, weekLines(days, settings, addDays(monday, -7), today)),
     part('LAST 14 DAYS', dayTable(days, settings, today)),
     part('WORKOUTS, last 7 days', workoutLines(workouts)),
-    part('LIFTS', liftLines(exercises, lifts)),
+    part('LIFTS', [
+      ...(toApprove.length ? [`Gym sessions waiting to be checked and approved in the app, so not counted below yet: ${toApprove.map((w) => `${w.name || 'Gym'} on ${day(w.date)}`).join(', ')}`] : []),
+      ...liftLines(exercises, lifts),
+    ]),
   ].join('\n\n')
 }

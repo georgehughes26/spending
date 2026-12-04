@@ -134,13 +134,19 @@ def sync(garmin, store, user_id, run_date):
     start = run_date - timedelta(days=WORKOUT_DAYS if seen else FIRST_RUN_DAYS)
 
     activities = garmin.get_activities_by_date(start.isoformat(), run_date.isoformat()) or []
+    # Sessions you've checked and approved in the app keep your edits, so
+    # their sets are never read from Garmin again.
+    ids = ",".join(str(a["activityId"]) for a in activities)
+    approved = {r["activity_id"] for r in store.get(
+        "health_workouts", select="activity_id", user_id=f"eq.{user_id}", approved_at="not.is.null", activity_id=f"in.({ids})",
+    )} if ids else set()
     lifts = 0
     for a in activities:
         row = workout_row(a)
         if not row["date"]:
             continue
         store.upsert("health_workouts", {"user_id": user_id, **row}, "activity_id")
-        if row["type"] != "strength_training" or date.fromisoformat(row["date"]) < lifts_from:
+        if row["type"] != "strength_training" or date.fromisoformat(row["date"]) < lifts_from or row["activity_id"] in approved:
             continue
         sets = lift_sets((garmin.get_activity_exercise_sets(row["activity_id"]) or {}).get("exerciseSets"))
         if not sets:

@@ -1,3 +1,5 @@
+import { dayMonth, weekday } from './dates.js'
+
 const num = (v) => (v == null ? null : Number(v))
 const sum = (list) => list.reduce((t, n) => t + n, 0)
 const trim = (n) => String(Math.round(n * 1000) / 1000)
@@ -48,7 +50,7 @@ export const liftText = (now) =>
 
 export const kgText = (kg) => (kg == null ? 'Body' : trim(kg))
 
-const SESSION_ORDER = ['Push', 'Pull', 'Legs', 'Upper']
+export const SESSION_ORDER = ['Push', 'Pull', 'Legs', 'Upper']
 
 // Every exercise with its latest result, grouped by session.
 export function liftGroups(exercises, lifts) {
@@ -95,3 +97,95 @@ export function unlinkedKeys(exercises, lifts) {
 }
 
 export const readableKey = (key) => key.replace(/^_/, '').replaceAll('_', ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase())
+
+// Gym sessions from the watch wait for you to check and approve them. Until
+// then their lifts aren't counted anywhere. Sessions from before approving
+// existed are already approved.
+const isGym = (w) => w.type === 'strength_training'
+const byActivity = (lifts) => {
+  const map = new Map()
+  for (const l of lifts) if (l.activity_id != null) map.set(String(l.activity_id), [...(map.get(String(l.activity_id)) ?? []), l])
+  return map
+}
+
+// The lifts that count: everything except sessions still waiting.
+export function countedLifts(workouts, lifts) {
+  const waiting = new Set(workouts.filter((w) => isGym(w) && !w.approved_at).map((w) => String(w.activity_id)))
+  return lifts.filter((l) => l.activity_id == null || !waiting.has(String(l.activity_id)))
+}
+
+// Gym sessions with lifts in: those waiting for approval, oldest first, and
+// the latest few approved ones, newest first, to fix later if needed.
+export function gymSessions(workouts, lifts, recent = 5) {
+  const sets = byActivity(lifts)
+  const withLifts = workouts.filter((w) => isGym(w) && sets.has(String(w.activity_id)))
+    .map((w) => ({ workout: w, lifts: sets.get(String(w.activity_id)) }))
+    .sort((a, b) => `${b.workout.date} ${b.workout.start_time ?? ''}`.localeCompare(`${a.workout.date} ${a.workout.start_time ?? ''}`))
+  return {
+    waiting: withLifts.filter((s) => !s.workout.approved_at).reverse(),
+    recent: withLifts.filter((s) => s.workout.approved_at).slice(0, recent),
+  }
+}
+
+// Which of your exercises each watch name belongs to.
+const ownerOf = (exercises) => {
+  const owner = new Map()
+  for (const e of exercises) for (const key of e.garmin_keys ?? []) owner.set(key, e.id)
+  return owner
+}
+
+const blank = (v) => (v == null ? '' : String(v))
+
+// A session ready to edit: one block per exercise, in your routine's order,
+// with its sets as text so the boxes can be typed in.
+export function sessionBlocks(exercises, lifts) {
+  const owner = ownerOf(exercises)
+  const order = new Map(exercises.map((e) => [e.id, e.sort_order ?? 0]))
+  return lifts
+    .map((l, i) => {
+      const exerciseId = l.exercise_id ?? owner.get(l.garmin_key) ?? ''
+      return {
+        key: `${l.garmin_key ?? 'added'}-${i}`,
+        exerciseId,
+        watchName: l.garmin_key ?? null,
+        sets: (l.sets ?? []).map((s) => ({ kg: blank(s.kg), reps: blank(s.reps) })),
+      }
+    })
+    .sort((a, b) => (order.get(a.exerciseId) ?? 9999) - (order.get(b.exerciseId) ?? 9999))
+}
+
+// Checks an edited session and turns it into what's saved: one row per
+// exercise (two blocks of the same exercise are joined), and any watch names
+// you've matched to an exercise for the first time, so next time they're
+// matched for you. Gives { error } if something needs fixing first.
+export function sessionToSave(blocks, exercises) {
+  const owner = ownerOf(exercises)
+  const rows = new Map()
+  const learn = new Map()
+  for (const b of blocks) {
+    if (!b.exerciseId) return { error: `Pick which exercise ${b.watchName ? readableKey(b.watchName) : 'the new one'} is, or remove it.` }
+    const name = exercises.find((e) => e.id === b.exerciseId)?.name ?? 'an exercise'
+    if (!b.sets.length) return { error: `${name} has no sets. Add one, or remove the exercise.` }
+    const sets = []
+    for (const s of b.sets) {
+      const reps = Number(s.reps)
+      const kg = String(s.kg).trim() === '' ? null : Number(s.kg)
+      if (!Number.isInteger(reps) || reps < 1) return { error: `Every set of ${name} needs a whole number of reps.` }
+      if (kg != null && (!Number.isFinite(kg) || kg < 0)) return { error: `Check the weights for ${name}.` }
+      sets.push({ kg: kg || null, reps })
+    }
+    const row = rows.get(b.exerciseId) ?? { exercise_id: b.exerciseId, garmin_key: b.watchName, sets: [] }
+    row.sets.push(...sets)
+    rows.set(b.exerciseId, row)
+    if (b.watchName && !owner.has(b.watchName)) {
+      const exercise = exercises.find((e) => e.id === b.exerciseId)
+      const keys = learn.get(exercise.id) ?? [...(exercise.garmin_keys ?? [])]
+      if (!keys.includes(b.watchName)) keys.push(b.watchName)
+      learn.set(exercise.id, keys)
+    }
+  }
+  return { lifts: [...rows.values()], learn: [...learn].map(([id, keys]) => ({ id, keys })) }
+}
+
+// "Legs · Fri 4 Dec, 18:05"
+export const sessionTitle = (w) => `${w.name || 'Gym session'} · ${weekday(w.date)} ${dayMonth(w.date)}${w.start_time ? `, ${w.start_time}` : ''}`

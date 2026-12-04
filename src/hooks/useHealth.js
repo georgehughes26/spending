@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabaseClient'
 
 const REFRESH_MS = 5 * 60 * 1000
 
-const EMPTY = { settings: null, days: [], exercises: [], lifts: [], sync: null }
+const EMPTY = { settings: null, days: [], exercises: [], lifts: [], workouts: [], sync: null }
 
 async function read(query) {
   const { data, error } = await query
@@ -26,16 +26,19 @@ export function useHealth(userId) {
     if (!userId) return null
     const mine = (table) => supabase.from(table).select('*').eq('user_id', userId)
     try {
-      const [settings, days, exercises, lifts, sync] = await Promise.all([
+      const [settings, days, exercises, lifts, workouts, sync] = await Promise.all([
         read(mine('health_settings').maybeSingle()),
         read(mine('health_days').order('date', { ascending: false }).limit(1000)),
         read(mine('health_exercises').order('sort_order')),
         read(mine('health_lifts').order('date', { ascending: false }).limit(1000)),
+        // Gym sessions, to know which are still waiting for you to approve.
+        read(supabase.from('health_workouts').select('activity_id, date, start_time, name, type, approved_at')
+          .eq('user_id', userId).eq('type', 'strength_training').order('date', { ascending: false }).limit(300)),
         read(mine('health_sync').maybeSingle()),
       ])
-      setData({ settings, days: days.reverse(), exercises, lifts, sync })
+      setData({ settings, days: days.reverse(), exercises, lifts, workouts, sync })
       setError(null)
-      const loaded = JSON.stringify([settings, days, exercises, lifts, sync])
+      const loaded = JSON.stringify([settings, days, exercises, lifts, workouts, sync])
       const changed = loaded !== lastLoaded.current
       lastLoaded.current = loaded
       return changed
@@ -84,5 +87,13 @@ export function useHealth(userId) {
     [run, userId],
   )
 
-  return { ...data, loading, error, refresh, addWater, saveDay, saveSettings, saveExercise, addExercise }
+  // Saves a checked gym session and approves it, all at once. Then links any
+  // watch names you matched for the first time, so they're matched next time.
+  const saveSession = useCallback(async (activityId, lifts, learn = []) => {
+    await read(supabase.rpc('health_save_session', { p_activity: activityId, p_lifts: lifts }))
+    for (const { id, keys } of learn) await read(supabase.from('health_exercises').update({ garmin_keys: keys }).eq('id', id))
+    await refresh()
+  }, [refresh])
+
+  return { ...data, loading, error, refresh, addWater, saveDay, saveSettings, saveExercise, addExercise, saveSession }
 }
