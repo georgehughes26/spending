@@ -4,6 +4,7 @@ import TotalSavingsCard from '../components/TotalSavingsCard'
 import SavingsGoalsCard from '../components/SavingsGoalsCard'
 import ContributionsCard from '../components/ContributionsCard'
 import NetWorthCard from '../components/NetWorthCard'
+import PotsUpdated from '../components/PotsUpdated'
 import { FadeInItem, FadeInStagger } from '../components/motion'
 import { useAuth } from '../context/AuthContext'
 import { useMonthlyEntries } from '../hooks/useMonthlyEntries'
@@ -81,6 +82,7 @@ export default function DashboardPage() {
   return (
     <main className="mx-auto max-w-7xl px-6 py-6">
       <Header />
+      <PotsUpdated userId={user?.id} pots={pots} />
       {entries.length === 0 && (
         <p className="mb-5 rounded-lg border border-neon-green/40 bg-neon-green/10 px-4 py-3 text-sm text-neon-green">
           No monthly entries yet. Figures below use your starting balances. Add your first month on the Data Entry page.

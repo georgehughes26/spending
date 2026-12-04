@@ -3,15 +3,7 @@ import Card from './Card'
 import { inputClass } from './health/parts'
 import { supabase } from '../lib/supabaseClient'
 import { formatGBP } from '../utils/format'
-
-function ago(time) {
-  if (!time) return null
-  const mins = Math.round((Date.now() - Date.parse(time)) / 60000)
-  if (mins < 1) return 'just now'
-  if (mins < 60) return `${mins} min ago`
-  if (mins < 1440) return `${Math.floor(mins / 60)} h ago`
-  return `${Math.floor(mins / 1440)} days ago`
-}
+import { ago } from '../utils/ago'
 
 async function read(query) {
   const { data, error } = await query

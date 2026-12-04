@@ -15,6 +15,7 @@ import { useFixedCosts } from '../hooks/useFixedCosts'
 import { useSavingsPots } from '../hooks/useSavingsPots'
 import { useSpendingCategories } from '../hooks/useSpendingCategories'
 import { formatGBP, formatMonthYear } from '../utils/format'
+import { listText } from '../utils/ago'
 import { motion } from 'framer-motion'
 import { tapScale } from '../components/motion'
 
@@ -44,17 +45,18 @@ function emptyGoalSplit(pots) {
   return Object.fromEntries(pots.map((p) => [p.id, 0]))
 }
 
-function emptyClosingBalances(pots) {
-  return Object.fromEntries(pots.map((p) => [p.id, Number(p.starting_balance) || 0]))
-}
-
-// Closing balances carry forward from whatever was last entered for each
-// pot, falling back to its starting balance if nothing's been entered yet.
+// Closing balances carry forward from the last month each pot was entered
+// in (even if it was skipped since), falling back to its starting balance
+// if it's never been entered.
 function latestClosingBalances(entries, pots, monthValue) {
-  const prior = entries.filter((e) => dateToMonthValue(e.month) < monthValue)
-  const last = prior[prior.length - 1]
+  const prior = entries
+    .filter((e) => dateToMonthValue(e.month) < monthValue)
+    .sort((a, b) => b.month.localeCompare(a.month))
   return Object.fromEntries(
-    pots.map((pot) => [pot.id, last?.account_balances?.[pot.id] ?? (Number(pot.starting_balance) || 0)]),
+    pots.map((pot) => {
+      const last = prior.find((e) => e.account_balances?.[pot.id] != null)
+      return [pot.id, last ? last.account_balances[pot.id] : Number(pot.starting_balance) || 0]
+    }),
   )
 }
 
@@ -81,6 +83,9 @@ export default function DataEntryPage() {
   const { pots, loading: potsLoading } = useSavingsPots(user?.id)
   const { categories: categoryRows, loading: categoriesLoading } = useSpendingCategories(user?.id)
   const categories = useMemo(() => categoryRows.map((c) => c.name), [categoryRows])
+  // Pots following a Monzo or Trading 212 balance update by themselves.
+  const autoPots = pots.filter((p) => p.live_source)
+  const handPots = pots.filter((p) => !p.live_source)
   const paymentData = usePayments(user?.id, periodStart, periodEnd)
 
   // True only when the user has actually typed into a payday input since
@@ -115,7 +120,7 @@ export default function DataEntryPage() {
         income: existingEntry.income ?? 0,
         notes: existingEntry.notes ?? '',
       })
-      setClosingBalances({ ...emptyClosingBalances(pots), ...existingEntry.account_balances })
+      setClosingBalances({ ...latestClosingBalances(entries, pots, selectedMonth), ...existingEntry.account_balances })
     } else {
       setForm(emptyForm())
       setClosingBalances(latestClosingBalances(entries, pots, selectedMonth))
@@ -450,10 +455,16 @@ export default function DataEntryPage() {
               <Card title="Pot Closing Balances (end of month)">
                 <p className="mb-4 text-sm text-zinc-400">
                   Enter each pot's real closing balance from wherever it's held. This drives Total Savings and
-                  the Goal Tracker, so growth or loss shows up automatically.
+                  the Goal Tracker, so growth or loss shows up automatically. Each starts from the last balance
+                  you entered.
                 </p>
+                {autoPots.length > 0 && (
+                  <p className="mb-4 text-sm text-zinc-300">
+                    {listText(autoPots.map((p) => p.name))} update{autoPots.length === 1 ? 's' : ''} by themselves from your bank, so {autoPots.length === 1 ? "it isn't" : "they aren't"} listed here. Change that in Settings, Bank connections.
+                  </p>
+                )}
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  {pots.map((pot) => (
+                  {handPots.map((pot) => (
                     <NumberField
                       key={pot.id}
                       id={`closing-${pot.id}`}
