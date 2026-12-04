@@ -1,26 +1,23 @@
+import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import MonthlyOverviewCard from '../components/MonthlyOverviewCard'
-import TotalSavingsCard from '../components/TotalSavingsCard'
-import SavingsGoalsCard from '../components/SavingsGoalsCard'
-import ContributionsCard from '../components/ContributionsCard'
-import NetWorthCard from '../components/NetWorthCard'
-import PotsUpdated from '../components/PotsUpdated'
 import { FadeInItem, FadeInStagger } from '../components/motion'
+import PotsUpdated from '../components/PotsUpdated'
+import CategoryTrendsCard from '../components/dashboard/CategoryTrendsCard'
+import MonthHero from '../components/dashboard/MonthHero'
+import NetWorthCard from '../components/dashboard/NetWorthCard'
+import NightsOutCard from '../components/dashboard/NightsOutCard'
+import PaceCard from '../components/dashboard/PaceCard'
+import PotsCard from '../components/dashboard/PotsCard'
+import SavingsRateCard from '../components/dashboard/SavingsRateCard'
+import WhereItWentCard from '../components/dashboard/WhereItWentCard'
 import { useAuth } from '../context/AuthContext'
+import { useDashboard } from '../hooks/useDashboard'
 import { useMonthlyEntries } from '../hooks/useMonthlyEntries'
+import { usePayments } from '../hooks/usePayments'
 import { useSavingsPots } from '../hooks/useSavingsPots'
-import { useWeeklySpending } from '../hooks/useWeeklySpending'
 import { LIABILITIES } from '../data/config'
-import {
-  deriveAssets,
-  deriveContributions,
-  deriveMonthlyComparison,
-  deriveMonthlyOverview,
-  deriveNetWorthChange,
-  deriveNetWorthHistory,
-  deriveSavingsGoals,
-  deriveTotalSavingsHistory,
-} from '../data/derive'
+import { todayStr } from '../lib/health/dates'
+import { categoryTrends, monthPace, netWorth, nightsOut, paceSeries, payPeriod, potDetails, savingsRates, whereItWent } from '../lib/money/insights'
 
 // Settings lives here rather than in the menu, and shows even while the rest
 // of the page is loading or couldn't load.
@@ -46,62 +43,75 @@ export default function DashboardPage() {
   const { user } = useAuth()
   const { entries, loading, error } = useMonthlyEntries(user?.id)
   const { pots, loading: potsLoading } = useSavingsPots(user?.id)
+  const extra = useDashboard(user?.id, Boolean(user?.running_access))
+  const today = todayStr()
+  const period = useMemo(() => payPeriod(entries, today), [entries, today])
+  const payments = usePayments(user?.id, period.start, period.end)
 
-  const currentMonthValue = entries[entries.length - 1]?.month.slice(0, 7)
-  const previousMonthValue = entries[entries.length - 2]?.month.slice(0, 7)
-  const { weeks: currentWeeks } = useWeeklySpending(user?.id, currentMonthValue)
-  const { weeks: previousWeeks } = useWeeklySpending(user?.id, previousMonthValue)
+  const view = useMemo(() => {
+    const pace = monthPace({ entries, weeks: extra.weeks, period, today, liveBalances: extra.liveBalances, pots })
+    return {
+      pace,
+      series: paceSeries({ period, weeks: extra.weeks, payments: payments.payments, normal: pace.normal, today }),
+      where: whereItWent(payments.payments),
+      trends: categoryTrends({ entries, weeks: extra.weeks, period, categories: extra.categories }),
+      rates: savingsRates(entries, period),
+      worth: netWorth({ entries, pots, liveBalances: extra.liveBalances, liabilities: LIABILITIES }),
+      pots: potDetails({ entries, pots, today }),
+      nights: nightsOut({ entries, weeks: extra.weeks, period, healthDays: extra.healthDays }),
+    }
+  }, [entries, extra, period, today, pots, payments.payments])
 
-  if (loading || potsLoading) {
+  if (loading || potsLoading || extra.loading) {
     return (
-      <main className="mx-auto max-w-7xl px-6 py-6">
+      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
         <Header />
         <p className="text-sm text-zinc-400">Loading your data…</p>
       </main>
     )
   }
 
-  if (error) {
+  if (error || extra.error) {
     return (
-      <main className="mx-auto max-w-7xl px-6 py-6">
+      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
         <Header />
-        <p className="text-sm text-neon-red">Couldn't load your data: {error}</p>
+        <p className="text-sm text-neon-red">Couldn't load your data: {error ?? extra.error}</p>
       </main>
     )
   }
 
-  const monthlyOverview = deriveMonthlyOverview(entries)
-  const monthlyComparison = deriveMonthlyComparison(currentWeeks, previousWeeks)
-  const savingsGoals = deriveSavingsGoals(entries, pots)
-  const contributions = deriveContributions(entries, pots)
-  const savingsHistory = deriveTotalSavingsHistory(entries, pots)
-  const assets = deriveAssets(entries, pots)
-  const netWorthHistory = deriveNetWorthHistory(entries, pots)
-  const netWorthChange = deriveNetWorthChange(netWorthHistory)
+  const toSort = payments.payments.filter((p) => p.status === 'to_sort').length + payments.toSortElsewhere.length
+  const showNights = view.nights.some((m) => m.nights > 0)
 
   return (
-    <main className="mx-auto max-w-7xl px-6 py-6">
+    <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
       <Header />
       <PotsUpdated userId={user?.id} pots={pots} />
       {entries.length === 0 && (
         <p className="mb-5 rounded-lg border border-neon-green/40 bg-neon-green/10 px-4 py-3 text-sm text-neon-green">
-          No monthly entries yet. Figures below use your starting balances. Add your first month on the Data Entry page.
+          No months entered yet. Add your first on the Data Entry page.
         </p>
       )}
 
       <FadeInStagger className="flex flex-col gap-5">
-        <FadeInItem>
-          <NetWorthCard assets={assets} liabilities={LIABILITIES} netWorthHistory={netWorthHistory} change={netWorthChange} />
+        <FadeInItem><MonthHero pace={view.pace} /></FadeInItem>
+
+        <FadeInItem className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+          <div className="min-w-0 lg:col-span-2"><PaceCard series={view.series} pace={view.pace} /></div>
+          <WhereItWentCard where={view.where} toSort={toSort} />
         </FadeInItem>
 
-        {/* A bento mix of spans instead of a uniform grid -- the fuller
-            cards (overview, savings history) get more room than the
-            lighter ones, so it reads as composed rather than tiled. */}
         <FadeInItem className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-          <div className="lg:col-span-2"><MonthlyOverviewCard {...monthlyOverview} comparison={monthlyComparison} /></div>
-          <SavingsGoalsCard goals={savingsGoals} />
-          <ContributionsCard contributions={contributions} />
-          <div className="lg:col-span-2"><TotalSavingsCard goals={savingsGoals} history={savingsHistory} /></div>
+          <div className="min-w-0 lg:col-span-2"><CategoryTrendsCard trends={view.trends} /></div>
+          <div className="flex min-w-0 flex-col gap-5">
+            <SavingsRateCard rates={view.rates} />
+            {showNights && <NightsOutCard months={view.nights} />}
+          </div>
+        </FadeInItem>
+
+        <FadeInItem className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+          <NetWorthCard worth={view.worth} />
+          <div className="min-w-0 lg:col-span-2"><PotsCard pots={view.pots} /></div>
         </FadeInItem>
       </FadeInStagger>
     </main>
