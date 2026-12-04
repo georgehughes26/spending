@@ -2,7 +2,7 @@
 
 import base64
 import time
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import requests
@@ -108,9 +108,56 @@ def active_fixed_costs(store, user_id, month):
                if c["start_month"] <= month and not (c["end_month"] and c["end_month"] <= month))
 
 
+def add_days(day, n):
+    return (date.fromisoformat(day) + timedelta(days=n)).isoformat()
+
+
+def month_on(month, n):
+    y, m = divmod(int(month[:4]) * 12 + int(month[5:7]) - 1 + n, 12)
+    return f"{y}-{m + 1:02d}-01"
+
+
+def last_day(month):
+    return add_days(month_on(month, 1), -1)
+
+
+def default_period(entries, month):
+    """The payday dates a month uses when it has none of its own, the same as
+    the app: the day after last month's payday, up to a month later. Or the
+    calendar month, if last month has no payday dates either."""
+    before = next((e for e in entries if e["month"] == month_on(month, -1)), None)
+    if not before or not before.get("period_end"):
+        return month, last_day(month)
+    start = add_days(before["period_end"], 1)
+    target = month_on(start[:8] + "01", 1)
+    # The same day a month on, or that month's last day if it's shorter.
+    # ISO dates compare as text, so "2027-02-30" counts as after the 28th.
+    one_on = min(target[:8] + start[8:], last_day(target))
+    return start, add_days(one_on, -1)
+
+
+def month_for(entries, day):
+    """The pay month a day belongs to, worked out like the app does. None if
+    it falls between two months' payday dates."""
+    for e in entries:
+        if e.get("period_start") and e.get("period_end") and e["period_start"] <= day <= e["period_end"]:
+            return e["month"]
+    month = day[:8] + "01"
+    for m in (month_on(month, -1), month, month_on(month, 1)):
+        e = next((x for x in entries if x["month"] == m), None)
+        if e and e.get("period_start") and e.get("period_end"):
+            continue
+        start, end = default_period(entries, m)
+        if start <= day <= end:
+            return m
+    return None
+
+
 def update_pots(store, user_id, today=None):
-    """Puts each linked pot's balance into this month's closing balances,
-    so the dashboard shows it. Pots you type in by hand are left alone."""
+    """Puts each linked pot's balance into the closing balances of the pay
+    month today is in, so the dashboard shows it. After payday that's the next
+    month, so the month just ended keeps its balance from the day before
+    payday. Pots you type in by hand are left alone."""
     pots = store.get("savings_pots", select="id,live_source", user_id=f"eq.{user_id}", live_source="not.is.null")
     live = {f"{b['source']}:{b['account']}": float(b["balance"])
             for b in store.get("live_balances", select="source,account,balance", user_id=f"eq.{user_id}")}
@@ -118,10 +165,12 @@ def update_pots(store, user_id, today=None):
     if not values:
         return 0
     today = today or datetime.now(UK).date().isoformat()
-    month = today[:8] + "01"
     entries = store.get("monthly_entries", select="id,month,period_start,period_end,account_balances", user_id=f"eq.{user_id}")
-    entry = next((e for e in entries if e["period_start"] and e["period_end"] and e["period_start"] <= today <= e["period_end"]), None) \
-        or next((e for e in entries if e["month"] == month), None)
+    month = month_for(entries, today)
+    if not month:
+        print("Today is between two months' payday dates, so pots weren't updated. Check the dates in Data Entry.")
+        return 0
+    entry = next((e for e in entries if e["month"] == month), None)
     if entry:
         merged = {**(entry["account_balances"] or {}), **values}
         if merged != (entry["account_balances"] or {}):

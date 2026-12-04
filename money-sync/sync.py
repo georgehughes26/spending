@@ -46,6 +46,13 @@ def main():
             money.status(store, user_id, monzo_error=f"Couldn't update from Monzo ({type(err).__name__}).")
             print(f"Monzo: failed ({type(err).__name__}).")
             failed = True
+    elif store.get("money_tokens", select="monzo", user_id=f"eq.{user_id}", monzo="not.is.null"):
+        # Connected, but GitHub can't see the keys, so Monzo would quietly stop updating.
+        money.status(store, user_id, monzo_error="Monzo is connected, but MONZO_CLIENT_ID or MONZO_CLIENT_SECRET is missing from GitHub's Actions secrets.")
+        print("Monzo: skipped. MONZO_CLIENT_ID or MONZO_CLIENT_SECRET isn't in GitHub's Actions secrets.")
+        failed = True
+    else:
+        print("Monzo: not set up.")
 
     if keys:
         try:

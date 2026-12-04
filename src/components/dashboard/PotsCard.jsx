@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import Card from '../Card'
 import { Note } from '../health/parts'
-import { gbp, monthLong, monthsOn, signedGbp } from './format'
+import { gbp, monthLong, monthName, monthsOn, signedGbp } from './format'
 
 // When it reaches its target if it keeps changing at its average rate.
 function Estimate({ pot }) {
@@ -24,14 +24,13 @@ function Status({ pot }) {
     : <span className="text-neon-yellow">Needs {gbp(pot.plan.need)} a month to reach {gbp(pot.target)} by {by}. You put in about {gbp(pot.plan.monthly)}.</span>
 }
 
-// Each pot: balance, target progress, and since the start how much you put
-// in against how much it changed by itself.
+// Each pot: balance, target progress, and last month's contribution against
+// how much else it changed by.
 export default function PotsCard({ pots }) {
-  const since = pots[0]?.since
   return (
     <Card title="Your pots" className="h-full" action={<Link to="/settings" className="text-sm font-medium text-neon-green hover:underline">Edit</Link>}>
       <Note>
-        "Other changes" is growth, losses, and money moved that wasn't entered{since ? `, since ${monthLong(since)}` : ''}.
+        "Other changes" is how much a pot changed in the month apart from what you put in: growth, losses, and money moved that wasn't entered.
         {' Target estimates use how much each pot has gone up or down a month, on average, over its last 6 months.'}
       </Note>
       <ul className="flex flex-col gap-5">
@@ -53,10 +52,11 @@ export default function PotsCard({ pots }) {
             )}
             {(p.done || p.plan) && <div className="mt-1 text-xs"><Status pot={p} /></div>}
             {!p.done && p.eta && <div className="mt-1 text-xs"><Estimate pot={p} /></div>}
-            <div className="mt-1 text-xs text-zinc-400">
-              {p.lastMonth != null && <>{signedGbp(p.lastMonth)} last month · </>}
-              Put in {gbp(p.putIn)} · Other changes {signedGbp(p.other)}
-            </div>
+            {p.last && (
+              <div className="mt-1 text-xs text-zinc-400">
+                {monthName(p.last.month)}: put in {gbp(p.last.putIn)} · Other changes {signedGbp(p.last.other)} · Total change {signedGbp(p.last.change)}
+              </div>
+            )}
           </li>
         ))}
       </ul>

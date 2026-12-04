@@ -57,7 +57,7 @@ export default function DashboardPage() {
       trends: categoryTrends({ entries, weeks: extra.weeks, period, categories: extra.categories }),
       rates: savingsRates(entries, period),
       worth: netWorth({ entries, pots, liveBalances: extra.liveBalances, liabilities: LIABILITIES }),
-      pots: potDetails({ entries, pots, today }),
+      pots: potDetails({ entries, pots, today, month: period.month }),
       spending: spendingMonths(entries, period),
     }
   }, [entries, extra, period, today, pots, payments.payments])

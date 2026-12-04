@@ -242,16 +242,27 @@ export function netWorth({ entries, pots, liveBalances = [], liabilities = [] })
 // Months from one date to another, at least 1.
 const monthsUntil = (from, to) => Math.max(1, (Number(to.slice(0, 4)) - Number(from.slice(0, 4))) * 12 + Number(to.slice(5, 7)) - Number(from.slice(5, 7)))
 
-// Each pot: balance, target, whether it's on track, and since the start how
-// much you put in against how much it changed by itself (growth, or money
-// moved that wasn't entered).
-export function potDetails({ entries, pots, today }) {
+// The last finished month with a balance in: what you put in, and how much
+// else the pot changed by (its change from the balance before, less what you
+// put in). The month still going is left out, as its contributions are only
+// entered at the end. Null until there are two balances to compare.
+function lastFinished(entries, pot, month) {
+  const done = month ? entries.filter((e) => e.month < month) : entries
+  const { value, index } = latestBalance(done, pot)
+  if (index < 0) return null
+  const before = latestBalance(done.slice(0, index), pot)
+  if (before.index < 0 && pot.starting_balance == null) return null
+  const putIn = done.slice(before.index + 1, index + 1).reduce((t, e) => t + num(e.goal_contributions?.[pot.id]), 0)
+  return { month: done[index].month, putIn: round2(putIn), other: round2(value - before.value - putIn), change: round2(value - before.value) }
+}
+
+// Each pot: balance, target, whether it's on track, when it'll reach its
+// target, and the last finished month's contribution and other changes.
+// `month` is the pay month going on now.
+export function potDetails({ entries, pots, today, month }) {
   const label = { monzo: 'Monzo', t212: 'Trading 212' }
   return pots.map((pot) => {
-    const { value: current, index } = latestBalance(entries, pot)
-    const before = index > 0 ? latestBalance(entries.slice(0, index), pot) : null
-    const putIn = entries.reduce((t, e) => t + num(e.goal_contributions?.[pot.id]), 0)
-    const start = num(pot.starting_balance)
+    const { value: current } = latestBalance(entries, pot)
     const recent = entries.map((e) => num(e.goal_contributions?.[pot.id])).filter((v) => v > 0).slice(-3)
     const monthly = average(recent)
     const target = pot.target == null ? null : num(pot.target)
@@ -277,15 +288,11 @@ export function potDetails({ entries, pots, today }) {
       eta,
       source: pot.live_source ? label[pot.live_source.split(':')[0]] ?? 'Bank' : null,
       current: round2(current),
-      lastMonth: before ? round2(current - before.value) : null,
       target,
       progress: target ? Math.min(1, Math.max(0, current / target)) : null,
       done: target != null && current >= target,
       plan,
-      since: entries.find((e) => e.month)?.month ?? null,
-      start: round2(start),
-      putIn: round2(putIn),
-      other: round2(current - start - putIn),
+      last: lastFinished(entries, pot, month),
       monthly: monthly == null ? null : round2(monthly),
     }
   })
