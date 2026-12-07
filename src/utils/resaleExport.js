@@ -10,7 +10,7 @@ import {
   itemProfit,
   mileageCost,
   taxPotAmount,
-  taxPotDue,
+  taxPotByYear,
 } from '../data/deriveResale'
 
 const STATUS_LABELS = Object.fromEntries(COLUMNS.map((c) => [c.status, c.label]))
@@ -52,12 +52,11 @@ export function exportResaleToExcel({ items, directCosts, overheads, mileage, ho
     { Figure: 'Pending sales', Value: summary.pendingSales, Notes: 'Marked Sold, not yet Completed -- added to gross profit when they complete' },
     { Figure: 'Items sold', Value: totalItemsSold, Notes: 'Completed' },
     { Figure: 'Avg profit per item', Value: avgProfitPerItem ?? '', Notes: 'Per item sold, for judging pricing: (sales - cost of the items sold - direct costs) / items sold' },
-    { Figure: 'Tax pot', Value: taxPotDue(items), Notes: `20% of completed sales above the £${TRADING_ALLOWANCE.toLocaleString('en-GB')} trading allowance (per tax year)` },
-    {
-      Figure: 'Total costs (all)',
-      Value: summary.totalCost + summary.totalExpenses,
-      Notes: `Total costs + total overheads. Switch from allowance to actual costs once this passes £${TRADING_ALLOWANCE.toLocaleString('en-GB')}`,
-    },
+    ...taxPotByYear(items, directCosts, overheads, mileage).map((y) => ({
+      Figure: `Tax pot ${y.label}`,
+      Value: y.pot,
+      Notes: `20% of profit after taking off ${y.useCosts ? `your actual costs (£${y.costs.toLocaleString('en-GB')})` : `the £${TRADING_ALLOWANCE.toLocaleString('en-GB')} trading allowance (actual costs £${y.costs.toLocaleString('en-GB')})`}. Pay by 31 January ${y.start + 2}`,
+    })),
     { Figure: 'Hours worked', Value: round2(totalHours), Notes: 'Hours, not £' },
   ].map((row) => ({ ...row, Value: row.Value === '' ? '' : round2(row.Value) }))
 

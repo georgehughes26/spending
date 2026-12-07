@@ -41,7 +41,7 @@ function Column({ status, label, items, onOpen, itemCount }) {
   )
 }
 
-export default function ResaleBoard({ items, onUpdate, onDelete, onMarkSold, hideCompleted, onToggleHideCompleted }) {
+export default function ResaleBoard({ items, onUpdate, onDelete, onMarkSold, hideCompleted, onToggleHideCompleted, taxPreview }) {
   const [openItem, setOpenItem] = useState(null)
   const [pendingSale, setPendingSale] = useState(null)
   const [pendingComplete, setPendingComplete] = useState(null)
@@ -156,11 +156,11 @@ export default function ResaleBoard({ items, onUpdate, onDelete, onMarkSold, hid
       )}
 
       {pendingSale && (
-        <SoldCaptureModal item={pendingSale} onCancel={() => setPendingSale(null)} onConfirm={confirmSale} />
+        <SoldCaptureModal item={pendingSale} onCancel={() => setPendingSale(null)} onConfirm={confirmSale} taxPreview={taxPreview} />
       )}
 
       {pendingComplete && (
-        <CompleteCaptureModal item={pendingComplete} onCancel={() => setPendingComplete(null)} onConfirm={confirmComplete} />
+        <CompleteCaptureModal item={pendingComplete} onCancel={() => setPendingComplete(null)} onConfirm={confirmComplete} taxPreview={taxPreview} />
       )}
     </div>
   )

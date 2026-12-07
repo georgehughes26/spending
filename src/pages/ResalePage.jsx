@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import Card from '../components/Card'
 import ResaleBoard from '../components/ResaleBoard'
@@ -12,7 +12,7 @@ import { useAuth } from '../context/AuthContext'
 import { useResaleItems } from '../hooks/useResaleItems'
 import { useResaleGeneralCosts } from '../hooks/useResaleGeneralCosts'
 import { useResaleLog } from '../hooks/useResaleLog'
-import { deriveResaleLogistics, deriveResaleSummary, deriveResaleTimeSeries } from '../data/deriveResale'
+import { deriveResaleLogistics, deriveResaleSummary, deriveResaleTimeSeries, taxPotAfterSale, taxPotByYear } from '../data/deriveResale'
 import { exportResaleToExcel } from '../utils/resaleExport'
 import { HOURS_LOG, MILEAGE_LOG } from '../utils/resaleLogs'
 import { formatGBP } from '../utils/format'
@@ -142,7 +142,27 @@ function AddItemModal({ items, onAdd, onClose }) {
   )
 }
 
-function PerformanceHero({ summary }) {
+const pounds = (v) => formatGBP(v, { pence: true })
+const longDate = (d) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`))
+
+// How this tax year's tax pot was worked out, and anything still owed from
+// the year before.
+function TaxNote({ year, before }) {
+  if (!year) return null
+  const how = year.sales === 0
+    ? 'No completed sales yet, so nothing to put aside.'
+    : year.useCosts
+      ? `20% of ${pounds(year.profit)} profit, after taking off your ${pounds(year.costs)} of costs. That's less than using the £1,000 allowance instead (${pounds(year.withAllowance)}).`
+      : `20% of ${pounds(year.profit)}, after taking off the £1,000 trading allowance. Your costs are ${pounds(year.costs)}, so the allowance is better until they pass £1,000.`
+  return (
+    <div className="mt-4 border-t border-white/15 pt-3 text-sm text-white/80">
+      <p><span className="font-semibold text-white">Tax pot {year.label}:</span> {how}</p>
+      {before?.pot > 0 && <p className="mt-1"><span className="font-semibold text-white">{before.label}:</span> {pounds(before.pot)}, to pay by {longDate(before.due)}.</p>}
+    </div>
+  )
+}
+
+function PerformanceHero({ summary, tax }) {
   return (
     <Card
       title="Performance"
@@ -177,8 +197,13 @@ function PerformanceHero({ summary }) {
             <div className="text-xs font-medium uppercase tracking-wide text-white/80">Pending</div>
             <div className="text-lg font-semibold text-white">{formatGBP(summary.pendingSales, { pence: true, showSign: true })}</div>
           </div>
+          <div>
+            <div className="text-xs font-medium uppercase tracking-wide text-white/80">Tax pot</div>
+            <div className="text-lg font-semibold text-white">{pounds(tax.year?.pot ?? 0)}</div>
+          </div>
         </div>
       </div>
+      <TaxNote year={tax.year} before={tax.before} />
     </Card>
   )
 }
@@ -226,6 +251,18 @@ export default function ResalePage() {
     () => deriveResaleSummary(items, generalCosts, generalExpenses, mileage),
     [items, generalCosts, generalExpenses, mileage],
   )
+  // This tax year's pot, and last year's if there was one.
+  const tax = useMemo(() => {
+    const years = taxPotByYear(items, generalCosts, generalExpenses, mileage)
+    const today = new Date().toISOString().slice(0, 10)
+    const current = Number(today.slice(0, 4)) - (today.slice(5, 10) >= '04-06' ? 0 : 1)
+    return { year: years.find((y) => y.start === current) ?? null, before: years.find((y) => y.start === current - 1) ?? null }
+  }, [items, generalCosts, generalExpenses, mileage])
+  // For the sold and completed pop-ups: what a sale adds to the tax pot.
+  const taxPreview = useCallback(
+    (item, price, date) => taxPotAfterSale({ items, generalCosts, generalExpenses, mileage }, item, price, date),
+    [items, generalCosts, generalExpenses, mileage],
+  )
   const timeSeries = useMemo(() => deriveResaleTimeSeries(items, generalCosts, granularity), [items, generalCosts, granularity])
   const logistics = useMemo(() => deriveResaleLogistics(items, generalCosts), [items, generalCosts])
   const initialLoading = loading && items.length === 0
@@ -261,7 +298,7 @@ export default function ResalePage() {
       ) : (
         <>
           <div className="mb-5 flex flex-col gap-5">
-            <PerformanceHero summary={summary} />
+            <PerformanceHero summary={summary} tax={tax} />
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
               <div className="lg:col-span-2">
                 <ResaleTimeSeriesChart data={timeSeries} granularity={granularity} onGranularityChange={setGranularity} />
@@ -287,6 +324,7 @@ export default function ResalePage() {
                   onMarkSold={markSold}
                   hideCompleted={hideCompleted}
                   onToggleHideCompleted={toggleHideCompleted}
+                  taxPreview={taxPreview}
                 />
               </div>
               <div className="lg:hidden">
@@ -297,6 +335,7 @@ export default function ResalePage() {
                   onMarkSold={markSold}
                   hideCompleted={hideCompleted}
                   onToggleHideCompleted={toggleHideCompleted}
+                  taxPreview={taxPreview}
                 />
               </div>
             </>

@@ -1,13 +1,12 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { tapScale } from './motion'
-import { TAX_POT_RATE, taxPotAmount } from '../data/deriveResale'
-import { formatGBP } from '../utils/format'
+import TaxPotNote from './TaxPotNote'
 
 // Captures the date an item actually completed (paid + shipped, fully
 // wrapped up) -- stored in sold_date, which now means "completed date"
 // rather than "the day it was marked sold".
-export default function CompleteCaptureModal({ item, onCancel, onConfirm }) {
+export default function CompleteCaptureModal({ item, onCancel, onConfirm, taxPreview }) {
   const [completedDate, setCompletedDate] = useState(item.sold_date || new Date().toISOString().slice(0, 10))
   const salePrice = Number(item.sold_price) || 0
 
@@ -38,12 +37,7 @@ export default function CompleteCaptureModal({ item, onCancel, onConfirm }) {
             className="min-h-11 w-full rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-zinc-100 outline-none"
           />
         </label>
-        {salePrice > 0 && (
-          <p className="mb-4 text-xs text-zinc-400">
-            Put <span className="font-semibold text-zinc-200">{formatGBP(taxPotAmount(salePrice), { pence: true })}</span> in your
-            tax pot when the money hits your bank ({TAX_POT_RATE * 100}% of the {formatGBP(salePrice, { pence: true })} sale).
-          </p>
-        )}
+        {salePrice > 0 && taxPreview && completedDate && <TaxPotNote preview={taxPreview(item, salePrice, completedDate)} />}
         <div className="flex items-center gap-3">
           <motion.button
             {...tapScale}

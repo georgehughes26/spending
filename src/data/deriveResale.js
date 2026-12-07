@@ -7,38 +7,79 @@ export function isRealizedSale(status) {
   return status === 'completed'
 }
 
-// Set aside for tax on every sale -- a flat 20% of the gross sale price for
-// now, deliberately not profit-based (that comes later). Rounded to the
-// penny since it's an amount you actually transfer.
+// Tax is the basic rate, 20%, on profit. Rounded to the penny since it's an
+// amount you actually transfer.
 export const TAX_POT_RATE = 0.2
-
-export function taxPotAmount(salePrice) {
-  return Math.round((Number(salePrice) || 0) * TAX_POT_RATE * 100) / 100
-}
-
-// The first £1,000 of sales each UK tax year (6 April to 5 April) is
-// covered by the trading allowance, so the total pot owed is 20% of
-// completed sales above that, worked out per tax year. (The per-sale
-// "put £X in your tax pot" note is a flat 20%, which is right once a tax
-// year's sales are past £1,000.)
 export const TRADING_ALLOWANCE = 1000
+
+const money = (n) => Math.round((Number(n) || 0) * 100) / 100
+
+// 20% of a sale, for the export's per-shirt column. Each shirt's cost is
+// taken off when it's bought, so once a year's costs (or the allowance) are
+// covered, each sale adds 20% of its price to the pot.
+export function taxPotAmount(salePrice) {
+  return money((Number(salePrice) || 0) * TAX_POT_RATE)
+}
 
 function taxYearStart(dateString) {
   const year = Number(dateString.slice(0, 4))
   return dateString.slice(5, 10) >= '04-06' ? year : year - 1
 }
 
-export function taxPotDue(items) {
-  const today = new Date().toISOString().slice(0, 10)
-  const salesByTaxYear = new Map()
-  for (const item of items) {
-    if (!isRealizedSale(item.status)) continue
-    const year = taxYearStart(item.sold_date || today)
-    salesByTaxYear.set(year, (salesByTaxYear.get(year) ?? 0) + (Number(item.sold_price) || 0))
+// "2026/27"
+export const taxYearLabel = (start) => `${start}/${String(start + 1).slice(2)}`
+
+// What the tax pot should hold for each UK tax year (6 April to 5 April).
+// Each year you take off either the £1,000 trading allowance or your actual
+// costs, whichever is bigger, but not both. Actual costs are every shirt
+// bought that year, sold or not (the cash basis, the normal way now), plus
+// Direct Costs, Overheads and mileage. Tax is 20% of what's left.
+export function taxPotByYear(items, generalCosts = [], generalExpenses = [], mileage = [], today = new Date().toISOString().slice(0, 10)) {
+  const years = new Map()
+  const add = (date, field, amount) => {
+    const start = taxYearStart(date || today)
+    const row = years.get(start) ?? { start, sales: 0, costs: 0 }
+    row[field] += amount
+    years.set(start, row)
   }
-  let total = 0
-  for (const sales of salesByTaxYear.values()) total += Math.max(0, sales - TRADING_ALLOWANCE) * TAX_POT_RATE
-  return Math.round(total * 100) / 100
+  for (const item of items) {
+    if (isRealizedSale(item.status)) add(item.sold_date, 'sales', Number(item.sold_price) || 0)
+    add(item.purchased_date, 'costs', itemAllInCost(item))
+  }
+  for (const cost of [...generalCosts, ...generalExpenses]) add(cost.cost_date, 'costs', Number(cost.amount) || 0)
+  for (const trip of mileage) add(trip.trip_date, 'costs', mileageCost(trip.miles))
+
+  return [...years.values()].sort((a, b) => a.start - b.start).map(({ start, sales, costs }) => {
+    const withCosts = money(Math.max(0, sales - costs) * TAX_POT_RATE)
+    const withAllowance = money(Math.max(0, sales - TRADING_ALLOWANCE) * TAX_POT_RATE)
+    const useCosts = costs > TRADING_ALLOWANCE
+    return {
+      start,
+      label: taxYearLabel(start),
+      sales: money(sales),
+      costs: money(costs),
+      useCosts,
+      profit: money(Math.max(0, sales - Math.max(costs, TRADING_ALLOWANCE))),
+      pot: Math.min(withCosts, withAllowance),
+      withCosts,
+      withAllowance,
+      due: `${start + 2}-01-31`,
+    }
+  })
+}
+
+// What completing one sale does to its tax year's pot: what the pot should
+// hold before and after, and so how much more to put in.
+export function taxPotAfterSale({ items, generalCosts, generalExpenses, mileage }, item, salePrice, date, today) {
+  const start = taxYearStart(date)
+  const potFor = (list) => taxPotByYear(list, generalCosts, generalExpenses, mileage, today).find((y) => y.start === start)?.pot ?? 0
+  const before = potFor(items)
+  const after = potFor(items.map((i) => (i.id === item.id ? { ...i, status: 'completed', sold_price: salePrice, sold_date: date } : i)))
+  return { label: taxYearLabel(start), before, after, add: money(Math.max(0, after - before)) }
+}
+
+export function taxPotDue(items, generalCosts, generalExpenses, mileage) {
+  return money(taxPotByYear(items, generalCosts, generalExpenses, mileage).reduce((t, y) => t + y.pot, 0))
 }
 
 // Business mileage is claimed at a flat 55p a mile. It's added to the

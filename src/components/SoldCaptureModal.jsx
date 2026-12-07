@@ -1,13 +1,12 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { tapScale } from './motion'
-import { TAX_POT_RATE, taxPotAmount } from '../data/deriveResale'
-import { formatGBP } from '../utils/format'
+import TaxPotNote from './TaxPotNote'
 
 const SHIPPING_COMPANIES = ['Evri', 'InPost', 'Royal Mail']
 const SOLD_ON_OPTIONS = ['Vinted', 'eBay', 'Website', 'Other']
 
-export default function SoldCaptureModal({ item, onCancel, onConfirm }) {
+export default function SoldCaptureModal({ item, onCancel, onConfirm, taxPreview }) {
   const [soldPrice, setSoldPrice] = useState(item.target_price ?? item.cost_price ?? '')
   const [soldOn, setSoldOn] = useState('')
   const [shippingOut, setShippingOut] = useState('')
@@ -41,11 +40,8 @@ export default function SoldCaptureModal({ item, onCancel, onConfirm }) {
             className="w-full bg-transparent px-1 text-sm text-zinc-100 outline-none"
           />
         </div>
-        {Number(soldPrice) > 0 && (
-          <p className="mb-3 text-xs text-zinc-400">
-            Put <span className="font-semibold text-zinc-200">{formatGBP(taxPotAmount(soldPrice), { pence: true })}</span> in your
-            tax pot when the money hits your bank ({TAX_POT_RATE * 100}% of the sale).
-          </p>
+        {Number(soldPrice) > 0 && taxPreview && (
+          <TaxPotNote pending preview={taxPreview(item, Number(soldPrice), new Date().toISOString().slice(0, 10))} />
         )}
         <label className="mb-3 block text-sm">
           <span className="mb-1 block text-zinc-400">Sold on (optional)</span>
