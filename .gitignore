@@ -29,3 +29,14 @@ supabase/.temp
 supabase/private
 __pycache__
 garmin-sync/.venv
+
+# Greyhounds: the database lives in Supabase Storage, never on GitHub
+greyhounds/*.db
+greyhounds/*.db.gz
+greyhounds/*.part
+greyhounds/seed/
+greyhounds/cache/
+greyhounds/export/
+greyhounds/picks/
+greyhounds/betfair_config.json
+greyhounds/betfair_session.json

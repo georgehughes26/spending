@@ -1,0 +1,113 @@
+"""One row per race with every source's pick and the result.
+
+    python3 export_dashboard.py      # writes export/dashboard.json
+
+rows() is also what the daily job (job.py) sends to the Greyhounds page.
+"""
+import json
+import os
+
+import db
+from model import MIN_COVERAGE
+
+COMMISSION = 0.05  # Betfair's commission, taken off winnings at Betfair SP
+
+
+def rows(con):
+    q = """SELECT r.race_id, r.race_dt, r.track, r.grade, r.distance,
+                  m.trap AS model_trap, m.name AS model_name, m.score AS model_score, m.margin, m.created, m.coverage, m.version, m.mode,
+                  rp.trap AS rp_trap, rp.name AS rp_name,
+                  r.market_id,
+                  o.winner_trap, o.winner_name, o.winner_sp, o.fav_trap, o.fav_sp, o.n_winners, o.source AS result_source
+           FROM picks m
+           JOIN races r ON r.race_id = m.race_id
+           LEFT JOIN picks rp ON rp.race_id = m.race_id AND rp.source = 'rp' AND rp.mode = m.mode
+           LEFT JOIN outcomes o ON o.race_id = m.race_id
+           WHERE m.source = 'model'
+             AND ((m.mode = 'live' AND (substr(r.race_dt,1,10) >= ? OR substr(r.race_dt,1,10) IN (%s)))
+                  OR m.mode = 'replay')
+           ORDER BY r.race_dt""" % ",".join("?" * len(db.TEST_DAYS))
+    out = []
+    for x in con.execute(q, (db.LIVE_START,) + tuple(db.TEST_DAYS)).fetchall():
+        x = dict(x)
+        settled = x["winner_trap"] is not None
+        skipped = x["coverage"] is not None and x["coverage"] < MIN_COVERAGE
+        counted = (x["created"] or "") < (x["race_dt"] or "") and not skipped
+        win_dec = db.sp_decimal(x["winner_sp"]) if settled else None
+
+        def res(trap):
+            if not settled or trap is None or skipped:
+                return None, None
+            if trap == x["winner_trap"]:
+                return 1, round((win_dec / (x["n_winners"] or 1)) - 1, 2) if win_dec else 0.0
+            return 0, -1.0
+
+        mw, mp = res(x["model_trap"])
+        rw, rpp = res(x["rp_trap"])
+        fw, fp = res(x["fav_trap"]) if x["fav_trap"] is not None else (None, None)
+
+        def betfair(trap):
+            """A dog's Betfair opening price and Betfair SP, when Betfair had the race."""
+            if not x["market_id"] or trap is None:
+                return None, None
+            pr = con.execute("""SELECT p.open_price, b.bsp FROM bf_runners r
+                                LEFT JOIN prices p ON p.market_id=r.market_id AND p.selection_id=r.selection_id
+                                LEFT JOIN bsp b ON b.market_id=r.market_id AND b.selection_id=r.selection_id
+                                WHERE r.market_id=? AND r.trap=?""", (x["market_id"], trap)).fetchone()
+            return (pr[0], pr[1]) if pr else (None, None)
+
+        def at_bsp(won, bsp):
+            """£1 at Betfair SP, with commission off any winnings. None without a result or a BSP."""
+            if won is None or bsp is None:
+                return None
+            if won != 1:
+                return -1.0
+            net = bsp / (x["n_winners"] or 1) - 1  # a dead heat pays a share, as at SP
+            return round(net * (1 - COMMISSION) if net > 0 else net, 2)
+
+        # the model pick's opening price, and its Betfair SP (used for "did it shorten?")
+        po, pb = betfair(x["model_trap"])
+        fb = betfair(x["fav_trap"])[1]
+
+        def at(price):
+            if not (counted and settled) or price is None:
+                return None
+            return round(price - 1, 2) if mw == 1 else -1.0
+        moved = None
+        if po and pb:
+            moved = "shortened" if pb < po * 0.97 else ("drifted" if pb > po * 1.03 else "steady")
+        out.append({
+            "race_id": x["race_id"], "kind": x["mode"],
+            "test": 1 if x["mode"] == "live" and x["race_dt"][:10] < db.LIVE_START else 0, "date": x["race_dt"][:10], "time": x["race_dt"][11:16],
+            "track": x["track"], "grade": x["grade"], "distance": x["distance"],
+            "model_trap": x["model_trap"], "model_pick": x["model_name"],
+            "model_score": x["model_score"], "margin": x["margin"], "version": x["version"],
+            "win_chance": round(100 * x["model_score"]) if (x["version"] or "").startswith("v2") and x["model_score"] else None,
+            "rp_trap": x["rp_trap"], "rp_pick": x["rp_name"],
+            "agree": 1 if x["rp_trap"] == x["model_trap"] else 0,
+            "coverage": x["coverage"],
+            "status": ("skipped" if skipped else "not counted" if not counted else ("settled" if settled else "pending")),
+            "winner_trap": x["winner_trap"], "winner": x["winner_name"], "winner_sp": x["winner_sp"],
+            "fav_trap": x["fav_trap"],
+            "result_source": ("provisional (Betfair SP)" if x["result_source"] == "betfair" else
+                              "official" if x["result_source"] == "gbgb" else (x["result_source"] or "")) if settled else "",
+            "model_won": mw if counted else None, "model_pl": mp if counted else None,
+            "rp_won": rw, "rp_pl": rpp, "fav_won": fw, "fav_pl": fp,
+            "model_open": po, "model_bsp": pb, "price_move": moved, "model_pl_open": at(po),
+            "fav_bsp": fb, "model_pl_bsp": at_bsp(mw, pb) if counted else None, "fav_pl_bsp": at_bsp(fw, fb),
+        })
+    return out
+
+
+def main():
+    con = db.connect()
+    out = rows(con)
+    os.makedirs(os.path.join(db.HERE, "export"), exist_ok=True)
+    path = os.path.join(db.HERE, "export", "dashboard.json")
+    with open(path, "w") as f:
+        json.dump(out, f)
+    print("Wrote %d races to %s" % (len(out), path))
+
+
+if __name__ == "__main__":
+    main()

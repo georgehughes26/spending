@@ -1,0 +1,184 @@
+"""Greyhound Board of Great Britain (GBGB) results: the official source, used for the backtest.
+
+One request per meeting gives every runner's position, SP, market position,
+sectional, comments and going-adjusted time. A whole day is about 20 requests.
+"""
+import sys
+
+import db
+import rp
+from collect import today
+
+API = "https://api.gbgb.org.uk/api"
+REFERER = "https://www.gbgb.org.uk/"
+DELAY = 2.0
+
+
+def _get(path, params, cache_ok):
+    return rp._get(path, params, cache_ok=cache_ok, base=API, delay=DELAY, referer=REFERER)
+
+
+def meetings_on(day):
+    """[(meeting_id, track)] for a date, from the day's winners list."""
+    past = day < today()
+    out, page = {}, 1
+    while True:
+        d = _get("/results", {"page": page, "itemsPerPage": 200, "date": day}, cache_ok=past)
+        if not d:
+            break
+        for it in d.get("items") or []:
+            out[it["meetingId"]] = it.get("trackName")
+        if page >= int((d.get("meta") or {}).get("pageCount") or 1):
+            break
+        page += 1
+    return sorted(out.items())
+
+
+def _dt(race):
+    dd, mm, yy = race["raceDate"].split("/")
+    return "%s-%s-%s %s" % (yy, mm, dd, (race.get("raceTime") or "")[:5])
+
+
+def _btn(x):
+    s = (x or "").strip().upper()
+    if not s:
+        return None
+    tab = {"SH": 0.1, "HD": 0.2, "NK": 0.3, "DH": 0.0}
+    if s in tab:
+        return tab[s]
+    s = s.replace("\u00bc", ".25").replace("\u00bd", ".5").replace("\u00be", ".75")
+    try:
+        return float(s.split()[0])
+    except (ValueError, IndexError):
+        return None
+
+
+def save_meeting(con, data):
+    """Store every race of a GBGB meeting, trials included (as form only).
+    Race ids get a 'g' prefix, dog ids too. Returns the number of betting races stored."""
+    saved = 0
+    for meet in data or []:
+        track = meet.get("trackName")
+        for r in meet.get("races") or []:
+            runners = [t for t in r.get("traps") or [] if t.get("dogId")]
+            runners = [t for t in runners if t.get("resultPosition") is not None or t.get("resultRunTime")]
+            if len(runners) < 2:
+                continue
+            trial = 0 if any(t.get("SP") for t in runners) else 1
+            rid = "g%s" % r["raceId"]
+            con.execute("""INSERT OR REPLACE INTO races(race_id, race_dt, track_id, track, distance, grade, country, going, trial, hcap)
+                           VALUES(?,?,?,?,?,?,?,?,?,?)""",
+                        (rid, _dt(r), "gb:" + (track or ""), track, int(float(r.get("raceDistance") or 0)),
+                         r.get("raceClass"), "GB", db._going(r.get("raceGoing")), trial, 1 if r.get("raceHandicap") else 0))
+            for t in runners:
+                con.execute("""INSERT OR REPLACE INTO runs(race_id, dog_id, name, trap, pos, adj_time, remarks, sp, fav,
+                                 sec, btn, wt, trainer) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                            (rid, "g%s" % t["dogId"], t.get("dogName"), db._pos(t.get("trapNumber")),
+                             db._pos(t.get("resultPosition")), db._f(t.get("resultAdjustedTime")),
+                             t.get("resultComment") or "", t.get("SP") or "",
+                             "F" if t.get("resultMarketPos") == 1 else "",
+                             db._f(t.get("resultSectionalTime")), _btn(t.get("resultBtnDistance")),
+                             db._f(t.get("resultDogWeight")), t.get("trainerName")))
+            if not trial:
+                db._save_outcome(con, rid)
+                saved += 1
+    return saved
+
+
+# Racing Post / Betfair track name -> GBGB track name, only where they differ.
+# morning.py warns about any track with no GBGB history: add it here if the names don't match.
+TRACK_ALIASES = {}
+
+
+def gb_track(rp_name):
+    return TRACK_ALIASES.get(rp_name, rp_name)
+
+
+def have_day(con, day):
+    return con.execute("SELECT 1 FROM gbgb_days WHERE day=?", (day,)).fetchone() is not None
+
+
+def due(con, day):
+    """Whether to ask GBGB about `day` this run. The job runs every half hour, so each day is
+    asked about at most every 2 hours while it's recent (results can come out late), then once a day."""
+    from datetime import date, datetime, timedelta
+    row = con.execute("SELECT at FROM gbgb_tries WHERE day=?", (day,)).fetchone()
+    if not row:
+        return True
+    hours = (datetime.now() - datetime.strptime(row[0], "%Y-%m-%d %H:%M")).total_seconds() / 3600
+    recent = day >= (date.today() - timedelta(days=1)).isoformat()
+    return hours >= (2 if recent else 24)
+
+
+def tried(con, day):
+    con.execute("INSERT OR REPLACE INTO gbgb_tries(day, at) VALUES(?,?)", (day, db.now()))
+    con.commit()
+
+
+def mark_day(con, day, n):
+    if day < today():  # only a finished day is complete
+        con.execute("INSERT OR REPLACE INTO gbgb_days(day, races, fetched) VALUES(?,?,?)", (day, n, db.now()))
+
+
+def collect_day(con, day):
+    past = day < today()
+    meets = meetings_on(day)
+    n = 0
+    for i, (mid, track) in enumerate(meets, 1):
+        data = _get("/results/meeting/%s" % mid, {}, cache_ok=past)
+        n += save_meeting(con, data)
+        sys.stdout.write("\r  %s  meetings %d/%d  (%s)          " % (day, i, len(meets), track))
+        sys.stdout.flush()
+    if meets:
+        mark_day(con, day, n)
+    con.commit()
+    sys.stdout.write("\r  %s  %d races from %d meetings%s\n" % (day, n, len(meets), " " * 20))
+    return n
+
+
+def settle_live(con, day):
+    """Settle the day's live picks from GBGB results (no Racing Post requests).
+
+    Matches each GBGB race to the Racing Post race we picked by track and start
+    time (within 2 minutes). Also stores the full results as form history.
+    """
+    from datetime import datetime
+    past = day < today()
+    fmt = "%Y-%m-%d %H:%M"
+    settled = 0
+    stored = 0
+    meets = meetings_on(day)
+    for mid, track in meets:
+        data = _get("/results/meeting/%s" % mid, {}, cache_ok=past)
+        stored += save_meeting(con, data)
+        for meet in data or []:
+            gname = (meet.get("trackName") or "").lower()
+            cands = [c for c in con.execute("""SELECT race_id, race_dt, track FROM races
+                                   WHERE substr(race_dt,1,10)=? AND race_id NOT LIKE 'g%'""", (day,)).fetchall()
+                     if gb_track(c["track"] or "").lower() == gname]
+            for r in meet.get("races") or []:
+                runners = [t for t in r.get("traps") or [] if t.get("dogId")]
+                winners = [t for t in runners if t.get("resultPosition") == 1]
+                if not winners or not cands:
+                    continue
+                dt = datetime.strptime(_dt(r), fmt)
+                best = min(cands, key=lambda c: abs((datetime.strptime(c["race_dt"], fmt) - dt).total_seconds()))
+                if abs((datetime.strptime(best["race_dt"], fmt) - dt).total_seconds()) > 120:
+                    continue
+                prev = con.execute("SELECT source FROM outcomes WHERE race_id=?", (best["race_id"],)).fetchone()
+                if prev and prev["source"] == "gbgb":
+                    continue  # already official; anything else (Betfair, manual) gets replaced
+                favs = sorted([t for t in runners if t.get("resultMarketPos") == 1], key=lambda t: db._pos(t.get("trapNumber")))
+                w = winners[0]
+                con.execute("""INSERT OR REPLACE INTO outcomes(race_id, winner_trap, winner_name, winner_sp, winner_fav,
+                                 n_winners, fav_trap, fav_sp, runners, source) VALUES(?,?,?,?,?,?,?,?,?,'gbgb')""",
+                            (best["race_id"], db._pos(w.get("trapNumber")), w.get("dogName"), w.get("SP") or "",
+                             "F" if w.get("resultMarketPos") == 1 else "", len(winners),
+                             db._pos(favs[0].get("trapNumber")) if favs else None,
+                             favs[0].get("SP") if favs else None, len(runners)))
+                settled += 1
+        print("  %-16s done" % track)
+    if meets:
+        mark_day(con, day, stored)
+    con.commit()
+    return settled

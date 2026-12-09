@@ -1,0 +1,50 @@
+name: Greyhounds
+
+# Picks and results for the Greyhounds page. Started every half hour by the
+# timer in Supabase (supabase/greyhounds_job_timer.sql). See greyhounds/job.py.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One at a time, so two runs can never save over each other's database.
+concurrency:
+  group: greyhounds
+  cancel-in-progress: false
+
+jobs:
+  greyhounds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      # Dates and times in the code are UK ones, as on the Mac.
+      TZ: Europe/London
+    steps:
+      # Fixed to an exact version, so a hacked update can't reach the secrets.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.13'
+      # Nothing to install: the code only uses Python's standard library.
+
+      # The database lives in Supabase Storage. GitHub's cache keeps a copy of
+      # the latest one, so most runs don't download it again.
+      - id: stored
+        run: python greyhounds/job.py version
+      - if: steps.stored.outputs.key != ''
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: greyhounds/greyhounds.db
+          key: ${{ steps.stored.outputs.key }}
+      - id: job
+        run: python greyhounds/job.py run
+      - if: ${{ !cancelled() && steps.job.outputs.key != '' }}
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: greyhounds/greyhounds.db
+          key: ${{ steps.job.outputs.key }}

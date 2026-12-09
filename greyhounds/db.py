@@ -1,0 +1,373 @@
+"""SQLite storage plus converters from Racing Post rows to model runs."""
+import gzip
+import os
+import re
+import shutil
+import sqlite3
+from datetime import date, datetime, timedelta
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DB_PATH = os.environ.get("GREYHOUNDS_DB") or os.path.join(HERE, "greyhounds.db")
+LIVE_START = "2026-12-10"  # live tracking counts from this day; earlier days are shown as replays
+TEST_DAYS = ["2026-12-09"]  # shown live end to end, but kept out of every total
+# Trap and trainer win rates (stats_before) count only the runs in this many days before each day.
+# seed.py keeps this much form for the cloud, so its rates are the same as the research copy's.
+STATS_DAYS = 150
+# The cloud copy of the database stays under this. Supabase's free plan takes files up to 50 MB.
+MAX_MB = 45
+MB = 1024 * 1024
+
+
+def size_mb(path):
+    return os.path.getsize(path) / MB
+
+
+def pack(path, gz_path):
+    """gzips the database for Storage (about a third of the size)."""
+    tmp = gz_path + ".part"
+    with open(path, "rb") as f, open(tmp, "wb") as raw:
+        with gzip.GzipFile(filename="greyhounds.db", mode="wb", fileobj=raw, mtime=0) as g:
+            shutil.copyfileobj(f, g, 1 << 20)
+    os.replace(tmp, gz_path)
+
+
+def unpack(gz_path, path):
+    tmp = path + ".part"
+    try:
+        with gzip.open(gz_path, "rb") as g, open(tmp, "wb") as f:
+            shutil.copyfileobj(g, f, 1 << 20)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        raise
+    os.replace(tmp, path)
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS races (
+    race_id   TEXT PRIMARY KEY,
+    race_dt   TEXT,          -- 'YYYY-MM-DD HH:MM'
+    track_id  TEXT,
+    track     TEXT,
+    distance  INTEGER,
+    grade     TEXT,
+    country   TEXT,
+    going     INTEGER,
+    rp_trap   INTEGER,       -- Racing Post's own selection
+    rp_name   TEXT
+);
+CREATE TABLE IF NOT EXISTS runs (       -- full results: also our form history
+    race_id   TEXT,
+    dog_id    TEXT,
+    name      TEXT,
+    trap      INTEGER,
+    pos       INTEGER,
+    adj_time  REAL,
+    remarks   TEXT,
+    sp        TEXT,
+    fav       TEXT,
+    PRIMARY KEY (race_id, dog_id)
+);
+CREATE TABLE IF NOT EXISTS outcomes (
+    race_id     TEXT PRIMARY KEY,
+    winner_trap INTEGER,
+    winner_name TEXT,
+    winner_sp   TEXT,
+    winner_fav  TEXT,
+    n_winners   INTEGER,     -- >1 means dead heat
+    fav_trap    INTEGER,
+    fav_sp      TEXT,
+    runners     INTEGER
+);
+CREATE TABLE IF NOT EXISTS bf_runners (  -- Betfair selection id -> trap, saved each morning
+    market_id    TEXT,
+    selection_id TEXT,
+    trap         INTEGER,
+    name         TEXT,
+    PRIMARY KEY (market_id, selection_id)
+);
+CREATE TABLE IF NOT EXISTS bf_markets (  -- every Betfair market seen (even if not picked yet)
+    market_id TEXT PRIMARY KEY,
+    track     TEXT,
+    race_dt   TEXT
+);
+CREATE TABLE IF NOT EXISTS prices (      -- Betfair best back price: first seen and last before the off
+    market_id    TEXT,
+    selection_id TEXT,
+    open_price   REAL,
+    open_size    REAL,
+    open_at      TEXT,
+    last_price   REAL,
+    last_size    REAL,
+    last_at      TEXT,
+    PRIMARY KEY (market_id, selection_id)
+);
+CREATE TABLE IF NOT EXISTS bsp (         -- Betfair Starting Price for every runner, kept after official results arrive
+    market_id    TEXT,
+    selection_id TEXT,
+    bsp          REAL,
+    won          INTEGER,
+    PRIMARY KEY (market_id, selection_id)
+);
+CREATE TABLE IF NOT EXISTS gbgb_days (  -- days whose GBGB results are fully downloaded
+    day       TEXT PRIMARY KEY,
+    races     INTEGER,
+    fetched   TEXT
+);
+CREATE TABLE IF NOT EXISTS picks (
+    race_id   TEXT,
+    source    TEXT,          -- model / rp / fav / claude
+    mode      TEXT,          -- live / backtest
+    trap      INTEGER,
+    name      TEXT,
+    score     REAL,
+    margin    REAL,
+    version   TEXT,
+    created   TEXT,
+    PRIMARY KEY (race_id, source, mode)
+);
+CREATE TABLE IF NOT EXISTS rp_asked (   -- the one Racing Post request a day: when it was made and how it went
+    day       TEXT PRIMARY KEY,
+    at        TEXT,
+    result    TEXT
+);
+CREATE TABLE IF NOT EXISTS rp_index (   -- that request's answer, kept so later runs don't ask again
+    day       TEXT,
+    rid       TEXT,
+    track     TEXT,
+    race_dt   TEXT,
+    grade     TEXT,
+    distance  INTEGER,
+    rp_trap   INTEGER,
+    rp_name   TEXT,
+    PRIMARY KEY (day, rid)
+);
+CREATE TABLE IF NOT EXISTS gbgb_tries (  -- when each day's GBGB results were last asked for
+    day       TEXT PRIMARY KEY,
+    at        TEXT
+);
+CREATE TABLE IF NOT EXISTS pushed (      -- what the page's gh_races table holds, so only changes are sent
+    race_id   TEXT PRIMARY KEY,
+    hash      TEXT
+);
+CREATE TABLE IF NOT EXISTS meta (
+    key       TEXT PRIMARY KEY,
+    value     TEXT
+);
+"""
+
+
+def connect():
+    con = sqlite3.connect(DB_PATH, timeout=60)  # wait for the other job instead of failing with "locked"
+    con.row_factory = sqlite3.Row
+    con.executescript(SCHEMA)
+    def add_col(table, col, typ):
+        if col not in {r[1] for r in con.execute("PRAGMA table_info(%s)" % table)}:
+            con.execute("ALTER TABLE %s ADD COLUMN %s %s" % (table, col, typ))
+    add_col("picks", "coverage", "REAL")     # share of dogs with form at this track & distance
+    add_col("races", "market_id", "TEXT")    # Betfair market, for same-day results
+    add_col("outcomes", "source", "TEXT")    # betfair (provisional, Betfair SP) / gbgb (official SP) / rp / manual
+    for col, typ in (("sec", "REAL"), ("btn", "REAL"), ("wt", "REAL"), ("trainer", "TEXT")):
+        add_col("runs", col, typ)            # sectional, beaten distance, weight, trainer (GBGB)
+    add_col("races", "trial", "INTEGER")     # 1 = trial (no betting): used as form only
+    add_col("races", "hcap", "INTEGER")
+    return con
+
+
+def now():
+    return datetime.now().strftime("%Y-%m-%d %H:%M")
+
+
+# ------------------------------------------------------------ converters
+
+def _f(x):
+    try:
+        v = float(x)
+        return v if v > 0 else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _going(x):
+    try:
+        return int(str(x).strip())
+    except (TypeError, ValueError):
+        return 0
+
+
+def _pos(x):
+    m = re.match(r"^\s*(\d+)", str(x or ""))
+    return int(m.group(1)) if m else 7
+
+
+def _dist(x):
+    m = re.match(r"^\s*(\d+)", str(x or ""))
+    return int(m.group(1)) if m else 0
+
+
+def run_from_card_form(f):
+    """A row from a live race card's form tab -> model run (None for trials)."""
+    if (f.get("trialFlag") or "NT") != "NT":
+        return None
+    return {
+        "date": (f.get("raceTime") or "")[:16],
+        "track_id": str(f.get("trackId") or ""),
+        "distance": _dist(f.get("distanceTitle")),
+        "trap": _pos(f.get("trap")),
+        "grade": f.get("gradeCde") or "",
+        "pos": _pos(f.get("rOutcomeId") or f.get("outcomeDesc")),
+        "adj_time": _f(f.get("calcRTimes")),
+        "remarks": f.get("closeUpCmnt") or "",
+    }
+
+
+def save_result_meeting(con, track, race_id, rp_pick=None):
+    """Store race meta for the meeting and the full field for race_id.
+
+    track: the object returned by rp.race_results(). Returns number of runners saved.
+    """
+    metas = {str(r["raceId"]): r for r in track.get("races", [])}
+    meta = metas.get(str(race_id))
+    rows = (track.get("results") or {}).get(str(race_id)) or []
+    if not meta:
+        return 0
+    going = _going(meta.get("goTypeNum"))
+    con.execute("""INSERT INTO races(race_id, race_dt, track_id, track, distance, grade, country, going, rp_trap, rp_name)
+                   VALUES(?,?,?,?,?,?,?,?,?,?)
+                   ON CONFLICT(race_id) DO UPDATE SET going=excluded.going, grade=excluded.grade,
+                     distance=excluded.distance, rp_trap=COALESCE(excluded.rp_trap, races.rp_trap),
+                     rp_name=COALESCE(excluded.rp_name, races.rp_name)""",
+                (str(race_id), (meta.get("raceDate") or "")[:16], str(meta.get("trackId")),
+                 track.get("track"), _dist(meta.get("distance")), meta.get("raceGrade"),
+                 meta.get("country"), going,
+                 rp_pick[0] if rp_pick else None, rp_pick[1] if rp_pick else None))
+    saved = 0
+    for r in rows:
+        if str(r.get("isNonRunner")) == "1" or not r.get("dogId"):
+            continue
+        raw = _f(r.get("calcRTimeS"))
+        adj = round(raw + going / 100.0, 2) if raw else None
+        con.execute("""INSERT OR REPLACE INTO runs(race_id, dog_id, name, trap, pos, adj_time, remarks, sp, fav)
+                       VALUES(?,?,?,?,?,?,?,?,?)""",
+                    (str(race_id), str(r["dogId"]), r.get("name"), _pos(r.get("trap")),
+                     _pos(r.get("position")), adj, r.get("withdrawreason") or "",
+                     r.get("fract") or "", r.get("favFlag") or ""))
+        saved += 1
+    if saved:
+        _save_outcome(con, race_id)
+    return saved
+
+
+def _save_outcome(con, race_id):
+    rows = con.execute("SELECT * FROM runs WHERE race_id=? ORDER BY pos", (race_id,)).fetchall()
+    winners = [r for r in rows if r["pos"] == 1]
+    if not winners:
+        return
+    favs = [r for r in rows if (r["fav"] or "").strip()]
+    fav = sorted(favs, key=lambda r: r["trap"])[0] if favs else None
+    w = winners[0]
+    con.execute("""INSERT OR REPLACE INTO outcomes(race_id, winner_trap, winner_name, winner_sp, winner_fav,
+                     n_winners, fav_trap, fav_sp, runners) VALUES(?,?,?,?,?,?,?,?,?)""",
+                (race_id, w["trap"], w["name"], w["sp"], w["fav"], len(winners),
+                 fav["trap"] if fav else None, fav["sp"] if fav else None, len(rows)))
+
+
+def save_outcomes_light(con, track):
+    """Winner, SP and favourite for every race in a meeting, from ONE results request.
+
+    The meeting page lists the first 3 home in each race. If the favourite isn't
+    among them it was unplaced, stored as fav_trap = 0 (a losing favourite).
+    Doesn't touch the runs table, so form history isn't affected.
+    """
+    metas = {str(r["raceId"]): r for r in track.get("races", [])}
+    saved = 0
+    for rid, rows in (track.get("results") or {}).items():
+        rid = str(rid)
+        rows = [r for r in rows if str(r.get("isNonRunner")) != "1"]
+        winners = [r for r in rows if _pos(r.get("position")) == 1]
+        if not winners or con.execute("SELECT 1 FROM outcomes WHERE race_id=?", (rid,)).fetchone():
+            continue
+        favs = sorted([r for r in rows if (r.get("favFlag") or "").strip()], key=lambda r: _pos(r.get("trap")))
+        fav = favs[0] if favs else None
+        w = winners[0]
+        meta = metas.get(rid) or {}
+        con.execute("""INSERT OR IGNORE INTO races(race_id, race_dt, track_id, track, distance, grade, country, going)
+                       VALUES(?,?,?,?,?,?,?,?)""",
+                    (rid, (meta.get("raceDate") or "")[:16], str(meta.get("trackId") or ""), track.get("track"),
+                     _dist(meta.get("distance")), meta.get("raceGrade"), meta.get("country"),
+                     _going(meta.get("goTypeNum"))))
+        con.execute("""INSERT INTO outcomes(race_id, winner_trap, winner_name, winner_sp, winner_fav,
+                         n_winners, fav_trap, fav_sp, runners) VALUES(?,?,?,?,?,?,?,?,?)""",
+                    (rid, _pos(w.get("trap")), w.get("name"), w.get("fract") or "", w.get("favFlag") or "",
+                     len(winners), _pos(fav.get("trap")) if fav else 0, fav.get("fract") if fav else "", None))
+        saved += 1
+    return saved
+
+
+def norm(name):
+    """Dog names compared across sources: lower case, letters and digits only."""
+    return re.sub(r"[^a-z0-9]", "", (name or "").lower())
+
+
+RUN_COLS = """ra.race_dt, ra.track_id, ra.distance, ra.grade, ru.trap, ru.pos, ru.adj_time, ru.remarks,
+               ru.sec, ru.btn, ru.wt, ru.trainer, COALESCE(ra.trial, 0)"""
+
+
+def _run(r, off=0):
+    return {"date": r[off], "track_id": r[off + 1], "distance": r[off + 2], "grade": r[off + 3], "trap": r[off + 4],
+            "pos": r[off + 5], "adj_time": r[off + 6], "remarks": r[off + 7], "sec": r[off + 8], "btn": r[off + 9],
+            "wt": r[off + 10], "trainer": r[off + 11], "trial": r[off + 12]}
+
+
+def gbgb_history(con):
+    """Every GBGB run we hold (races and trials), as {normalised dog name: [runs, newest first]}."""
+    out = {}
+    q = "SELECT ru.name, " + RUN_COLS + """ FROM runs ru JOIN races ra ON ra.race_id = ru.race_id
+           WHERE ra.race_id LIKE 'g%' ORDER BY ra.race_dt DESC"""
+    for r in con.execute(q):
+        out.setdefault(norm(r[0]), []).append(_run(r, 1))
+    return out
+
+
+def history_runs(con, dog_id, before_dt, limit=40):
+    """A dog's runs from our results history strictly before before_dt, newest first."""
+    q = "SELECT " + RUN_COLS + """ FROM runs ru JOIN races ra ON ra.race_id = ru.race_id
+           WHERE ru.dog_id = ? AND ra.race_dt < ?
+           ORDER BY ra.race_dt DESC LIMIT ?"""
+    return [_run(tuple(r)) for r in con.execute(q, (dog_id, before_dt, limit))]
+
+
+def stats_before(con, day):
+    """Trap and trainer win records from completed races in the STATS_DAYS days before `day` (prior data only)."""
+    start = (date.fromisoformat(day) - timedelta(days=STATS_DAYS)).isoformat()
+    trap, trainer = {}, {}
+    q = """SELECT ra.track_id, ra.distance, ru.trap, ru.trainer, ru.pos FROM runs ru JOIN races ra ON ra.race_id = ru.race_id
+           WHERE ra.race_id LIKE 'g%' AND COALESCE(ra.trial,0)=0
+             AND substr(ra.race_dt,1,10) >= ? AND substr(ra.race_dt,1,10) < ?"""
+    for t, d, tp, tr, pos in con.execute(q, (start, day)):
+        w = 1 if pos == 1 else 0
+        a = trap.setdefault((t, d, tp), [0, 0]); a[0] += w; a[1] += 1
+        if tr:
+            b = trainer.setdefault(tr, [0, 0]); b[0] += w; b[1] += 1
+    return {"trap": trap, "trainer": trainer}
+
+
+def save_pick(con, race_id, source, mode, trap, name, score=None, margin=None, version=None, coverage=None):
+    con.execute("""INSERT OR REPLACE INTO picks(race_id, source, mode, trap, name, score, margin, version, created, coverage)
+                   VALUES(?,?,?,?,?,?,?,?,?,?)""",
+                (str(race_id), source, mode, int(trap), name, score, margin, version, now(), coverage))
+
+
+# ------------------------------------------------------------ odds
+
+def sp_decimal(sp):
+    """'5/2' -> 3.5, '4/6F' -> 1.667, 'EvsF' -> 2.0, 'BSP 3.45' -> 3.45. None if unreadable."""
+    m = re.match(r"^\s*BSP\s+([\d.]+)", sp or "")
+    if m:
+        return float(m.group(1))
+    s = (sp or "").upper().replace("F", "").replace("J", "").replace("C", "").strip()
+    if s in ("EVS", "EVENS", "EV"):
+        return 2.0
+    m = re.match(r"^(\d+)/(\d+)$", s)
+    if not m:
+        return None
+    return 1.0 + int(m.group(1)) / int(m.group(2))
