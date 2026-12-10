@@ -47,16 +47,17 @@ create table if not exists public.gh_bet365 (
 );
 create index if not exists gh_bet365_seen_idx on public.gh_bet365(seen_at);
 
--- Same-day result from bet365 (MoviOdds) for a race one of the bets is in: the placings it gives (usually 1st
--- and 2nd) with their SPs. Replaced when it changes (interim, then final); GBGB's result replaces it next morning.
+-- Same-day result from bet365 (MoviOdds) for each of today's races on the page: the placings it gives (usually
+-- 1st and 2nd) with their SPs, and the favourite (an unplaced one with no position). Replaced when it changes
+-- (interim, then final); GBGB's result replaces it next morning.
 create table if not exists public.gh_bet365_results (
-  race_id      text not null,             -- our race (gh_bets.race_id)
+  race_id      text not null,             -- our race (gh_races.race_id)
   trap         int not null,
-  pos          int,                       -- finishing position; two dogs on 1 is a dead heat
+  pos          int,                       -- finishing position; two dogs on 1 is a dead heat; empty: an unplaced favourite
   name         text,
   sp_frac      text,                      -- bet365's SP as it shows it, e.g. '7/4'
   sp           numeric,                   -- the same as decimal odds
-  fav          int not null default 0,    -- 1 = favourite
+  fav          int not null default 0,    -- 1 = favourite (bet365's mark in the race's runners, else in its placings)
   status       text,                      -- result_interim / result_final
   resulted_at  text,                      -- as MoviOdds gives it
   saved_at     timestamptz not null default now(),

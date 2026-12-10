@@ -120,7 +120,9 @@ def pull_prices(con):
 
     A projected SP is replaced by a later one (the last one before the off is the one that counts).
     A bet365 price is kept as first seen and never changed. A race's bet365 result replaces the one held
-    for it when it has changed (interim, then final)."""
+    for it when it has changed (interim, then final). bet365 results are only used until GBGB's official
+    result is in, so they aren't copied after that, and they're removed then too (but kept for the bets' races,
+    a few a day): the Edge Function saves one for every race, about 120 a day."""
     store = supa.store()
     since = betfair.utc_range((date.today() - timedelta(days=1)).isoformat())[0]
     sp = 0
@@ -147,8 +149,12 @@ def pull_prices(con):
             (int(r["trap"]), None if r.get("pos") is None else int(r["pos"]), r.get("name") or "", r.get("sp_frac") or "",
              None if r.get("sp") is None else float(r["sp"]), int(r.get("fav") or 0), r.get("status") or "",
              r.get("resulted_at") or ""))
+    official = lambda race_id: con.execute("SELECT 1 FROM outcomes WHERE race_id=? AND source='gbgb'",
+                                           (race_id,)).fetchone() is not None
     changed = 0
     for race_id, placed in results.items():
+        if official(race_id):
+            continue
         held = con.execute("""SELECT trap, pos, name, sp_frac, sp, fav, status, resulted_at FROM bet365_results
                               WHERE race_id=?""", (race_id,)).fetchall()
         if sorted(map(tuple, held)) == sorted(placed):
@@ -157,9 +163,13 @@ def pull_prices(con):
         con.executemany("""INSERT INTO bet365_results(race_id, trap, pos, name, sp_frac, sp, fav, status, resulted_at)
                            VALUES(?,?,?,?,?,?,?,?,?)""", [(race_id,) + p for p in placed])
         changed += 1
+    dropped = con.execute("""DELETE FROM bet365_results
+                             WHERE race_id IN (SELECT race_id FROM outcomes WHERE source = 'gbgb')
+                               AND race_id NOT IN (SELECT race_id FROM picks WHERE source = 'model' AND mode = 'live'
+                                                   AND score >= ?)""", (bets.BET_MIN,)).rowcount
     con.commit()
-    print("Prices: %d new or later Betfair projected SPs, %d new bet365 prices, %d new or updated bet365 results."
-          % (sp, b365, changed))
+    print("Prices: %d new or later Betfair projected SPs, %d new bet365 prices, %d new or updated bet365 results"
+          "%s." % (sp, b365, changed, ", %d officially resulted ones removed" % dropped if dropped else ""))
 
 
 def official_results(con):

@@ -13,6 +13,13 @@ from model import MIN_COVERAGE
 COMMISSION = 0.05  # Betfair's commission, taken off winnings at Betfair SP
 
 
+def b365_sp(p):
+    """bet365's SP as GBGB writes it: '7/4', with F for the favourite ('4/9F'). Decimal if there's no fraction."""
+    if p["sp_frac"]:
+        return p["sp_frac"] + ("F" if p["fav"] else "")
+    return "%.2f" % p["sp"] if p["sp"] else ""
+
+
 def rows(con):
     q = """SELECT r.race_id, r.race_dt, r.track, r.grade, r.distance,
                   m.trap AS model_trap, m.name AS model_name, m.score AS model_score, m.margin, m.created, m.coverage, m.version, m.mode,
@@ -28,8 +35,28 @@ def rows(con):
                   OR m.mode = 'replay')
            ORDER BY r.race_dt""" % ",".join("?" * len(db.TEST_DAYS))
     out = []
+    # bet365's same-day results (MoviOdds, via the Edge Function), for races GBGB hasn't resulted yet
+    b365 = {}
+    for p in con.execute("SELECT race_id, trap, pos, name, sp_frac, sp, fav FROM bet365_results"):
+        b365.setdefault(p["race_id"], []).append(dict(p))
     for x in con.execute(q, (db.LIVE_START,) + tuple(db.TEST_DAYS)).fetchall():
         x = dict(x)
+        firsts = {}
+        if x["result_source"] != "gbgb":
+            # As bets.py: bet365's same-day result, with its SP, comes before Betfair's (which has no SP) until
+            # GBGB's official result replaces it the next morning. Two dogs placed 1st is a dead heat. The
+            # favourite is the dog marked fav, placed or not (an unplaced one has no position, so it lost); none
+            # marked leaves the favourite as it was (unscored on a Betfair result).
+            placed = b365.get(x["race_id"], [])
+            firsts = {p["trap"]: p for p in placed if p["pos"] == 1}
+            if firsts:
+                w = min(firsts.values(), key=lambda p: p["trap"])
+                fav = (next((p for p in placed if p["fav"] and p["pos"] == 1), None)   # joint favourites: the winning one
+                       or min((p for p in placed if p["fav"]), key=lambda p: p["trap"], default=None))
+                x.update(winner_trap=w["trap"], winner_name=w["name"], winner_sp=b365_sp(w), n_winners=len(firsts),
+                         result_source="bet365")
+                if fav:
+                    x["fav_trap"] = fav["trap"]
         settled = x["winner_trap"] is not None
         skipped = x["coverage"] is not None and x["coverage"] < MIN_COVERAGE
         counted = (x["created"] or "") < (x["race_dt"] or "") and not skipped
@@ -37,6 +64,12 @@ def rows(con):
         def res(trap):
             if not settled or trap is None or skipped:
                 return None, None
+            if firsts:
+                p = firsts.get(trap)
+                if not p:
+                    return 0, -1.0
+                dec = p["sp"] or db.sp_decimal(p["sp_frac"])
+                return 1, round(dec / len(firsts) - 1, 2) if dec else 0.0
             sp = x["winner_sp"]
             if trap != x["winner_trap"]:
                 # Dead heat: outcomes keeps only one of the winners, so check this dog's own finishing position.
@@ -99,6 +132,7 @@ def rows(con):
             "winner_trap": x["winner_trap"], "winner": x["winner_name"], "winner_sp": x["winner_sp"],
             "fav_trap": x["fav_trap"],
             "result_source": ("provisional (Betfair SP)" if x["result_source"] == "betfair" else
+                              "provisional (bet365 SP)" if x["result_source"] == "bet365" else
                               "official" if x["result_source"] == "gbgb" else (x["result_source"] or "")) if settled else "",
             "model_won": mw if counted else None, "model_pl": mp if counted else None,
             "rp_won": rw, "rp_pl": rpp, "fav_won": fw, "fav_pl": fp,

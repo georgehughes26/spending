@@ -195,7 +195,8 @@ export default function PicksCard({ day, days, onDay, races, dayRow, error, test
       )}
       {races?.some((r) => r.result_source === 'provisional') && (
         <p className="mt-4 text-xs text-zinc-400">
-          BSP is Betfair's starting price, from its result on the day. The official result and SP replace it the next morning.
+          Results on the day are provisional: bet365's, with its SP, about half an hour after the race, or Betfair's until then
+          (an SP shown as BSP is Betfair's). GBGB's official result and SP replace them the next morning.
         </p>
       )}
     </Card>
