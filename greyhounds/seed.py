@@ -11,7 +11,8 @@ plan), so this copies it and then:
     the last one before the off (bf_projected, as the cloud keeps it), and drops the snapshots,
   - drops the research tables (bf_hist, and any other table starting bf_hist),
   - keeps races and runs from the 150 days of form (db.STATS_DAYS) that the trap and trainer
-    win rates count, plus every race with a pick and its outcome, and every dog's details (dog_info),
+    win rates count, plus every race with a pick and its outcome, every winner of their dead heats
+    (dead_heats: outcomes keeps only one), and every dog's details (dog_info),
   - vacuums it and gzips it.
 The source database is only read, never changed. Upload the .gz to Supabase Storage, bucket
 greyhounds, keeping its name (greyhounds.db.gz). The cloud job refuses a database over 45 MB.
@@ -132,7 +133,8 @@ def first_day(con):
 
 def trim(con, cutoff):
     """Drops the research tables, and races and runs from before cutoff (keeping every pick and outcome
-    and their races), then vacuums. Returns the row counts before, and the tables dropped."""
+    and their races, and the winners of their dead heats), then vacuums. Returns the row counts before,
+    and the tables dropped."""
     before = {t: count(con, t) for t in tables(con)}
     research = [t for t in before if t.startswith("bf_hist")]
     for t in research:
@@ -142,6 +144,11 @@ def trim(con, cutoff):
                      UNION SELECT race_id FROM picks""", (cutoff,))
     con.execute("DELETE FROM races WHERE race_id NOT IN (SELECT race_id FROM temp.keep)")
     con.execute("DELETE FROM outcomes WHERE race_id NOT IN (SELECT race_id FROM temp.keep)")
+    # outcomes keeps only one winner of a dead heat, and the others are found by their own finishing position
+    # (db.dead_heat_winner): keep those for every kept race before its runs go
+    con.execute("""INSERT OR REPLACE INTO dead_heats(race_id, trap, sp)
+                   SELECT ru.race_id, ru.trap, ru.sp FROM runs ru JOIN outcomes o ON o.race_id = ru.race_id
+                   WHERE o.n_winners > 1 AND ru.pos = 1 AND ru.race_id IN (SELECT race_id FROM temp.keep)""")
     con.execute("DELETE FROM runs WHERE race_id NOT IN (SELECT race_id FROM races WHERE substr(race_dt,1,10) >= ?)", (cutoff,))
     con.execute("DROP TABLE temp.keep")
     con.commit()

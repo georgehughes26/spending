@@ -8,7 +8,8 @@
 //      last one before the off is kept (gh_bf_sp).
 //   4. bet365 prices from MoviOdds: from 09:00 UK, on the first run of each quarter hour (MoviOdds updates
 //      every 15 minutes), and only while one of today's bets that hasn't started has no price. The first
-//      price seen is kept and never changed (gh_bet365).
+//      price seen is kept and never changed (gh_bet365). A race that comes on the board with no runners
+//      gets its own card instead (at most 3 a check), once bet365 has priced another race at that meeting.
 // Secrets (Edge Functions > Secrets): BETFAIR_APP_KEY, BETFAIR_USERNAME, BETFAIR_PASSWORD, GH_CRON_SECRET,
 // MOVIODDS_API_KEY. Logs show counts only: no dogs, prices or keys.
 import { createClient } from 'jsr:@supabase/supabase-js@2'
@@ -20,6 +21,8 @@ const SP_AHEAD_MIN = 10 // projected SP for races starting this soon...
 const SP_LATE_MIN = 30 // ...or started up to this long ago but not settled (races often go off late)
 const SP_KEEP_DAYS = 3 // gh_bf_sp rows older than this are removed (the job copies them the same day)
 const MOVIODDS = 'https://moviodds.com/racing?code=greyhound'
+const MOVIODDS_CARD = 'https://moviodds.com/racing/race?id=' // one race's card
+const CARDS_MAX = 3 // race cards asked for at most, each check (MoviOdds' free plan: 5,000 requests a month)
 const BET365_FROM = '09:00' // bet365's greyhound prices aren't up before this (UK time)
 const MATCH_MS = 3 * 60 * 1000 // a MoviOdds race matches a bet if it starts within 3 minutes of it
 
@@ -198,7 +201,7 @@ async function saveBet365(sb: Sb, log: string[]) {
   const uk = ukNow(now)
   if (uk.hhmm < BET365_FROM) return 'before 09:00'
   if (uk.minute % 15 >= 5) return 'not the first run of this quarter hour'
-  const { data: bets, error } = await sb.from('gh_bets').select('race_id, race_dt, trap, dog')
+  const { data: bets, error } = await sb.from('gh_bets').select('race_id, race_dt, track, trap, dog')
     .eq('day', uk.day).gt('race_dt', now.toISOString())
   if (error) throw new Error('Reading bets failed')
   if (!bets?.length) return 'no bets to come'
@@ -207,7 +210,8 @@ async function saveBet365(sb: Sb, log: string[]) {
   const need = bets.filter((b: any) => !got.has(`${b.race_id} ${b.trap}`))
   if (!need.length) return 'every bet has a price'
 
-  const r = await fetch(MOVIODDS, { headers: { 'X-API-Key': key, Accept: 'application/json', 'User-Agent': 'greyhounds/1.0' } })
+  const headers = { 'X-API-Key': key, Accept: 'application/json', 'User-Agent': 'greyhounds/1.0' }
+  const r = await fetch(MOVIODDS, { headers })
   if (!r.ok) throw new Error(`MoviOdds failed (${r.status})`)
   const board = await r.json()
   const all = board?.races ?? []
@@ -215,6 +219,33 @@ async function saveBet365(sb: Sb, log: string[]) {
   const ukIre = all.filter((x: any) => x.region === '101' && (x.date ?? '') === ymd)
   const priced = ukIre.filter((x: any) => (x.runners ?? []).some((y: any) => y.win_odds))
   const open = all.filter((x: any) => x.jump_utc && (x.status === 'open' || x.status === 'suspended'))
+
+  // Some races come on the board with no runners at all (Kinsley 13:11 on 10 Dec, with the races either side
+  // priced). For a race one of our bets is in, ask for that race's own card instead: at most CARDS_MAX requests
+  // a check, and only at a meeting where bet365 has priced another race. As moviodds.py on the Mac.
+  let cards = 0
+  const pricedCourses = new Set(priced.map((x: any) => x.course ?? null))
+  for (const b of need) {
+    const t0 = Date.parse(b.race_dt)
+    const track = norm(b.track)
+    for (const race of open) {
+      if (race.runners?.length || cards >= CARDS_MAX || !race.race_id || !pricedCourses.has(race.course ?? null)) continue
+      if (Math.abs(utcMs(race.jump_utc) - t0) > MATCH_MS) continue
+      const course = norm((race.course ?? '').replace(' EVE', ''))
+      if (track && course && !(course.startsWith(track.slice(0, 6)) || track.startsWith(course.slice(0, 6)))) continue
+      cards++ // counted when asked for, so a failing card can't run up requests
+      try {
+        const c = await fetch(MOVIODDS_CARD + encodeURIComponent(race.race_id), { headers })
+        if (!c.ok) continue
+        const j = await c.json()
+        const card = j?.race || j?.races?.[0] || j
+        if (Array.isArray(card?.runners) && card.runners.length) race.runners = card.runners
+      } catch {
+        // no card this time: the bet waits for the next check
+      }
+    }
+  }
+
   const rows = []
   for (const b of need) {
     const t0 = Date.parse(b.race_dt)
@@ -234,7 +265,8 @@ async function saveBet365(sb: Sb, log: string[]) {
     const { error } = await sb.from('gh_bet365').upsert(rows, { onConflict: 'race_id,trap', ignoreDuplicates: true })
     if (error) throw new Error('Saving bet365 prices failed')
   }
-  const line = `${priced.length} of ${ukIre.length} UK/IRE races priced; ${need.length} bets needed a price, ${rows.length} found`
+  const line = `${priced.length} of ${ukIre.length} UK/IRE races priced; ${need.length} bets needed a price, ${rows.length} found` +
+    (cards ? ` (${cards} race card${cards === 1 ? '' : 's'} asked for)` : '')
   log.push(`MoviOdds: ${line}`)
   return line
 }

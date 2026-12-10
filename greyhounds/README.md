@@ -15,7 +15,7 @@ The model (v4.1) picks one dog a race, once a day. That pick is a bet when its w
 | **Betfair SP** | Betfair's SP once the race is settled. Before that, Betfair's projected SP (its near price), saved every 5 minutes up to the off and shown as *projected*. | 5% commission off winnings. |
 | **Bookmaker SP** | The official SP from GBGB's results. | As is. |
 
-A loser costs its stake at every price. In a dead heat a winner is paid its share (1 / the number of winners). A price that's missing leaves that bet out of that price's total.
+A loser costs its stake at every price. In a dead heat every winner counts, paid its share (1 / the number of winners), and Betfair's commission comes off the net: the winning share less the losing share, with none if that's a loss. A price that's missing leaves that bet out of that price's total.
 
 The rule is in `bets.py` (`BET_MIN`, `BET_TWO`, `MIN_COVERAGE`, `COMM`). The page's wording uses `BET_RULE` in `src/lib/greyhounds.js`, so change both together. Only live picks from **10 Dec 2026** (`LIVE_START` in `db.py`) are bets.
 
@@ -79,7 +79,7 @@ This reads the research database without changing it, and makes a copy that:
 - gives every race the model picked its Betfair SP from `bf_hist` (see below),
 - turns the Mac's 5-minute Betfair snapshots (`price_snaps`) into each dog's last projected SP before the off (`bf_projected`), and drops the snapshots,
 - drops `bf_hist` (and any other table whose name starts with `bf_hist`),
-- keeps races and runs from the last 150 days (`STATS_DAYS`), plus every race with a pick, its outcome, and every dog's details (`dog_info`),
+- keeps races and runs from the last 150 days (`STATS_DAYS`), plus every race with a pick, its outcome, every winner of a dead heat (`dead_heats`: `outcomes` keeps only one, and the others are found by their finishing position), and every dog's details (`dog_info`),
 - is vacuumed and gzipped.
 
 It writes `greyhounds/seed/greyhounds.db.gz`, which git ignores. Upload that to Storage, bucket `greyhounds`, keeping its name. Make it after the day's last race, so the day's results, BSPs and bet365 prices are in it.

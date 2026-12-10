@@ -15,9 +15,11 @@ Prices per bet (decimal odds):
 P/L in units, three ways:
   pl_b365    bet365 with Best Odds Guaranteed: a winner is paid at the bigger of the bet365 price and the
              bookmaker SP (just the bet365 price until the bookmaker SP is known), no commission
-  pl_bf_sp   Betfair SP, 5% commission off winnings
+  pl_bf_sp   Betfair SP, 5% commission off the net profit (in a dead heat, the winning half less the
+             losing half), and none if that's a loss
   pl_bookie  bookmaker SP
-A loser costs its stake at any price. A dead heat splits the stake.
+A loser costs its stake at any price. A dead heat splits the stake: outcomes keeps only one of the
+winners, so the others are found by their own finishing position (db.dead_heat_winner).
 """
 import json
 import os
@@ -65,14 +67,23 @@ def rows(con):
 
         settled = x["winner_trap"] is not None
         won = settled and x["winner_trap"] == x["trap"]
+        sp_text = x["winner_sp"]
+        if settled and not won and (x["n_winners"] or 1) > 1:
+            # Dead heat: outcomes keeps only one of the winners, so check this dog's own finishing position.
+            r = db.dead_heat_winner(con, x["race_id"], x["trap"])
+            if r:
+                won, sp_text = True, r[0]
         share = 1.0 / (x["n_winners"] or 1) if won else 0.0     # dead heat: stake split
         official = x["result_source"] == "gbgb"
-        bookie_sp = db.sp_decimal(x["winner_sp"]) if (won and official) else None
+        bookie_sp = db.sp_decimal(sp_text) if (won and official) else None
 
         def ex_pl(price):
             if not settled or price is None:
                 return None
-            return round(stake * ((price - 1) * share * (1 - COMM) - (1 - share)) if won else -stake, 3)
+            if not won:
+                return -stake
+            net = stake * ((price - 1) * share - (1 - share))   # dead heat: winning half less losing half
+            return round(net * (1 - COMM) if net > 0 else net, 3)   # Betfair takes commission on net profit only
 
         b365_pl = None
         if b365 and settled:
@@ -95,7 +106,7 @@ def rows(con):
             "winner": "T%s %s" % (x["winner_trap"], x["winner_name"] or "") if settled else "",
             "result": ("official" if official else "provisional") if settled else "",
             "bf_sp": bf_sp, "bf_sp_kind": bf_sp_kind,
-            "bookie_sp": round(bookie_sp, 3) if bookie_sp else None, "bookie_sp_text": x["winner_sp"] if (won and official) else "",
+            "bookie_sp": round(bookie_sp, 3) if bookie_sp else None, "bookie_sp_text": sp_text if (won and official) else "",
             "b365": b365["price"] if b365 else None, "b365_frac": b365["frac"] if b365 else "",
             "b365_at": b365["seen_at"][11:16] if b365 else "", "pl_b365": b365_pl,
             "pl_bf_sp": ex_pl(bf_sp), "pl_bookie": bookie_pl,

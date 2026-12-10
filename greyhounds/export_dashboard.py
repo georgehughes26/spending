@@ -33,14 +33,19 @@ def rows(con):
         settled = x["winner_trap"] is not None
         skipped = x["coverage"] is not None and x["coverage"] < MIN_COVERAGE
         counted = (x["created"] or "") < (x["race_dt"] or "") and not skipped
-        win_dec = db.sp_decimal(x["winner_sp"]) if settled else None
 
         def res(trap):
             if not settled or trap is None or skipped:
                 return None, None
-            if trap == x["winner_trap"]:
-                return 1, round((win_dec / (x["n_winners"] or 1)) - 1, 2) if win_dec else 0.0
-            return 0, -1.0
+            sp = x["winner_sp"]
+            if trap != x["winner_trap"]:
+                # Dead heat: outcomes keeps only one of the winners, so check this dog's own finishing position.
+                r = db.dead_heat_winner(con, x["race_id"], trap) if (x["n_winners"] or 1) > 1 else None
+                if not r:
+                    return 0, -1.0
+                sp = r[0]
+            dec = db.sp_decimal(sp)
+            return 1, round((dec / (x["n_winners"] or 1)) - 1, 2) if dec else 0.0
 
         mw, mp = res(x["model_trap"])
         rw, rpp = res(x["rp_trap"])

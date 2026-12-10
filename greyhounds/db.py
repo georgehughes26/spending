@@ -183,6 +183,12 @@ CREATE TABLE IF NOT EXISTS replay_bsp (   -- Betfair SP of every runner in a rep
     bsp       REAL,
     PRIMARY KEY (race_id, trap)
 ) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS dead_heats (   -- every winner of a dead heat, from runs (pos 1), kept by seed.py when it
+    race_id   TEXT,                       -- trims the runs: outcomes keeps only one winner
+    trap      INTEGER,
+    sp        TEXT,
+    PRIMARY KEY (race_id, trap)
+) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS pushed_bets (  -- what the page's gh_bets table holds, so only changes are sent
     race_id   TEXT PRIMARY KEY,
     hash      TEXT
@@ -421,6 +427,14 @@ def save_pick(con, race_id, source, mode, trap, name, score=None, margin=None, v
 
 
 # ------------------------------------------------------------ odds
+
+def dead_heat_winner(con, race_id, trap):
+    """outcomes keeps only one winner of a dead heat (winner_trap). Did this trap win too? Checks its own
+    finishing position in runs, or dead_heats for races whose runs seed.py has trimmed. Returns a row
+    whose [0] is that dog's own bookmaker SP, or None if it didn't win."""
+    return (con.execute("SELECT sp FROM runs WHERE race_id=? AND trap=? AND pos=1", (race_id, trap)).fetchone()
+            or con.execute("SELECT sp FROM dead_heats WHERE race_id=? AND trap=?", (race_id, trap)).fetchone())
+
 
 def sp_decimal(sp):
     """'5/2' -> 3.5, '4/6F' -> 1.667, 'EvsF' -> 2.0, 'BSP 3.45' -> 3.45. None if unreadable."""
