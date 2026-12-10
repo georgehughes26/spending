@@ -1,5 +1,5 @@
--- Starts the Greyhounds job (.github/workflows/greyhounds.yml) every half hour,
--- 7:10am to 10:40pm UTC, by asking GitHub to run it. Each run makes any new
+-- Starts the Greyhounds job (.github/workflows/greyhounds.yml) every 15 minutes,
+-- 7am to 10:45pm UTC, by asking GitHub to run it. Each run makes any new
 -- picks, settles finished races and updates the Greyhounds page.
 --
 -- Needs:
@@ -10,8 +10,8 @@
 create extension if not exists pg_cron with schema pg_catalog;
 create extension if not exists pg_net with schema extensions;
 
--- 10 and 40 past. The Betfair timer runs every 5 minutes (1, 6, 11 ... past), so each run has results from a few minutes before.
-select cron.schedule('greyhounds-job', '10,40 7-22 * * *', $job$
+-- On the quarter hour (0, 15, 30 and 45 past), like the bet365 price checks. The Betfair timer runs every 5 minutes (1, 6, 11 ... past), so each run has results from a few minutes before.
+select cron.schedule('greyhounds-job', '0,15,30,45 7-22 * * *', $job$
   select net.http_post(
     url := 'https://api.github.com/repos/georgehughes26/spending/actions/workflows/greyhounds.yml/dispatches',
     body := '{"ref": "main"}'::jsonb,

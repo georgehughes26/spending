@@ -1,6 +1,6 @@
 name: Greyhounds
 
-# Picks and results for the Greyhounds page. Started every half hour by the
+# Picks and results for the Greyhounds page. Started every 15 minutes by the
 # timer in Supabase (supabase/greyhounds_job_timer.sql). See greyhounds/job.py.
 on:
   workflow_dispatch:

@@ -1,5 +1,5 @@
 """The Greyhounds job, run by GitHub Actions (.github/workflows/greyhounds.yml). The Supabase
-timer in supabase/greyhounds_job_timer.sql starts it every half hour.
+timer in supabase/greyhounds_job_timer.sql starts it every 15 minutes.
 
     python greyhounds/job.py version   # which greyhounds.db Storage holds, for the Actions cache
     python greyhounds/job.py run       # one pass
