@@ -2,7 +2,7 @@
 
 Betfair blocks GitHub's US servers, so the greyhounds-betfair Edge Function
 (supabase/functions/greyhounds-betfair) talks to Betfair from London every
-15 minutes and saves the day's races, opening prices and same-day results.
+5 minutes and saves the day's races, same-day results and projected SPs.
 This module reads them in the shape the old direct Betfair client returned,
 so morning.py and settle.py work as before. Nothing here talks to Betfair.
 """
@@ -75,18 +75,4 @@ def results(market_ids):
             if r.get("winners"):
                 out[r["market_id"]] = {"winners": [str(w) for w in r["winners"]],
                                        "bsp": {str(k): float(v) for k, v in (r.get("bsp") or {}).items()}}
-    return out
-
-
-def opening_prices(market_ids):
-    """{(market_id, selection_id): (price, size, seen at in UK time)} for these markets."""
-    out = {}
-    ids = list(market_ids)
-    for i in range(0, len(ids), 100):
-        for r in _store().get_all("gh_bf_prices", {"select": "market_id,selection_id,price,size,seen_at",
-                                                   "market_id": supa.in_list(ids[i:i + 100])},
-                                  "market_id,selection_id"):
-            out[(r["market_id"], str(r["selection_id"]))] = (float(r["price"]),
-                                                            float(r["size"]) if r.get("size") is not None else None,
-                                                            uk_time(r["seen_at"]))
     return out

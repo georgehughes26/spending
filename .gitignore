@@ -40,3 +40,5 @@ greyhounds/export/
 greyhounds/picks/
 greyhounds/betfair_config.json
 greyhounds/betfair_session.json
+greyhounds/moviodds_config.json
+greyhounds/logs/

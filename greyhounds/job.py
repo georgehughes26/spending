@@ -7,17 +7,18 @@ timer in supabase/greyhounds_job_timer.sql starts it every half hour.
 One pass:
   1. Gets greyhounds.db: from the Actions cache if that holds the stored version, else Supabase Storage,
      which keeps it gzipped as greyhounds.db.gz. It stops if the database is over 45 MB.
-  2. Copies in the Betfair races, runners and opening prices the Edge Function saved.
+  2. Copies in what the Edge Function saved: Betfair races and runners, Betfair's projected SPs
+     (gh_bf_sp) and the first bet365 prices (gh_bet365).
   3. Official GBGB results for earlier days, and Betfair's for today's finished races.
   4. Replays, and tops up the form book.
   5. Picks today's races that haven't started, once yesterday's official results are in
      (or from 9:30, or 45 minutes before the next race, if they're late).
-  6. Sends changed races to gh_races, and the model's details to gh_model, for the page.
+  6. Sends changed races to gh_races and changed bets to gh_bets (bets.py: 40%+ is 1 unit, 50%+ is 2),
+     and the model's details to gh_model, for the page.
   7. Saves greyhounds.db back to Storage (gzipped) if anything changed, unless it's grown past 45 MB.
 A step that fails doesn't stop the others; the run then shows as failed.
 The log shows counts only: no dogs, prices or results.
 """
-import glob
 import hashlib
 import json
 import os
@@ -28,6 +29,7 @@ from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import betfair
+import bets
 import db
 import export_dashboard
 import gbgb
@@ -93,7 +95,7 @@ def digest(path):
 # ------------------------------------------------------------------ steps
 
 def pull_betfair(con):
-    """Yesterday's to tomorrow's Betfair races and runners, and their opening prices."""
+    """Yesterday's to tomorrow's Betfair races and runners."""
     yesterday = (date.today() - timedelta(days=1)).isoformat()
     markets = betfair.markets(yesterday, days=3)
     for m in markets:
@@ -108,20 +110,36 @@ def pull_betfair(con):
             con.execute("DELETE FROM bf_runners WHERE market_id=?", (m["market_id"],))
             con.executemany("INSERT INTO bf_runners(market_id, selection_id, trap, name) VALUES(?,?,?,?)",
                             [(m["market_id"],) + r for r in sorted(runners)])
-    new = 0
-    for (mid, sel), (price, size, seen) in betfair.opening_prices([m["market_id"] for m in markets]).items():
-        row = con.execute("SELECT open_price FROM prices WHERE market_id=? AND selection_id=?", (mid, sel)).fetchone()
-        if row is None:
-            con.execute("INSERT INTO prices(market_id, selection_id, open_price, open_size, open_at) VALUES(?,?,?,?,?)",
-                        (mid, sel, price, size, seen))
-        elif row[0] is None:
-            con.execute("UPDATE prices SET open_price=?, open_size=?, open_at=? WHERE market_id=? AND selection_id=?",
-                        (price, size, seen, mid, sel))
-        else:
-            continue  # the first price seen stays the opening price
-        new += 1
     con.commit()
-    print("Betfair: %d races from yesterday to tomorrow, %d new opening prices." % (len(markets), new))
+    print("Betfair: %d races from yesterday to tomorrow." % len(markets))
+
+
+def pull_prices(con):
+    """Betfair's projected SPs and the first bet365 prices that the Edge Function saved since yesterday.
+
+    A projected SP is replaced by a later one (the last one before the off is the one that counts).
+    A bet365 price is kept as first seen and never changed."""
+    store = supa.store()
+    since = betfair.utc_range((date.today() - timedelta(days=1)).isoformat())[0]
+    sp = 0
+    for r in store.get_all("gh_bf_sp", [("select", "market_id,selection_id,near,at"), ("at", "gte." + since)],
+                           "market_id,selection_id"):
+        if r.get("near") is None:
+            continue
+        sp += con.execute("""INSERT INTO bf_projected(market_id, selection_id, near, at) VALUES(?,?,?,?)
+                             ON CONFLICT(market_id, selection_id) DO UPDATE SET near=excluded.near, at=excluded.at
+                             WHERE excluded.at >= bf_projected.at
+                               AND (bf_projected.near IS NOT excluded.near OR bf_projected.at IS NOT excluded.at)""",
+                          (r["market_id"], str(r["selection_id"]), float(r["near"]), betfair.uk_time(r["at"]))).rowcount
+    b365 = 0
+    for r in store.get_all("gh_bet365", [("select", "race_id,trap,price,frac,seen_at"), ("seen_at", "gte." + since)],
+                           "race_id,trap"):
+        b365 += con.execute("""INSERT OR IGNORE INTO bet365_prices(race_id, trap, price, frac, seen_at, price_ts)
+                               VALUES(?,?,?,?,?,'')""",
+                            (r["race_id"], int(r["trap"]), float(r["price"]), r.get("frac") or "",
+                             betfair.uk_time(r["seen_at"]))).rowcount
+    con.commit()
+    print("Prices: %d new or later Betfair projected SPs, %d new bet365 prices." % (sp, b365))
 
 
 def official_results(con):
@@ -129,7 +147,7 @@ def official_results(con):
     print("Official results: %d races confirmed." % n)
     n = settle.repick_v1_with_v2(con)
     if n:
-        print("  %d older v1 picks re-picked with v2 (form from before each race only)." % n)
+        print("  %d older v1 picks re-picked with the live model (form from before each race only)." % n)
 
 
 def betfair_results(con):
@@ -186,53 +204,86 @@ def page_row(x):
     }
 
 
-def push_races(con, store):
-    """Sends the races that changed since the last run (all of them the first time)."""
-    rows = [page_row(x) for x in export_dashboard.rows(con)]
+def bet_row(b):
+    """A bets.py row -> a gh_bets row."""
+    blank = lambda v: v if v != "" else None
+    return {
+        "race_id": b["race_id"], "day": b["date"],
+        "race_dt": datetime.strptime("%s %s" % (b["date"], b["time"]), "%Y-%m-%d %H:%M").replace(tzinfo=UK).isoformat(),
+        "track": b["track"], "grade": blank(b["grade"]), "distance": b["distance"],
+        "trap": b["trap"], "dog": b["dog"], "chance": b["chance"], "stake": b["stake"],
+        "status": b["status"], "winner": blank(b["winner"]), "result": blank(b["result"]),
+        "b365": b["b365"], "b365_frac": blank(b["b365_frac"]), "b365_at": blank(b["b365_at"]),
+        "bf_sp": b["bf_sp"], "bf_sp_kind": blank(b["bf_sp_kind"]),
+        "bookie_sp": b["bookie_sp"], "bookie_sp_text": blank(b["bookie_sp_text"]),
+        "pl_b365": b["pl_b365"], "pl_bf_sp": b["pl_bf_sp"], "pl_bookie": b["pl_bookie"],
+    }
+
+
+def push(con, store, table, pushed, rows, what):
+    """Sends the rows that changed since the last run (all of them the first time), and removes ones
+    that have gone. `pushed` is the local table that remembers what `table` holds."""
     hashes = {r["race_id"]: hashlib.sha1(json.dumps(r, sort_keys=True).encode()).hexdigest() for r in rows}
-    have = dict(con.execute("SELECT race_id, hash FROM pushed").fetchall())
-    if have and store.count("gh_races") < len(have):
-        print("Page: gh_races has fewer races than were sent before, so sending them all again.")
-        con.execute("DELETE FROM pushed")
+    have = dict(con.execute("SELECT race_id, hash FROM %s" % pushed).fetchall())
+    if have and store.count(table) < len(have):
+        print("Page: %s has fewer %s than were sent before, so sending them all again." % (table, what))
+        con.execute("DELETE FROM %s" % pushed)
         have = {}
     changed = [r for r in rows if have.get(r["race_id"]) != hashes[r["race_id"]]]
     stamp = datetime.now(timezone.utc).isoformat()
     for i in range(0, len(changed), 500):
         batch = changed[i:i + 500]
-        store.upsert("gh_races", [dict(r, updated_at=stamp) for r in batch], "race_id")
-        con.executemany("INSERT OR REPLACE INTO pushed(race_id, hash) VALUES(?,?)",
+        store.upsert(table, [dict(r, updated_at=stamp) for r in batch], "race_id")
+        con.executemany("INSERT OR REPLACE INTO %s(race_id, hash) VALUES(?,?)" % pushed,
                         [(r["race_id"], hashes[r["race_id"]]) for r in batch])
         con.commit()
     gone = sorted(set(have) - set(hashes))
     for i in range(0, len(gone), 100):
-        store.delete("gh_races", race_id=supa.in_list(gone[i:i + 100]))
-        con.executemany("DELETE FROM pushed WHERE race_id=?", [(g,) for g in gone[i:i + 100]])
+        store.delete(table, race_id=supa.in_list(gone[i:i + 100]))
+        con.executemany("DELETE FROM %s WHERE race_id=?" % pushed, [(g,) for g in gone[i:i + 100]])
         con.commit()
-    print("Page: %d races sent, %d removed, %d in all." % (len(changed), len(gone), len(rows)))
+    print("Page: %d %s sent, %d removed, %d in all." % (len(changed), what, len(gone), len(rows)))
+
+
+def push_races(con, store):
+    push(con, store, "gh_races", "pushed", [page_row(x) for x in export_dashboard.rows(con)], "races")
+
+
+def push_bets(con, store):
+    push(con, store, "gh_bets", "pushed_bets", [bet_row(b) for b in bets.rows(con)], "bets")
+
+
+V4_TEST_PATH = os.path.join(db.HERE, "model_v4_test.json")  # the walk-forward test that came with model_v4.json
 
 
 def model_info(con, failed):
     def load(path):
         with open(path) as f:
             return json.load(f)
-    live = load(model.V2_PATH)
-    hold = load(replay.HOLDOUT_PATH)
-    weeks = []
-    for path in sorted(glob.glob(os.path.join(db.HERE, "model_v2_wf_*.json"))):
-        m = load(path)
-        weeks.append({"from": os.path.basename(path)[12:22], "trained": m["trained"], **(m.get("week_test") or {})})
+    # the live model is the newest one trained, as model.pick chooses: v4, else v3, else v2
+    try:
+        import model_v4
+        live = model_v4.params()
+    except Exception:
+        live = None
+    version = "v4" if live else "v3" if model.v3_params() else "v2"
+    if not live:
+        live = load(model.V3_PATH if version == "v3" else model.V2_PATH)
+    test = load(V4_TEST_PATH) if version == "v4" and os.path.exists(V4_TEST_PATH) else None
     rp_today = con.execute("SELECT result FROM rp_asked WHERE day=?", (today(),)).fetchone()
     return {
-        "version": "v2",
+        "version": version,
+        "label": live.get("version") or version,
         "trained": live["trained"],
         "features": len(live["cols"]),
-        "test": live.get("out_of_sample_test"),
-        "holdout_trained": hold["trained"],
-        "weeks": weeks,
+        "bet_rule": {"one_unit": round(100 * bets.BET_MIN), "two_units": round(100 * bets.BET_TWO),
+                     "min_coverage": bets.MIN_COVERAGE, "commission": bets.COMM},
+        "bet_test": test,  # v4: the walk-forward test of the bet rule over 2026 (model_v4_test.json)
         "min_coverage": model.MIN_COVERAGE,
         "live_start": db.LIVE_START,
         "test_days": db.TEST_DAYS,
         "replay_from": replay.REPLAY_START,
+        "replay_periods": [[replay.REPLAY_START, replay.REPLAY_END]],
         "job": {
             "ran_at": datetime.now(timezone.utc).isoformat(),
             "racing_post_today": rp_today[0] if rp_today else None,
@@ -293,12 +344,14 @@ def run():
             failed.append(name)
 
     step("Betfair data", lambda: pull_betfair(con))
+    step("Prices", lambda: pull_prices(con))
     step("Official results", lambda: official_results(con))
     step("Betfair results", lambda: betfair_results(con))
     step("Replays", lambda: replay.run(con))
     step("Form book", lambda: history.ensure(con, 7, quiet=True))
     step("Picks", lambda: morning.pick(con, ready=ready_to_pick(con)))
     step("Page", lambda: push_races(con, store))
+    step("Bets", lambda: push_bets(con, store))
     if too_big(db.DB_PATH):
         failed.append("Saving (the database is over %d MB)" % db.MAX_MB)  # shown on the page too
     step("Model details", lambda: store.upsert("gh_model", [{"id": 1, "info": model_info(con, failed),

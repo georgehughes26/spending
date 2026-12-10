@@ -5,6 +5,7 @@ Polite by design: one request at a time with a delay, and past data is
 cached on disk so nothing is downloaded twice.
 """
 import hashlib
+import http.client
 import json
 import os
 import ssl
@@ -106,6 +107,16 @@ def _get(path, params, cache_ok=True, base=None, delay=None, referer=None):
                 print("  ! giving up on request after 4 tries:", e)
                 return None
             time.sleep(3 * (attempt + 1))
+        except (TimeoutError, ConnectionError, http.client.HTTPException) as e:
+            # slow or dropped connection: wait and try again; if it keeps happening, stop cleanly
+            # (Blocked, as busy) so nothing is saved half-done and a later run carries on from here
+            _last[0] = time.time()
+            if attempt == 3:
+                raise Blocked()
+            wait_s = (15, 45, 90)[attempt]
+            print("\n  ! no answer in time (%s), waiting %ds..." % (type(e).__name__, wait_s))
+            time.sleep(wait_s)
+            continue
 
     if not body or not body.strip():
         return None

@@ -2,10 +2,11 @@
 -- Run in the Supabase SQL Editor. Safe to run again: it keeps existing data.
 --
 -- Who writes what:
---   gh_bf_markets, gh_bf_prices, gh_bf_results  <- the greyhounds-betfair Edge Function (Betfair, from a UK server)
---   gh_races, gh_model                          <- the GitHub Actions job (model picks + official GBGB results)
---   gh_days                                     <- a view: each day's totals, worked out from gh_races
--- Your login can only READ gh_races, gh_days, gh_model and gh_bf_markets. Only the server keys can write.
+--   gh_bf_markets, gh_bf_results, gh_bf_sp, gh_bet365 <- the greyhounds-betfair Edge Function (Betfair and
+--                                                       MoviOdds, from a UK server)
+--   gh_races, gh_bets, gh_model                      <- the GitHub Actions job (model picks, bets, official GBGB results)
+--   gh_days                                          <- a view: each day's totals, worked out from gh_races
+-- Your login can only READ gh_races, gh_bets, gh_days, gh_model and gh_bf_markets. Only the server keys can write.
 begin;
 
 -- Today's Betfair races and runners (trap, dog, Betfair selection id).
@@ -21,15 +22,30 @@ create table if not exists public.gh_bf_markets (
 );
 create index if not exists gh_bf_markets_dt_idx on public.gh_bf_markets(race_dt);
 
--- Opening price: the first Betfair back price seen for each runner. Never overwritten.
-create table if not exists public.gh_bf_prices (
+-- Opening prices are no longer kept (Dec 2026): the projected SP and bet365 replaced them.
+drop table if exists public.gh_bf_prices;
+
+-- Betfair's projected SP (near price) for each runner: the latest one seen while the market was open,
+-- so after the off it's the last one before the off. One row per runner, replaced every 5 minutes.
+create table if not exists public.gh_bf_sp (
   market_id    text not null,
   selection_id text not null,
-  price        numeric not null,
-  size         numeric,
-  seen_at      timestamptz not null default now(),
+  near         numeric not null,
+  at           timestamptz not null default now(),
   primary key (market_id, selection_id)
 );
+create index if not exists gh_bf_sp_at_idx on public.gh_bf_sp(at);
+
+-- The first bet365 price seen for each bet (from MoviOdds). Inserted once, never changed.
+create table if not exists public.gh_bet365 (
+  race_id  text not null,
+  trap     int not null,
+  price    numeric not null,          -- decimal odds
+  frac     text,                      -- as bet365 shows it, e.g. '6/4'
+  seen_at  timestamptz not null default now(),
+  primary key (race_id, trap)
+);
+create index if not exists gh_bet365_seen_idx on public.gh_bet365(seen_at);
 
 -- Same-day result from Betfair: winner(s) and every runner's Betfair Starting Price.
 create table if not exists public.gh_bf_results (
@@ -96,6 +112,36 @@ alter table public.gh_races
   add column if not exists rp_pl numeric;
 create index if not exists gh_races_day_idx on public.gh_races(day);
 create index if not exists gh_races_kind_day_idx on public.gh_races(kind, day);
+
+-- One row per live bet (model v4 from 10 Dec 2026: 40%+ win chance is 1 unit, 50%+ is 2 units),
+-- written by the GitHub job (greyhounds/bets.py). P/L is in units and empty until it's known.
+create table if not exists public.gh_bets (
+  race_id        text primary key,
+  day            date not null,         -- UK date
+  race_dt        timestamptz not null,
+  track          text not null,
+  grade          text,
+  distance       int,
+  trap           int not null,
+  dog            text,
+  chance         int not null,          -- the model's win chance, %
+  stake          int not null,          -- units
+  status         text not null,         -- pending / won / lost
+  winner         text,                  -- 'T3 Dog Name'
+  result         text,                  -- provisional (Betfair) / official (GBGB)
+  b365           numeric,               -- first bet365 price seen, decimal
+  b365_frac      text,
+  b365_at        text,                  -- UK time it was seen, 'HH:MM'
+  bf_sp          numeric,               -- Betfair SP: the actual one if known, else projected
+  bf_sp_kind     text,                  -- actual / projected
+  bookie_sp      numeric,               -- official bookmaker SP, decimal (winners only)
+  bookie_sp_text text,                  -- as GBGB shows it, e.g. '5/2F'
+  pl_b365        numeric,               -- units at bet365, Best Odds Guaranteed (bigger of bet365 and bookmaker SP)
+  pl_bf_sp       numeric,               -- units at Betfair SP, 5% commission off winnings
+  pl_bookie      numeric,               -- units at bookmaker SP
+  updated_at     timestamptz not null default now()
+);
+create index if not exists gh_bets_day_idx on public.gh_bets(day);
 
 -- Each day's totals, for the page's scoreboard and charts: the page adds days up
 -- rather than loading every race. Favourite and Racing Post are scored on the
@@ -168,12 +214,12 @@ create table if not exists public.gh_bf_session (
 do $$
 declare t text;
 begin
-  foreach t in array array['gh_bf_markets', 'gh_bf_prices', 'gh_bf_results', 'gh_races', 'gh_model', 'gh_bf_session'] loop
+  foreach t in array array['gh_bf_markets', 'gh_bf_results', 'gh_bf_sp', 'gh_bet365', 'gh_races', 'gh_bets', 'gh_model', 'gh_bf_session'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from public, anon, authenticated', t);
     execute format('grant all on public.%I to service_role', t);
   end loop;
-  foreach t in array array['gh_races', 'gh_model', 'gh_bf_markets'] loop
+  foreach t in array array['gh_races', 'gh_bets', 'gh_model', 'gh_bf_markets'] loop
     execute format('grant select on public.%I to authenticated', t);
     execute format('drop policy if exists "signed in owner reads" on public.%I', t);
     execute format('create policy "signed in owner reads" on public.%I for select to authenticated using (public.my_user_id() is not null)', t);

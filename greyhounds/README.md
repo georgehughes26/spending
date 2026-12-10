@@ -1,34 +1,55 @@
 # Greyhounds
 
-Paper picks only: £1 on each pick at SP, scored against the favourite and Racing Post's pick in the same races. Results show on the app's **Greyhounds** page (`/greyhounds`), which also shows the model's and the favourite's bets at Betfair SP, with 5% commission taken off winnings. Live races get their Betfair SP on the day. Replays get it from Betfair's historic data (`bf_hist`), which runs to 3 Dec 2026.
+Paper picks only. Results show on the app's **Greyhounds** page (`/greyhounds`), which has two views:
 
-The page's **Bets** view follows one betting rule, on trial: a bet is any model pick with a win chance of 35% or more, 1 unit each, scored at Betfair SP and at the bookmakers' SP. The threshold and the stake are `BET_RULE` in `src/lib/greyhounds.js`; change them there and the page follows. Only the page uses them: the job and the database don't.
+- **Picks**: £1 on each pick at SP, scored against the favourite and Racing Post's pick in the same races, and at Betfair SP with 5% commission taken off winnings.
+- **Bets**: the betting rule, in units.
+
+## The bet rule
+
+The model (v4.1) picks one dog a race, once a day. That pick is a bet when its win chance is **40% or more (1 unit)**, or **50% or more (2 units)**. Races where fewer than half the dogs have form (coverage under 0.5) get no bet. Each bet is scored three ways:
+
+| Price | Where it comes from | How it pays |
+|---|---|---|
+| **bet365** | The first price seen at bet365, from MoviOdds (`MOVIODDS_API_KEY`). Looked for every 15 minutes from 09:00 UK time until the race, then never changed. | Best Odds Guaranteed: the better of that price and the bookmaker SP. |
+| **Betfair SP** | Betfair's SP once the race is settled. Before that, Betfair's projected SP (its near price), saved every 5 minutes up to the off and shown as *projected*. | 5% commission off winnings. |
+| **Bookmaker SP** | The official SP from GBGB's results. | As is. |
+
+A loser costs its stake at every price. In a dead heat a winner is paid its share (1 / the number of winners). A price that's missing leaves that bet out of that price's total.
+
+The rule is in `bets.py` (`BET_MIN`, `BET_TWO`, `MIN_COVERAGE`, `COMM`). The page's wording uses `BET_RULE` in `src/lib/greyhounds.js`, so change both together. Only live picks from **10 Dec 2026** (`LIVE_START` in `db.py`) are bets.
+
+The page also shows how the rule did on 2026 before going live: `model_v4_test.json`, a walk-forward test where each month was picked by a version of v4.1 trained only on races before that month. That file is copied from the research copy and doesn't change.
 
 ## The live system and research
 
 - **This folder is the live system.** It's what the cloud job runs.
 - **`~/greyhounds` on the Mac is for research only** (model experiments, `bfhist.py`). Changes are copied in here once they're tested.
-- When the cloud job is live, stop `daily.py` on the Mac and run `./schedule_prices.sh --remove` there.
+- When the cloud job is live, stop `daily.py` on the Mac and run `bash schedule_prices.sh --remove` there.
 
 ## What runs where
 
 | Part | Where | When |
 |---|---|---|
-| Betfair: runners, opening prices, same-day results | Supabase Edge Function `greyhounds-betfair` (London), started by `supabase/greyhounds_timer.sql` | Every 15 min, 07:02–22:47 UTC |
-| Everything else: results, replays, form, picks, the page's data | GitHub Actions workflow `Greyhounds` (`.github/workflows/greyhounds.yml`, runs `job.py`), started by `supabase/greyhounds_job_timer.sql` | Every 30 min, 07:10–22:40 UTC |
+| Betfair runners and same-day results, the projected Betfair SPs, and bet365 first prices | Supabase Edge Function `greyhounds-betfair` (London), started by `supabase/greyhounds_timer.sql` | Every 5 min, 07:01–22:56 UTC. bet365 only at :01, :16, :31 and :46 from 09:00 UK time |
+| Everything else: results, replays, form, picks, bets, the page's data | GitHub Actions workflow `Greyhounds` (`.github/workflows/greyhounds.yml`, runs `job.py`), started by `supabase/greyhounds_job_timer.sql` | Every 30 min, 07:10–22:40 UTC |
+
+The Edge Function writes to `gh_bf_markets`, `gh_bf_results`, `gh_bf_sp` (the latest projected SP for each runner, kept 3 days) and `gh_bet365` (first prices). It only asks MoviOdds about bets in `gh_bets` that haven't run and have no price yet, and it stops asking once they all have one. Without the `MOVIODDS_API_KEY` secret it skips bet365 and does the rest.
 
 The job keeps its SQLite database in the private Supabase Storage bucket `greyhounds`, gzipped as `greyhounds.db.gz`. Between runs it's kept in the Actions cache, so it's only downloaded when it has changed. A run uploads it again only if something changed, the database passes its integrity check, and it's no bigger than 45 MB.
 
 Each run of `job.py`:
 
-1. **Betfair data**: copies what the Edge Function saved (`gh_bf_markets`, `gh_bf_prices`, `gh_bf_results`) into the database. The first price seen for each dog is its opening price, and it never changes.
-2. **Official results**: GBGB results for past days. Yesterday and today are asked about at most every 2 hours, older days once a day, and a day is given up on after 10 days.
-3. **Betfair results**: settles finished races straight away with Betfair's result and BSP (shown as `BSP 3.45`), until the official result replaces it.
-4. **Replays**: re-runs any replay day that now has official results.
-5. **Form book**: keeps 7 days of GBGB form.
-6. **Picks**: picks every race today that hasn't started. It waits for yesterday's official results unless it's past 09:30 UK time or a race is less than 45 minutes away. Races where fewer than half the dogs have form are skipped.
-7. **Page**: sends only changed races to `gh_races`.
-8. **Model details**: updates `gh_model` (the tests and the job's status).
+1. **Betfair data**: copies the markets, runners and results the Edge Function saved into the database.
+2. **Prices**: copies the projected Betfair SPs (`bf_projected`, the latest one wins) and the bet365 first prices (`bet365_prices`, the first one stays).
+3. **Official results**: GBGB results for past days. Yesterday and today are asked about at most every 2 hours, older days once a day, and a day is given up on after 10 days.
+4. **Betfair results**: settles finished races straight away with Betfair's result and BSP (shown as `BSP 3.45`), until the official result replaces it.
+5. **Replays**: makes sure every 2026 replay is loaded (see Replays below). Usually there's nothing to do.
+6. **Form book**: keeps 7 days of GBGB form.
+7. **Picks**: picks every race today that hasn't started, with model v4.1 (`model_v4.py`, `model_v4.json`). If v4 fails it falls back to v3, then v2. It waits for yesterday's official results unless it's past 09:30 UK time or a race is less than 45 minutes away. Races where fewer than half the dogs have form are skipped.
+8. **Page**: sends only changed races to `gh_races`.
+9. **Bets**: works out every bet and its units at each price (`bets.py`) and sends only changed ones to `gh_bets`.
+10. **Model details**: updates `gh_model` (the model, the bet rule and its 2026 test, and the job's status).
 
 A step that fails doesn't stop the others. The run then ends with an error naming the step, so it shows red in GitHub. Logs show counts only: no dog names, prices or keys.
 
@@ -38,7 +59,11 @@ A step that fails doesn't stop the others. The run then ends with an error namin
 - **No workarounds for blocked sites**: no VPNs, proxies or rotating IPs.
 - **Fairness**: only form from before a race is used, and a replay day is only ever scored by a model trained before that day.
 - **Trap and trainer win rates** count only the runs in the 150 days before each day (`STATS_DAYS` in `db.py`), so they come out the same in the cloud as in the research copy.
-- Live counting starts on **10 Dec 2026**. 9 Dec is a test day: shown, never counted. Replays (28 Oct–8 Dec) are never mixed into the live totals.
+- Live counting starts on **10 Dec 2026**. 9 Dec is a test day: shown, never counted. Replays (1 Jan–9 Dec 2026, `REPLAY_START` and `REPLAY_END` in `replay.py`) are never mixed into the live totals.
+
+## Replays
+
+Every day from 1 Jan to 9 Dec 2026 is replayed. The picks were worked out on the Mac with the full LightGBM library, each month by a version of v4.1 trained only on races before it, and they're loaded from `replay_v4.csv`. `WF_LABEL` in `replay.py` names that set: change it when a new file replaces the old one, and the days are loaded again. From 10 Dec there are live picks, so nothing later is replayed.
 
 ## The cloud database: seed.py
 
@@ -50,21 +75,23 @@ python3 greyhounds/seed.py ~/greyhounds/greyhounds.db
 
 This reads the research database without changing it, and makes a copy that:
 
-- gives every race the model picked its Betfair SP from `bf_hist`, so replays get Betfair SP figures too (see below),
+- loads the replays from `replay_v4.csv`, so it doesn't matter whether the Mac has replayed them,
+- gives every race the model picked its Betfair SP from `bf_hist` (see below),
+- turns the Mac's 5-minute Betfair snapshots (`price_snaps`) into each dog's last projected SP before the off (`bf_projected`), and drops the snapshots,
 - drops `bf_hist` (and any other table whose name starts with `bf_hist`),
-- keeps races and runs from the last 150 days (`STATS_DAYS`), plus every pick and outcome (and their races),
+- keeps races and runs from the last 150 days (`STATS_DAYS`), plus every race with a pick, its outcome, and every dog's details (`dog_info`),
 - is vacuumed and gzipped.
 
-It writes `greyhounds/seed/greyhounds.db.gz`, which git ignores. Upload that to Storage, bucket `greyhounds`, keeping its name.
+It writes `greyhounds/seed/greyhounds.db.gz`, which git ignores. Upload that to Storage, bucket `greyhounds`, keeping its name. Make it after the day's last race, so the day's results, BSPs and bet365 prices are in it.
 
-**Betfair SP from `bf_hist`:** a race matches the `bf_hist` market at the same track (`venue`) that starts within 3 minutes of it. `market_time` is UTC and `race_dt` is UK time, so BST is allowed for. The market's runners and SPs go where the export reads them for live races (`races.market_id`, `bf_runners`, `bsp`), and the model's and the favourite's dogs are found there by trap. Races that already have a Betfair market are left alone. As a check, seed.py says how many matched races have Betfair's winner as the official winner. On the research copy that was all 4,554.
+**Betfair SP from `bf_hist`:** a race matches the `bf_hist` market at the same track (`venue`) that starts within 3 minutes of it. `market_time` is UTC and `race_dt` is UK time, so BST is allowed for. Each trap's BSP goes into `replay_bsp`, which the page export reads for races with no live Betfair market. As a check, seed.py says how many matched races have Betfair's winner as the official winner. On the research copy they all do. `bf_hist` covers 1 Jan to 3 Dec 2026, so replays after 3 Dec have no Betfair SP.
 
 **The 150 days:** that's the form the trap and trainer win rates count, so the cloud's rates match the research copy's. It counts back from the first day the cloud may still pick: normally today, but if a day in the last 10 still needs its replay or its v1 picks re-picked, from that day. `--days 90` keeps less form, but then the cloud's win rates count fewer runs than the research copy's until it has 150 days of its own. seed.py says so if you use it.
 
-**Size limit:** the job won't use or save a database over 45 MB. The run fails and says so, and the page shows it too. The seed is about 13 MB and new GBGB form adds about 3 MB a month, so that's roughly ten months away. When it happens:
+**Size limit:** the job won't use or save a database over 45 MB. The run fails and says so, and the page shows it too. The seed is about 35 MB (12 MB gzipped). Most of that is the year of replays, which is kept. New form adds about 3 MB a month, so it'll reach the limit in about three months. When it does:
 
 1. Download `greyhounds.db.gz` from the bucket and unzip it.
-2. Run `seed.py` on it. That copy has no `bf_hist`, but the replays keep the Betfair SPs they already have.
+2. Run `seed.py` on it. That copy has no `bf_hist`, but the replays keep the Betfair SPs they already have. It trims the form back to 150 days.
 3. Upload the result.
 
 Do this between 23:00 and 07:00 UTC, when the job isn't running.
@@ -75,6 +102,7 @@ Do this between 23:00 and 07:00 UTC, when the job isn't running.
 |---|---|---|
 | `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | GitHub, Settings, Secrets (already there for the other syncs) | The job reading and writing Supabase |
 | `BETFAIR_APP_KEY`, `BETFAIR_USERNAME`, `BETFAIR_PASSWORD`, `GH_CRON_SECRET` | Supabase, Edge Functions, Secrets | The Betfair function |
+| `MOVIODDS_API_KEY` | Supabase, Edge Functions, Secrets | The bet365 first prices |
 | `greyhounds_cron_secret` (same text as `GH_CRON_SECRET`) | Supabase Vault | The Betfair timer |
 | `github_sync_token` | Supabase Vault (already there) | The job timer starting the workflow |
 
@@ -91,4 +119,4 @@ python3 job.py run
 
 That saves its changes to Storage, like a cloud run.
 
-`replay.py`, `report.py`, `audit.py` and `train.py` work as before against `greyhounds.db`.
+`replay.py`, `report.py` and `bets.py` work as before against `greyhounds.db`. `python3 bets.py` writes the bets to `export/bets.json`.

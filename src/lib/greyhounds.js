@@ -7,16 +7,11 @@ export const LIVE_START = '2026-12-10'
 // Betfair's commission on winnings, already taken off the Betfair SP figures (gh_races.*_pl_bsp).
 export const BSP_COMMISSION = 5
 
-// The betting rule on trial, for the Bets view: a bet is any model pick with a win chance of at
-// least minChance (%), staked flat at `stake` units. Change them here and the page follows.
-export const BET_RULE = { minChance: 35, stake: 1 }
-
-// The model's picks by its own win chance (the bands in the gh_days view). The top one is marked
-// as the rule on trial while the rule starts where it does.
+// The model's picks by its own win chance (the bands in the gh_days view).
 export const BANDS = [
   { key: 'low', label: 'Under 25%' },
   { key: 'mid', label: '25% to 34%' },
-  { key: 'high', label: '35% or more', trial: BET_RULE.minChance === 35 },
+  { key: 'high', label: '35% or more' },
 ]
 
 const pence = (v) => Math.round((Number(v) || 0) * 100)
@@ -40,9 +35,6 @@ export function totals(days) {
     fav: pick('fav'),
     rp: pick('rp'),
     bands: { low: pick('low'), mid: pick('mid'), high: pick('high'), highFav: pick('high_fav') },
-    atOpen: score(count('open_n'), count('open_wins'), money('open_pl')),
-    atSp: score(count('open_n'), count('open_wins'), money('open_sp_pl')),
-    moves: { shortened: count('shortened'), steady: count('steady'), drifted: count('drifted') },
     // like for like: races with an official result and a Betfair SP, at each price
     bsp: {
       model: score(count('model_bsp_n'), count('model_bsp_wins'), money('model_bsp_pl')),
@@ -149,108 +141,100 @@ export function dayTotals(races) {
   }
 }
 
-// ---- bets: the rule on trial (BET_RULE)
+// ---- bets: the live bets (gh_bets), from 10 Dec 2026
 
-// A bet is a model pick the rule takes. Skipped races and picks made after the off are never bets.
-export const isBet = (race, rule = BET_RULE) =>
-  race.model_trap != null &&
-  race.win_chance != null &&
-  race.win_chance >= rule.minChance &&
-  race.status !== 'skipped' &&
-  race.status !== 'not counted'
+// The bet rule. The job decides the bets (greyhounds/bets.py); this is only for the words on the page.
+// The model's top pick is a bet when its win chance is 40 or more (1 unit), or 50 or more (2 units).
+export const BET_RULE = { one: 40, two: 50 }
 
+// The three prices each bet is scored at, and the gh_bets column with its units won or lost there.
+export const PRICES = [
+  { key: 'b365', pl: 'pl_b365', label: 'bet365', prose: 'bet365', title: 'At bet365 (Best Odds Guaranteed)' },
+  { key: 'bf_sp', pl: 'pl_bf_sp', label: 'Betfair SP', prose: 'Betfair SP', title: 'At Betfair SP' },
+  { key: 'bookie', pl: 'pl_bookie', label: 'Bookmaker SP', prose: 'bookmaker SP', title: 'At bookmaker SP' },
+]
+
+const hundredths = (v) => Math.round(Number(v) * 100) // added up in hundredths of a unit, so nothing drifts
 const byRaceTime = (a, b) => Date.parse(a.race_dt) - Date.parse(b.race_dt) || a.race_id.localeCompare(b.race_id)
+export const isSettled = (bet) => bet.status === 'won' || bet.status === 'lost'
 
-// The bets at one price, bet by bet in race order. plOf gives a bet's P/L for 1 unit, or null when
-// that price isn't known for it. Adding up is done in hundredths of a unit and only then scaled by
-// the stake, so nothing drifts. The biggest drop is the largest fall from a high point (the start
-// counts as one) to a later low point; from is -1 when it fell from the start.
-function atPrice(bets, plOf, stake) {
-  const toUnits = (h) => (h * stake) / 100
-  let total = 0
-  let n = 0
-  let wins = 0
-  let peak = { total: 0, i: -1, n: 0 }
-  let drop = null
-  const running = bets.map((b, i) => {
-    const pl = plOf(b)
-    if (pl == null) return null
-    n += 1
-    if (b.model_won === 1) wins += 1
-    total += pence(pl)
-    if (total >= peak.total) peak = { total, i, n }
-    else if (!drop || peak.total - total > drop.size) drop = { size: peak.total - total, from: peak.i, to: i, bets: n - peak.n }
-    return toUnits(total)
-  })
-  const days = bets.filter((b) => plOf(b) != null).map((b) => b.day)
-  return {
-    n,
-    wins,
-    pl: toUnits(total),
-    roi: n ? total / n : null, // % of the stakes: the same for any stake
-    drop: drop && { units: toUnits(drop.size), from: drop.from, to: drop.to, bets: drop.bets },
-    running,
-    first: days[0],
-    last: days.at(-1),
-  }
+// Each price's total over the settled bets that have it: { b365: { n, won, staked, pl }, ... }.
+export function priceTotals(bets) {
+  return Object.fromEntries(
+    PRICES.map((p) => {
+      const list = bets.filter((b) => isSettled(b) && b[p.pl] != null)
+      return [
+        p.key,
+        {
+          n: list.length,
+          won: list.filter((b) => b.status === 'won').length,
+          staked: list.reduce((t, b) => t + Number(b.stake), 0),
+          pl: list.reduce((t, b) => t + hundredths(b[p.pl]), 0) / 100,
+        },
+      ]
+    }),
+  )
 }
 
-// The rule's settled bets, oldest first, at Betfair SP (commission already off model_pl_bsp) and at
-// the bookmakers' SP. Bookmaker SP counts official results only: until the official result comes, a
-// live race's model_pl is at Betfair SP without commission.
-export function betResults(bets, stake = BET_RULE.stake) {
-  const settled = bets.filter((b) => b.model_won === 0 || b.model_won === 1).sort(byRaceTime)
-  const wins = settled.filter((b) => b.model_won === 1).length
-  const bspOf = (b) => b.model_pl_bsp ?? null
-  const spOf = (b) => (b.result_source === 'official' ? b.model_pl ?? null : null)
-  const bsp = atPrice(settled, bspOf, stake)
-  const sp = atPrice(settled, spOf, stake)
-  // like for like, when the two prices don't cover the same bets
-  const same = settled.filter((b) => bspOf(b) != null && spOf(b) != null)
-  return {
-    n: settled.length,
-    wins,
-    strike: settled.length ? (wins / settled.length) * 100 : null,
-    bsp,
-    sp,
-    both: { n: same.length, bsp: atPrice(same, bspOf, stake).pl, sp: atPrice(same, spOf, stake).pl },
-    bets: settled,
-    // one point a bet for the running P/L chart, after a starting point at 0
-    points: [
-      { i: 0, bsp: bsp.n ? 0 : null, sp: sp.n ? 0 : null },
-      ...settled.map((bet, k) => ({ i: k + 1, bet, bsp: bsp.running[k], sp: sp.running[k] })),
-    ],
-  }
+// One row a day, newest first: bets, won, units staked and units at each price (null before any has settled).
+export function betDays(bets) {
+  const days = [...new Set(bets.map((b) => b.day))].sort().reverse()
+  return days.map((day) => {
+    const list = bets.filter((b) => b.day === day)
+    const t = priceTotals(list)
+    return {
+      day,
+      bets: list.length,
+      won: list.filter((b) => b.status === 'won').length,
+      staked: list.reduce((s, b) => s + Number(b.stake), 0),
+      ...Object.fromEntries(PRICES.map((p) => [p.key, t[p.key].n ? t[p.key].pl : null])),
+    }
+  })
+}
+
+// The running profit at each price: one point per settled bet in race order, after a start at 0.
+// A bet without a price leaves that line where it was (null, joined over).
+export function runningProfit(bets) {
+  const settled = bets.filter(isSettled).sort(byRaceTime)
+  const sum = { b365: 0, bf_sp: 0, bookie: 0 }
+  const has = Object.fromEntries(PRICES.map((p) => [p.key, settled.some((b) => b[p.pl] != null)]))
+  const points = [{ i: 0, ...Object.fromEntries(PRICES.map((p) => [p.key, has[p.key] ? 0 : null])) }]
+  settled.forEach((bet, k) => {
+    const point = { i: k + 1, bet }
+    for (const p of PRICES) {
+      if (bet[p.pl] == null) continue
+      sum[p.key] += hundredths(bet[p.pl])
+      point[p.key] = sum[p.key] / 100
+    }
+    points.push(point)
+  })
+  return { points, settled, has }
 }
 
 // One day's bets in race order.
 export const dayBets = (bets, day) => bets.filter((b) => b.day === day).sort(byRaceTime)
 
-// How one bet did, in units at each price (null where that price isn't known yet).
-export function betOutcome(bet, now = Date.now(), stake = BET_RULE.stake) {
-  const o = outcome(bet, now)
-  if (o.tone === 'none') return { tone: o.tone, label: o.label, bsp: null, sp: null }
-  const inUnits = (v) => (v == null ? null : (pence(v) * stake) / 100)
-  return {
-    tone: o.tone,
-    label: o.label,
-    bsp: inUnits(bet.model_pl_bsp),
-    sp: bet.result_source === 'official' ? inUnits(bet.model_pl) : null,
-  }
+// Where a bet stands: Won / Lost / To run / Result due, as a word (never colour alone).
+export function betStatus(bet, now = Date.now()) {
+  if (bet.status === 'won') return { tone: 'won', label: bet.result === 'provisional' ? 'Won (provisional)' : 'Won' }
+  if (bet.status === 'lost') return { tone: 'lost', label: 'Lost' }
+  return { tone: 'none', label: Date.parse(bet.race_dt) > now ? 'To run' : 'Result due' }
 }
+
+// What bet365 pays a winner: its first price, or the bookmaker SP when that's bigger (Best Odds Guaranteed).
+export const bogApplies = (bet) => bet.b365 != null && bet.bookie_sp != null && Number(bet.bookie_sp) > Number(bet.b365)
+
+// A price as bookmakers show it where we have that ('6/4'), else decimal ('2.50').
+export const odds = (v) => (v == null ? '—' : Number(v).toFixed(2))
 
 // ---- words and numbers
 
 const unitFormat = new Intl.NumberFormat('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero' })
-const plainFormat = new Intl.NumberFormat('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 // +2.69, -1.00, 0.00: units won or lost
 export const units = (v) => unitFormat.format(Math.round((v || 0) * 100) / 100 || 0)
 export const unitsText = (v) => `${units(v)} units`
-// a size without a sign, such as a drop
-export const unitSize = (v) => `${plainFormat.format(Math.abs(v || 0))} units`
-// 1 unit, 2 units, 0.5 units
-export const stakeText = (stake = BET_RULE.stake) => `${stake.toLocaleString('en-GB')} unit${stake === 1 ? '' : 's'}`
-export const ruleText = (rule = BET_RULE) => `${rule.minChance}% win chance or more, ${stakeText(rule.stake)} each`
+// 1 unit, 2 units
+export const stakeText = (stake) => `${Number(stake).toLocaleString('en-GB')} unit${Number(stake) === 1 ? '' : 's'}`
 
 export const signed = (v) => formatGBP(v || 0, { pence: true, showSign: true })
 export const percent = (v, showSign = false) =>
@@ -261,6 +245,13 @@ export const races = (n) => `${count(n)} race${n === 1 ? '' : 's'}`
 export const dayLabel = (day) => longDay(day)
 export const shortDay = (day) => dayMonth(day)
 
-// '2026-10-14 to 2026-12-08' -> '14 Oct to 8 Dec'
-export const trainedRange = (text) =>
-  (text || '').split(' to ').map((d) => (/^\d{4}-\d{2}-\d{2}$/.test(d.trim()) ? dayMonth(d.trim()) : d)).join(' to ')
+// '2026-10-14 to 2026-12-08' -> '14 Oct to 8 Dec'. When the dates span more than one year, each keeps its year:
+// '2025-12-15 to 2026-03-09 and 2026-10-14 to 2026-12-08' -> '15 Dec 2025 to 9 Mar 2026 and 14 Oct 2026 to 8 Dec 2026'
+export function trainedRange(text) {
+  const iso = /\d{4}-\d{2}-\d{2}/g
+  const years = new Set(((text || '').match(iso) ?? []).map((d) => d.slice(0, 4)))
+  return (text || '').replace(iso, (d) => (years.size > 1 ? `${dayMonth(d)} ${d.slice(0, 4)}` : dayMonth(d)))
+}
+
+// The replay periods, as words: [['2026-01-05', '2026-03-08'], ['2026-10-28', '2026-12-09']] -> '5 Jan to 8 Mar and 28 Oct to 9 Dec'
+export const periodsText = (periods) => periods.map(([a, b]) => `${dayMonth(a)} to ${dayMonth(b)}`).join(' and ')

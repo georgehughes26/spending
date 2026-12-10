@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useGreyhoundBets, useGreyhoundDays, useGreyhoundRaces } from '../hooks/useGreyhounds'
-import { LIVE_START, dailySeries, daysOf, inPeriod, periodOptions, shortDay, tableDays, totals, ukDay } from '../lib/greyhounds'
+import { LIVE_START, dailySeries, daysOf, inPeriod, periodOptions, periodsText, shortDay, tableDays, totals, ukDay } from '../lib/greyhounds'
 import Card from '../components/Card'
 import { FadeInItem, FadeInStagger } from '../components/motion'
 import { inputClass } from '../components/health/parts'
 import Scoreboard from '../components/greyhounds/Scoreboard'
 import PicksCard from '../components/greyhounds/PicksCard'
 import { DailyProfitCard, RunningProfitCard } from '../components/greyhounds/ProfitCharts'
-import { BandsCard, BspCard, PriceCard } from '../components/greyhounds/InsightCards'
+import { BandsCard, BspCard } from '../components/greyhounds/InsightCards'
 import ModelCard from '../components/greyhounds/ModelCard'
 import BetsView, { BetsIntro } from '../components/greyhounds/BetsView'
 
@@ -16,7 +16,7 @@ const KINDS = [
   { value: 'replay', label: 'Replay' },
 ]
 
-// Picks: every pick with the scoreboard and charts. Bets: only the picks the betting rule takes.
+// Picks: every pick with the scoreboard and charts. Bets: the live bets (40 or more win chance), at three prices.
 const VIEWS = [
   { value: 'picks', label: 'Picks' },
   { value: 'bets', label: 'Bets' },
@@ -144,7 +144,7 @@ export default function GreyhoundsPage() {
   const day = picked.day && dayList.includes(picked.day) ? picked.day : defaultDay
   // each view loads only what it shows
   const { races, error: racesError } = useGreyhoundRaces(kind, view === 'picks' ? day : null)
-  const { bets, error: betsError } = useGreyhoundBets(kind, view === 'bets' && days.length > 0)
+  const { bets, error: betsError } = useGreyhoundBets(view === 'bets')
 
   const counted = useMemo(() => daysOf(days, kind), [days, kind])
   // the last day with a Betfair SP: for replays, where Betfair's historic data ends
@@ -202,44 +202,32 @@ export default function GreyhoundsPage() {
         <FadeInStagger className="flex flex-col gap-5">
           <FadeInItem className="flex flex-col gap-3">
             <ViewSwitch view={view} onView={setView} />
-            <div className="flex flex-wrap items-end gap-3">
-              <KindSwitch kind={kind} onKind={setKind} />
-              {counted.length > 0 && (
-                <label className="min-w-0 flex-1 text-sm text-zinc-400 sm:max-w-52">
-                  <span className="mb-1 block">Period</span>
-                  <select value={period} onChange={(e) => setPeriod(e.target.value)} className={inputClass}>
-                    {periods.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
-                  </select>
-                </label>
-              )}
-            </div>
+            {view === 'picks' && (
+              <div className="flex flex-wrap items-end gap-3">
+                <KindSwitch kind={kind} onKind={setKind} />
+                {counted.length > 0 && (
+                  <label className="min-w-0 flex-1 text-sm text-zinc-400 sm:max-w-52">
+                    <span className="mb-1 block">Period</span>
+                    <select value={period} onChange={(e) => setPeriod(e.target.value)} className={inputClass}>
+                      {periods.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+                    </select>
+                  </label>
+                )}
+              </div>
+            )}
             {view === 'bets' ? (
-              <BetsIntro kind={kind} today={today} liveStart={liveStart} />
+              <BetsIntro liveStart={liveStart} />
             ) : (
               <p className="text-sm text-zinc-400">
                 {kind === 'live'
                   ? `Paper bets only: £1 on each pick at the starting price, against the favourite and Racing Post's pick in the same races. Counting ${today >= liveStart ? 'started' : 'starts'} on ${shortDay(liveStart)}.`
-                  : `Each day from ${shortDay(model?.replay_from ?? '2026-10-28')} re-run by a model that hadn't seen that day. Replays are kept apart from the live totals.`}
+                  : `Each day from ${model?.replay_periods?.length ? periodsText(model.replay_periods) : shortDay(model?.replay_from ?? '2026-10-28')}, re-run by a model that hadn't seen that day. Replays are kept apart from the live totals.`}
               </p>
             )}
           </FadeInItem>
 
           {view === 'bets' && (
-            <BetsView
-              kind={kind}
-              all={bets}
-              error={betsError}
-              day={day}
-              days={dayList}
-              onDay={setDay}
-              today={today}
-              test={test}
-              now={now}
-              liveStart={liveStart}
-              periodDays={stats.days}
-              label={label}
-              bspTo={bspTo}
-            />
+            <BetsView bets={bets} error={betsError} today={today} now={now} liveStart={liveStart} test={model?.bet_test} />
           )}
 
           {view === 'picks' && (total.model.n > 0 ? (
@@ -282,10 +270,7 @@ export default function GreyhoundsPage() {
                 <div className="min-w-0 lg:col-span-2"><RunningProfitCard series={stats.series} /></div>
                 <BandsCard bands={total.bands} />
               </FadeInItem>
-              <FadeInItem className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-                <div className="min-w-0 lg:col-span-2"><DailyProfitCard series={stats.series} /></div>
-                <PriceCard atOpen={total.atOpen} atSp={total.atSp} moves={total.moves} kind={kind} />
-              </FadeInItem>
+              <FadeInItem className="min-w-0"><DailyProfitCard series={stats.series} /></FadeInItem>
             </>
           )}
 

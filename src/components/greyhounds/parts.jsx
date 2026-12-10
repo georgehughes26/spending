@@ -73,12 +73,3 @@ export function DayPicker({ day, days, onDay }) {
     </div>
   )
 }
-
-// Marks the betting rule (BET_RULE) wherever it shows: it hasn't been proven yet.
-export function TrialBadge({ children = 'On trial', className = '' }) {
-  return (
-    <span className={`inline-flex shrink-0 items-center rounded-md border border-neon-yellow/40 px-1.5 py-0.5 text-[11px] font-semibold whitespace-nowrap text-neon-yellow ${className}`}>
-      {children}
-    </span>
-  )
-}

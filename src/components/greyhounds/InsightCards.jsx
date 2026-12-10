@@ -1,16 +1,15 @@
 import Card from '../Card'
-import { Legend, Note } from '../health/parts'
-import { BANDS, BET_RULE, BSP_COMMISSION, count, percent, races, shortDay, signed } from '../../lib/greyhounds'
+import { Note } from '../health/parts'
+import { BANDS, BSP_COMMISSION, count, percent, races, shortDay, signed } from '../../lib/greyhounds'
 import { formatGBP } from '../../utils/format'
 import { ghTheme } from './ghTheme'
-import { Figure, SplitBar, TrialBadge } from './parts'
+import { Figure, SplitBar } from './parts'
 
-// The model's results by its own win chance. The top band is the rule on trial.
+// The model's results by its own win chance.
 export function BandsCard({ bands }) {
   const t = ghTheme
   const biggest = Math.max(1, ...BANDS.map((b) => Math.abs(bands[b.key].roi ?? 0)), Math.abs(bands.highFav.roi ?? 0))
   const fav = bands.highFav
-  const trial = BANDS.some((b) => b.trial)
   return (
     <Card title="Best picks" className="h-full">
       <Note>How the model did by its win chance for the dog it picked. Bars show ROI: losses go left, profits right.</Note>
@@ -18,12 +17,9 @@ export function BandsCard({ bands }) {
         {BANDS.map((b) => {
           const s = bands[b.key]
           return (
-            <li key={b.key} className={b.trial ? '-mx-3 rounded-xl border border-neon-yellow/35 bg-neon-yellow/[0.06] px-3 py-2.5' : 'py-1'}>
+            <li key={b.key} className="py-1">
               <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
-                <span className="font-medium text-zinc-100">
-                  {b.label}
-                  {b.trial && <TrialBadge className="ml-2">Rule on trial</TrialBadge>}
-                </span>
+                <span className="font-medium text-zinc-100">{b.label}</span>
                 <span className="font-semibold text-zinc-100 tabular-nums">{s.n ? signed(s.pl) : '—'}</span>
               </div>
               <SplitBar value={s.roi} biggest={biggest} won={t.won} lost={t.lost} label={`${b.label}: ROI ${percent(s.roi, true)}`} />
@@ -38,12 +34,6 @@ export function BandsCard({ bands }) {
         <p className="mt-4 text-sm text-zinc-300">
           The favourite in those same {count(fav.n)} races: {percent(fav.strike)} won, ROI{' '}
           <span className="font-semibold text-zinc-100">{percent(fav.roi, true)}</span>.
-        </p>
-      )}
-      {trial && (
-        <p className="mt-2 text-xs text-zinc-400">
-          The {BET_RULE.minChance}% line was chosen after looking at the replays, so it isn't proven until live races back it up. The Bets view
-          follows it bet by bet.
         </p>
       )}
     </Card>
@@ -108,55 +98,6 @@ export function BspCard({ bsp, kind, bspTo }) {
         <SpPair label="Model" sp={modelSp} bf={model} showCount={!same} />
         <SpPair label="Favourite" sp={favSp} bf={fav} showCount={!same} />
       </div>
-    </Card>
-  )
-}
-
-// What the model's dogs would have paid at their first Betfair price, against SP.
-export function PriceCard({ atOpen, atSp, moves, kind }) {
-  const t = ghTheme
-  const moved = moves.shortened + moves.steady + moves.drifted
-  if (!atOpen.n) {
-    return (
-      <Card title="Opening price against SP" className="h-full">
-        <p className="text-sm text-zinc-400">
-          {kind === 'replay'
-            ? 'Replays have no opening prices: those are only recorded for live races.'
-            : 'No settled races with an opening price yet. Betfair prices are recorded every 15 minutes before each race.'}
-        </p>
-      </Card>
-    )
-  }
-  const diff = atOpen.pl - atSp.pl
-  const parts = [
-    { key: 'shortened', label: 'Shortened', color: t.won },
-    { key: 'steady', label: 'Steady', color: t.steady },
-    { key: 'drifted', label: 'Drifted', color: t.lost },
-  ]
-  return (
-    <Card title="Opening price against SP" className="h-full">
-      <Note>£1 on the model's dog in the {races(atOpen.n)} where it had a Betfair opening price.</Note>
-      <div className="grid grid-cols-2 gap-4">
-        <Figure label="At the opening price" value={signed(atOpen.pl)} note={`ROI ${percent(atOpen.roi, true)}`} />
-        <Figure label="At SP" value={signed(atSp.pl)} note={`ROI ${percent(atSp.roi, true)}`} />
-      </div>
-      <p className="mt-3 text-sm text-zinc-300">
-        {Math.abs(diff) < 0.005
-          ? 'Both come to the same.'
-          : `Taking the opening price would have been ${formatGBP(Math.abs(diff), { pence: true })} ${diff > 0 ? 'better' : 'worse'} than SP.`}
-      </p>
-      {moved > 0 && (
-        <>
-          <h3 className="mt-5 mb-2 text-sm font-semibold text-zinc-100">Did the model's dogs shorten or drift?</h3>
-          <div className="flex h-4 gap-0.5 overflow-hidden rounded-md" role="img" aria-label={parts.map((p) => `${p.label} ${moves[p.key]}`).join(', ')}>
-            {parts.filter((p) => moves[p.key] > 0).map((p) => <div key={p.key} style={{ flexGrow: moves[p.key], background: p.color }} />)}
-          </div>
-          <Legend items={parts.map((p) => ({ kind: 'bar', color: p.color, label: `${p.label} ${count(moves[p.key])} (${percent((moves[p.key] / moved) * 100)})` }))} />
-          <p className="mt-2 text-xs text-zinc-400">
-            Against its Betfair SP, out of {races(moved)} with both prices. Shortened means the price came in: money came for the dog.
-          </p>
-        </>
-      )}
     </Card>
   )
 }

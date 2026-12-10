@@ -79,6 +79,9 @@ def save_meeting(con, data):
                              "F" if t.get("resultMarketPos") == 1 else "",
                              db._f(t.get("resultSectionalTime")), _btn(t.get("resultBtnDistance")),
                              db._f(t.get("resultDogWeight")), t.get("trainerName")))
+                con.execute("""INSERT OR REPLACE INTO dog_info(dog_id, born, sex, season, sire, dam) VALUES(?,?,?,?,?,?)""",
+                            ("g%s" % t["dogId"], t.get("dogBorn"), t.get("dogSex"), t.get("dogSeason"),
+                             t.get("dogSire"), t.get("dogDam")))
             if not trial:
                 db._save_outcome(con, rid)
                 saved += 1
@@ -120,19 +123,21 @@ def mark_day(con, day, n):
         con.execute("INSERT OR REPLACE INTO gbgb_days(day, races, fetched) VALUES(?,?,?)", (day, n, db.now()))
 
 
-def collect_day(con, day):
+def collect_day(con, day, quiet=False):
     past = day < today()
     meets = meetings_on(day)
     n = 0
     for i, (mid, track) in enumerate(meets, 1):
         data = _get("/results/meeting/%s" % mid, {}, cache_ok=past)
         n += save_meeting(con, data)
-        sys.stdout.write("\r  %s  meetings %d/%d  (%s)          " % (day, i, len(meets), track))
-        sys.stdout.flush()
+        if not quiet:
+            sys.stdout.write("\r  %s  meetings %d/%d  (%s)          " % (day, i, len(meets), track))
+            sys.stdout.flush()
     if meets:
         mark_day(con, day, n)
     con.commit()
-    sys.stdout.write("\r  %s  %d races from %d meetings%s\n" % (day, n, len(meets), " " * 20))
+    if not quiet:
+        sys.stdout.write("\r  %s  %d races from %d meetings%s\n" % (day, n, len(meets), " " * 20))
     return n
 
 
@@ -161,7 +166,10 @@ def settle_live(con, day):
                 winners = [t for t in runners if t.get("resultPosition") == 1]
                 if not winners or not cands:
                     continue
-                dt = datetime.strptime(_dt(r), fmt)
+                try:
+                    dt = datetime.strptime(_dt(r), fmt)
+                except ValueError:
+                    continue  # no start time (a trial): nothing to match
                 best = min(cands, key=lambda c: abs((datetime.strptime(c["race_dt"], fmt) - dt).total_seconds()))
                 if abs((datetime.strptime(best["race_dt"], fmt) - dt).total_seconds()) > 120:
                     continue

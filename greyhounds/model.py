@@ -270,6 +270,14 @@ V2_COLS = ["t_best_gap", "t_best_na", "t_avg_gap", "t_avg_na", "t_last_gap", "t_
            "trap_wr", "trainer_wr", "gmove", "rails_in", "wide_out", "trial_last"]
 _V2 = None
 
+# v3 = v2 plus race comments, times at other distances, first-bend pace and recent form (Dec 2026).
+# Tested walk-forward on autumn 2026 and winter 2025/26 before going live.
+V3_PATH = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "model_v3.json")
+V3_EXTRA = ["trouble_rate", "trouble_last", "unlucky_last", "won_last", "dist_change", "t_any_gap", "t_any_na",
+            "early_rank", "lead_gap", "is_leader", "ins_faster", "out_faster", "squeezed", "trend"]
+V3_COLS = V2_COLS + V3_EXTRA
+_V3 = None
+
 
 def v2_params():
     global _V2
@@ -368,7 +376,74 @@ def design(race, runners, race_dt, stats):
             "wide_out": (1.0 if trap >= 5 else 0.0) * sty / 2.0,
             "trial_last": f["trial_last"],
         })
+    for x, e in zip(X, _v3_extra(race, runners, race_dt, raw, stats.get("std") or {})):
+        x.update(e)
     return X, raw
+
+
+def _v3_extra(race, runners, race_dt, raw, std):
+    """The v3 columns: race comments, times at other distances (scaled by track standards),
+    first-bend pace map and recent form. Track standards (median times) come in stats["std"]."""
+    n = len(runners)
+    tid, dist = str(race["track_id"]), int(race["distance"] or 0)
+    s_here = std.get((tid, dist))
+    per = []
+    for r in runners:
+        prior = [p for p in reversed(r["runs"]) if p["date"] < race_dt and _days(race_dt, p["date"]) <= 120]
+        races_only = [p for p in prior if not p.get("trial")]
+        tr = [has_trouble(p["remarks"]) for p in races_only[-6:]]
+        last = races_only[-1] if races_only else None
+        est = []
+        if s_here:
+            for p in prior[-10:]:
+                if str(p["track_id"]) == tid and int(p["distance"] or 0) != dist and p.get("adj_time"):
+                    so = std.get((tid, int(p["distance"] or 0)))
+                    if so:
+                        est.append(p["adj_time"] * s_here / so)
+        per.append({
+            "trouble_rate": (sum(tr) / len(tr)) if tr else 0.3,
+            "trouble_last": 1.0 if (last and has_trouble(last["remarks"])) else 0.0,
+            "unlucky_last": 1.0 if (last and has_trouble(last["remarks"]) and (last["pos"] or 6) >= 3) else 0.0,
+            "won_last": 1.0 if (last and last["pos"] == 1) else 0.0,
+            "dist_change": 1.0 if (last and int(last["distance"] or 0) != dist) else 0.0,
+            "t_est": min(est) if est else None,
+        })
+    t_any = [f["t_best"] if f["t_best"] is not None else p["t_est"] for f, p in zip(raw, per)]
+    known = [t for t in t_any if t is not None]
+    lo = min(known) if known else None
+    fill = max(t - lo for t in known) if known else 0.5
+    ks = sorted(f["sec_best"] for f in raw if f["sec_best"] is not None)
+    early = []
+    for f in raw:
+        if f["sec_best"] is not None and ks:
+            early.append(-(f["sec_best"] - ks[0]) * 5.0)
+        else:
+            early.append((f["ep"] if f["ep"] is not None else 0.0) - 1.0)
+    order = sorted(range(n), key=lambda i: -early[i])
+    rank = [0] * n
+    for k, i in enumerate(order):
+        rank[i] = k + 1
+    lead_gap = [0.0] * n
+    if n >= 2:
+        lead_gap[order[0]] = min(early[order[0]] - early[order[1]], 2.0)
+    traps = [int(r["trap"]) for r in runners]
+    by_trap = {t: i for i, t in enumerate(traps)}
+    out = []
+    for i, (f, p) in enumerate(zip(raw, per)):
+        ins, outs = by_trap.get(traps[i] - 1), by_trap.get(traps[i] + 1)
+        ins_f = 1.0 if (ins is not None and early[ins] > early[i] + 0.3) else 0.0
+        out_f = 1.0 if (outs is not None and early[outs] > early[i] + 0.3) else 0.0
+        out.append({
+            "trouble_rate": p["trouble_rate"], "trouble_last": p["trouble_last"], "unlucky_last": p["unlucky_last"],
+            "won_last": p["won_last"], "dist_change": p["dist_change"],
+            "t_any_gap": min(t_any[i] - lo, 1.0) if t_any[i] is not None else min(fill, 1.0),
+            "t_any_na": 0.0 if t_any[i] is not None else 1.0,
+            "early_rank": (rank[i] - 1) / max(n - 1, 1),
+            "lead_gap": lead_gap[i], "is_leader": 1.0 if rank[i] == 1 else 0.0,
+            "ins_faster": ins_f, "out_faster": out_f, "squeezed": ins_f * out_f,
+            "trend": (f["t_last"] - f["t_best"]) if (f["t_last"] is not None and f["t_best"] is not None) else 0.0,
+        })
+    return out
 
 
 def score_race_v2(race, runners, race_dt, stats, params):
@@ -386,8 +461,39 @@ def score_race_v2(race, runners, race_dt, stats, params):
     return rows
 
 
+def v3_params():
+    global _V3
+    if _V3 is None and _os.path.exists(V3_PATH):
+        with open(V3_PATH) as f:
+            _V3 = _json.load(f)
+    return _V3
+
+
+def score_race_v4(race, runners, race_dt, stats):
+    """Model v4 (model_v4.py / model_v4.json): boosted trees on the v3 columns plus dog details."""
+    import model_v4
+    X, raw = design(race, runners, race_dt, stats)
+    probs = model_v4.score(race, runners, race_dt, X, stats.get("dogs") or {})
+    rows = []
+    for r, f, p in zip(runners, raw, probs):
+        rows.append({"trap": int(r["trap"]), "dog_id": r.get("dog_id"), "name": r.get("name"),
+                     "t": f["t_best"], "prob": p, "total": round(p, 4)})
+    rows.sort(key=lambda x: (-x["total"], x["trap"]))
+    return rows
+
+
 def pick(race, runners, race_dt, stats):
-    """Use v2 when it has been trained (model_v2.json exists), otherwise v1."""
+    """The newest trained model: v4 (model_v4.json), else v3, else v2, else v1."""
+    try:
+        import model_v4
+        if model_v4.params():
+            return score_race_v4(race, runners, race_dt, stats), "v4"
+    except Exception as e:  # never stop the day's picks: fall back to v3
+        # the error's type only: the job's logs are public, and its message could name a dog
+        print("  ! model v4 failed (%s), using v3" % type(e).__name__)
+    params = v3_params()
+    if params:
+        return score_race_v2(race, runners, race_dt, stats, params), "v3"
     params = v2_params()
     if params:
         return score_race_v2(race, runners, race_dt, stats, params), "v2"

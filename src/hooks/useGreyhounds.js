@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
-import { BET_RULE, isBet } from '../lib/greyhounds'
 
 // The job updates the tables every half hour, so the page reloads every 5
 // minutes and when you come back to it.
@@ -63,42 +62,29 @@ export function useGreyhoundRaces(kind, day) {
   return { races: got?.rows ?? null, error: got?.error ?? null }
 }
 
-// What the Bets view needs of each race.
-const BET_COLUMNS =
-  'race_id,kind,test,race_dt,day,track,grade,distance,status,model_trap,model_pick,win_chance,model_bsp,winner_sp,result_source,model_won,model_pl,model_pl_bsp'
 const PAGE = 1000
 
-// Every bet of one kind (BET_RULE in lib/greyhounds), oldest first, for the Bets view. Supabase
-// sends at most 1,000 rows at a time, so they come in pages. Only loads while `enabled`, and keeps
-// each kind it has loaded, so switching back is instant.
-export function useGreyhoundBets(kind, enabled) {
-  const [byKind, setByKind] = useState({})
+// Every live bet (gh_bets, one row per bet, written by the job), oldest first, for the Bets view.
+// Supabase sends at most 1,000 rows at a time, so they come in pages. Only loads while `enabled`.
+export function useGreyhoundBets(enabled) {
+  const [state, setState] = useState({ rows: null, error: null })
   const load = useCallback(async () => {
     if (!enabled) return
     try {
       const rows = new Map()
       for (let from = 0; ; from += PAGE) {
         const page = await read(
-          supabase
-            .from('gh_races')
-            .select(BET_COLUMNS)
-            .eq('kind', kind)
-            .gte('win_chance', BET_RULE.minChance)
-            .order('race_dt')
-            .order('race_id')
-            .range(from, from + PAGE - 1),
+          supabase.from('gh_bets').select('*').order('race_dt').order('race_id').range(from, from + PAGE - 1),
         )
         for (const r of page) rows.set(r.race_id, r)
         if (page.length < PAGE) break
       }
-      const bets = [...rows.values()].filter((r) => isBet(r))
-      setByKind((s) => ({ ...s, [kind]: { rows: bets, error: null } }))
+      setState({ rows: [...rows.values()], error: null })
     } catch (err) {
-      setByKind((s) => ({ ...s, [kind]: { rows: s[kind]?.rows ?? null, error: err.message } }))
+      setState((s) => ({ rows: s.rows, error: err.message }))
     }
-  }, [kind, enabled])
+  }, [enabled])
   useReload(load)
-  const got = enabled ? byKind[kind] : null
   // bets is null until they've loaded
-  return { bets: got?.rows ?? null, error: got?.error ?? null }
+  return { bets: enabled ? state.rows : null, error: enabled ? state.error : null }
 }

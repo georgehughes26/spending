@@ -4,11 +4,14 @@
 
 The research database on the Mac is too big for Supabase Storage (50 MB a file on the free
 plan), so this copies it and then:
+  - loads the walk-forward replay picks from replay_v4.csv (replay.py), so every replay day is in,
   - gives the races the model picked their Betfair SPs from bf_hist (Betfair's historic data),
     so the page shows replays at Betfair SP too,
+  - turns the Mac's 5-minute Betfair snapshots (price_snaps) into each dog's projected Betfair SP,
+    the last one before the off (bf_projected, as the cloud keeps it), and drops the snapshots,
   - drops the research tables (bf_hist, and any other table starting bf_hist),
   - keeps races and runs from the 150 days of form (db.STATS_DAYS) that the trap and trainer
-    win rates count, plus every pick and outcome and their races,
+    win rates count, plus every race with a pick and its outcome, and every dog's details (dog_info),
   - vacuums it and gzips it.
 The source database is only read, never changed. Upload the .gz to Supabase Storage, bucket
 greyhounds, keeping its name (greyhounds.db.gz). The cloud job refuses a database over 45 MB.
@@ -50,9 +53,9 @@ def add_betfair_sp(con):
     """Gives each race the model picked its runners' Betfair SPs from bf_hist, before that table is dropped.
 
     A race matches the bf_hist market at the same track (venue) that starts within 3 minutes of it.
-    The market's runners and SPs are saved where the export reads them for live races (races.market_id,
-    bf_runners and bsp), and it finds the model's and the favourite's dogs there by trap. Races that
-    already have a Betfair market, the live ones, are left as they are."""
+    Each runner's SP is saved by trap in replay_bsp, a small table (race, trap, SP), which the export
+    reads for races with no Betfair market of their own. Races that already have a Betfair market,
+    the live ones, are left as they are."""
     have = {r[1] for r in con.execute("PRAGMA table_info(bf_hist)")}
     missing = [c for c in BF_HIST_COLS if c not in have]
     if missing:
@@ -86,11 +89,8 @@ def add_betfair_sp(con):
 
     checked = agree = 0
     for rid, mid in found.items():
-        con.execute("UPDATE races SET market_id=? WHERE race_id=?", (mid, rid))
-        con.execute("""INSERT OR IGNORE INTO bf_runners(market_id, selection_id, trap, name)
-                       SELECT market_id, CAST(selection_id AS TEXT), trap, dog FROM bf_hist WHERE market_id=?""", (mid,))
-        con.execute("""INSERT OR IGNORE INTO bsp(market_id, selection_id, bsp, won)
-                       SELECT market_id, CAST(selection_id AS TEXT), bsp, won FROM bf_hist WHERE market_id=? AND bsp > 0""", (mid,))
+        con.execute("""INSERT OR REPLACE INTO replay_bsp(race_id, trap, bsp)
+                       SELECT ?, trap, bsp FROM bf_hist WHERE market_id=? AND trap IS NOT NULL AND bsp > 0""", (rid, mid))
         won = con.execute("SELECT winner_trap FROM outcomes WHERE race_id=?", (rid,)).fetchone()
         if won and won[0]:
             checked += 1
@@ -99,6 +99,21 @@ def add_betfair_sp(con):
     first, last = con.execute("SELECT MIN(market_time), MAX(market_time) FROM bf_hist").fetchone()
     return {"races": len(races), "matched": len(found), "tied": tied, "checked": checked, "agree": agree,
             "from": uk_time(first).date() if first else None, "to": uk_time(last).date() if last else None}
+
+
+def projected_sp(con):
+    """The Mac's price_snaps (every runner every 5 minutes) -> bf_projected: each runner's last projected SP
+    (near price) before the off, which is what the cloud keeps. Returns the number of runners."""
+    if "price_snaps" not in tables(con):
+        return 0
+    con.execute("""INSERT OR REPLACE INTO bf_projected(market_id, selection_id, near, at)
+                   SELECT s.market_id, s.selection_id, s.near, MAX(s.at) FROM price_snaps s
+                   JOIN bf_markets m ON m.market_id = s.market_id
+                   WHERE s.near IS NOT NULL AND s.at < m.race_dt
+                   GROUP BY s.market_id, s.selection_id""")
+    con.execute("DROP TABLE price_snaps")
+    con.commit()
+    return count(con, "bf_projected")
 
 
 def first_day(con):
@@ -124,9 +139,9 @@ def trim(con, cutoff):
         con.execute('DROP TABLE "%s"' % t)
     con.execute("""CREATE TEMP TABLE keep AS
                      SELECT race_id FROM races WHERE substr(race_dt,1,10) >= ?
-                     UNION SELECT race_id FROM picks
-                     UNION SELECT race_id FROM outcomes""", (cutoff,))
+                     UNION SELECT race_id FROM picks""", (cutoff,))
     con.execute("DELETE FROM races WHERE race_id NOT IN (SELECT race_id FROM temp.keep)")
+    con.execute("DELETE FROM outcomes WHERE race_id NOT IN (SELECT race_id FROM temp.keep)")
     con.execute("DELETE FROM runs WHERE race_id NOT IN (SELECT race_id FROM races WHERE substr(race_dt,1,10) >= ?)", (cutoff,))
     con.execute("DROP TABLE temp.keep")
     con.commit()
@@ -170,6 +185,14 @@ def seed(source, work, out, days):
     src.backup(con)
     src.close()
     print("Copied %s (%.1f MB)." % (source, db.size_mb(source)))
+    con.row_factory = sqlite3.Row  # as db.connect() sets it, for replay.py
+    con.executescript(db.SCHEMA)   # the cloud's tables (bf_projected, bet365_prices...), where they're missing
+
+    n = replay.run(con)
+    have = con.execute("""SELECT COUNT(*) FROM picks WHERE mode='replay' AND source='model' AND version=?""",
+                       (replay.WF_LABEL,)).fetchone()[0]
+    print("Replays: %s walk-forward picks (%s), %s of them loaded now from replay_v4.csv."
+          % (format(have, ","), replay.WF_LABEL, format(n, ",")))
 
     if "bf_hist" in tables(con):
         bf = add_betfair_sp(con)
@@ -188,6 +211,9 @@ def seed(source, work, out, days):
     else:
         print("No bf_hist table, so no Betfair SPs were added.")
 
+    n = projected_sp(con)
+    print("Betfair projected SP: %s runners, from the Mac's price snapshots." % format(n, ","))
+
     first = first_day(con)
     cutoff = (date.fromisoformat(first) - timedelta(days=days)).isoformat()
     before, research = trim(con, cutoff)
@@ -200,7 +226,7 @@ def seed(source, work, out, days):
     if research:
         print("Dropped the research tables: %s." % ", ".join("%s (%s rows)" % (t, format(before[t], ",")) for t in research))
     why = "today" if first == date.today().isoformat() else "%s, which the cloud job may still pick or replay" % first
-    print("Kept races and runs from %s on (%d days before %s), plus every pick and outcome:" % (cutoff, days, why))
+    print("Kept races and runs from %s on (%d days before %s), plus every race with a pick and its outcome:" % (cutoff, days, why))
     for t in after:
         print("  %-11s %9s of %s" % (t, format(after[t], ","), format(before.get(t, 0), ",")))
     known = set(re.findall(r"CREATE TABLE IF NOT EXISTS (\w+)", db.SCHEMA))

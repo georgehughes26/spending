@@ -47,9 +47,13 @@ def rows(con):
         fw, fp = res(x["fav_trap"]) if x["fav_trap"] is not None else (None, None)
 
         def betfair(trap):
-            """A dog's Betfair opening price and Betfair SP, when Betfair had the race."""
-            if not x["market_id"] or trap is None:
+            """A dog's Betfair opening price and Betfair SP, when Betfair had the race. A replayed race has no
+            Betfair market here: its Betfair SPs come from Betfair's historic files (replay_bsp, made by seed.py)."""
+            if trap is None:
                 return None, None
+            if not x["market_id"]:
+                b = con.execute("SELECT bsp FROM replay_bsp WHERE race_id=? AND trap=?", (x["race_id"], trap)).fetchone()
+                return None, (b[0] if b else None)
             pr = con.execute("""SELECT p.open_price, b.bsp FROM bf_runners r
                                 LEFT JOIN prices p ON p.market_id=r.market_id AND p.selection_id=r.selection_id
                                 LEFT JOIN bsp b ON b.market_id=r.market_id AND b.selection_id=r.selection_id
@@ -82,7 +86,7 @@ def rows(con):
             "track": x["track"], "grade": x["grade"], "distance": x["distance"],
             "model_trap": x["model_trap"], "model_pick": x["model_name"],
             "model_score": x["model_score"], "margin": x["margin"], "version": x["version"],
-            "win_chance": round(100 * x["model_score"]) if (x["version"] or "").startswith("v2") and x["model_score"] else None,
+            "win_chance": round(100 * x["model_score"]) if (x["version"] or "").startswith(("v2", "v3", "v4")) and x["model_score"] else None,
             "rp_trap": x["rp_trap"], "rp_pick": x["rp_name"],
             "agree": 1 if x["rp_trap"] == x["model_trap"] else 0,
             "coverage": x["coverage"],

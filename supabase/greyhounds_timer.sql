@@ -1,16 +1,18 @@
--- Starts the greyhounds-betfair Edge Function every 15 minutes, 7am to 10:45pm UK time,
+-- Starts the greyhounds-betfair Edge Function every 5 minutes (1, 6, 11 ... past), 7am to 10:56pm UTC,
 -- from Supabase's London region (Betfair only allows UK and some European locations).
+-- Every 5 minutes so Betfair's projected SP is caught just before each off. The run at 1, 16, 31 and
+-- 46 past is the one that asks MoviOdds for bet365 prices, a minute after MoviOdds updates.
 --
 -- First, in Supabase:
---   1. Edge Functions > Secrets: add BETFAIR_APP_KEY, BETFAIR_USERNAME, BETFAIR_PASSWORD
---      and GH_CRON_SECRET (any long random text).
+--   1. Edge Functions > Secrets: add BETFAIR_APP_KEY, BETFAIR_USERNAME, BETFAIR_PASSWORD,
+--      GH_CRON_SECRET (any long random text) and MOVIODDS_API_KEY.
 --   2. Integrations > Vault: add a secret called greyhounds_cron_secret with the SAME text as GH_CRON_SECRET.
 -- Then run this in the SQL Editor. Safe to run again: it replaces the timer.
 -- (pg_cron runs on UTC: in British Summer Time the window shifts an hour, which is fine.)
 create extension if not exists pg_cron with schema pg_catalog;
 create extension if not exists pg_net with schema extensions;
 
-select cron.schedule('greyhounds-betfair', '2,17,32,47 7-22 * * *', $job$
+select cron.schedule('greyhounds-betfair', '1-59/5 7-22 * * *', $job$
   select net.http_post(
     url := 'https://zvundupkryxvjwjghirn.supabase.co/functions/v1/greyhounds-betfair',
     body := '{}'::jsonb,

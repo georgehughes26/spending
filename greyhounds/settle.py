@@ -128,14 +128,14 @@ def repick_v1_with_v2(con):
                     "runs": db.history_runs(con, f["dog_id"], g["race_dt"])} for f in field]
         ranked, version = model.pick({"track_id": g["track_id"], "distance": g["distance"], "grade": g["grade"]},
                                      runners, g["race_dt"], stats_cache[day])
-        if version != "v2":
+        if version not in ("v2", "v3", "v4"):
             continue
         top = ranked[0]
         # keep the original 'created' time: the pick stands for the same pre-race moment
-        con.execute("""UPDATE picks SET trap=?, name=?, score=?, margin=?, version='v2-repick', coverage=?
+        con.execute("""UPDATE picks SET trap=?, name=?, score=?, margin=?, version=?, coverage=?
                        WHERE race_id=? AND mode='live' AND source='model'""",
                     (top["trap"], top["name"], top["total"], round(top["total"] - ranked[1]["total"], 4),
-                     model.coverage(ranked), ra["race_id"]))
+                     version + "-repick", model.coverage(ranked), ra["race_id"]))
         n += 1
     con.commit()
     return n

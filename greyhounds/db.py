@@ -153,6 +153,40 @@ CREATE TABLE IF NOT EXISTS meta (
     key       TEXT PRIMARY KEY,
     value     TEXT
 );
+CREATE TABLE IF NOT EXISTS dog_info (    -- GBGB dog details for model v4 (latest seen)
+    dog_id    TEXT PRIMARY KEY,
+    born      TEXT,
+    sex       TEXT,
+    season    TEXT,
+    sire      TEXT,
+    dam       TEXT
+);
+CREATE TABLE IF NOT EXISTS bet365_prices (  -- first bet365 win price seen for a bet (MoviOdds), never changed
+    race_id   TEXT,
+    trap      INTEGER,
+    price     REAL,
+    frac      TEXT,
+    seen_at   TEXT,          -- UK time, 'YYYY-MM-DD HH:MM'
+    price_ts  TEXT,
+    PRIMARY KEY (race_id, trap)
+);
+CREATE TABLE IF NOT EXISTS bf_projected (  -- Betfair's projected SP (near price): the latest one seen before the off
+    market_id    TEXT,
+    selection_id TEXT,
+    near         REAL,
+    at           TEXT,       -- UK time, 'YYYY-MM-DD HH:MM'
+    PRIMARY KEY (market_id, selection_id)
+);
+CREATE TABLE IF NOT EXISTS replay_bsp (   -- Betfair SP of every runner in a replayed race, from Betfair's historic files (seed.py)
+    race_id   TEXT,
+    trap      INTEGER,
+    bsp       REAL,
+    PRIMARY KEY (race_id, trap)
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS pushed_bets (  -- what the page's gh_bets table holds, so only changes are sent
+    race_id   TEXT PRIMARY KEY,
+    hash      TEXT
+);
 """
 
 
@@ -348,7 +382,36 @@ def stats_before(con, day):
         a = trap.setdefault((t, d, tp), [0, 0]); a[0] += w; a[1] += 1
         if tr:
             b = trainer.setdefault(tr, [0, 0]); b[0] += w; b[1] += 1
-    return {"trap": trap, "trainer": trainer}
+    return {"trap": trap, "trainer": trainer, "std": track_standards(con, start, day), "dogs": dog_details(con)}
+
+
+def dog_details(con):
+    """{normalised dog name: (born, sex, season, sire)} for model v4."""
+    out = {}
+    q = """SELECT ru.name, d.born, d.sex, d.season, d.sire FROM dog_info d
+           JOIN (SELECT dog_id, MAX(name) AS name FROM runs GROUP BY dog_id) ru ON ru.dog_id = d.dog_id"""
+    for name, born, sex, season, sire in con.execute(q):
+        if name:
+            out[norm(name)] = (born or "", sex or "", season or "", sire or "")
+    return out
+
+
+def track_standards(con, start, day):
+    """Median run time at each track and distance over the same window (needs 30+ runs). Used by model v3
+    to scale a dog's time at another distance to today's."""
+    times = {}
+    q = """SELECT ra.track_id, ra.distance, ru.adj_time FROM runs ru JOIN races ra ON ra.race_id = ru.race_id
+           WHERE ra.race_id LIKE 'g%' AND ru.adj_time > 0
+             AND substr(ra.race_dt,1,10) >= ? AND substr(ra.race_dt,1,10) < ?"""
+    for t, d, a in con.execute(q, (start, day)):
+        times.setdefault((str(t), int(d or 0)), []).append(a)
+    out = {}
+    for k, v in times.items():
+        if len(v) >= 30:
+            v.sort()
+            m = len(v) // 2
+            out[k] = v[m] if len(v) % 2 else (v[m - 1] + v[m]) / 2.0
+    return out
 
 
 def save_pick(con, race_id, source, mode, trap, name, score=None, margin=None, version=None, coverage=None):
