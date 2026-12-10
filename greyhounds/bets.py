@@ -10,8 +10,9 @@ Bet rule: the model's top pick at 40%+ win chance = 1 unit, 50%+ = 2 units. Race
 Prices per bet (decimal odds):
   b365       the first bet365 price seen (MoviOdds, via the Edge Function), and b365_at when it was seen
   bookie_sp  our dog's bookmaker SP, won or lost: bet365's on the day (MoviOdds, bet365_results: its SP if
-             placed, else its final price), until GBGB's official one (runs.sp) replaces it the morning after.
-             Only a winner's changes the units.
+             placed with one, else its final price), until GBGB's official one (runs.sp) replaces it the morning
+             after. Only a winner's changes the units, and a winner's is always a real SP: bet365's from its
+             1st place, or GBGB's (the Edge Function never gives a winner its final price instead).
 P/L in units, two ways:
   pl_b365    bet365 with Best Odds Guaranteed: a winner is paid at the bigger of the bet365 price and the
              bookmaker SP (just the bet365 price until the bookmaker SP is known), no commission

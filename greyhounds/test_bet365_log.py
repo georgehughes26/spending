@@ -96,6 +96,8 @@ rows = [
     tick(D, "2026-12-10T09:16:02+00:00", "900001", 3, "Dog Three", 4, "3/1", race_id="R100", scratched=True),
     tick(D, "2026-12-10T18:31:02+00:00", "900001", 1, "Dog One", 2.75, "7/4", race_id="R100", kind="result", pos=2,
          race_status="result_final", sp_frac="7/4", sp_odds=2.75, fav=True),
+    tick(D, "2026-12-10T18:31:02+00:00", "900001", 2, "Dog Two", 3.5, "5/2", race_id="R100", kind="result",
+         race_status="result_final", sp_frac="5/2", sp_odds=3.5),  # saved before 11 Dec: a stand-in SP, unplaced
     tick(D, "2026-12-10T09:01:02+00:00", "900003", 1, "Irish One", 2.5, "6/4", course="Shelbourne Park"),
     tick(T, "2026-12-11T09:01:02+00:00", "900010", 1, "Today", 3, "2/1"),  # today's: stays in the table
 ]
@@ -104,7 +106,7 @@ rows = [
 store = FakeStore(rows)
 bet365_log.run(store, today=T)
 got = file_rows(store, D)
-check("export: yesterday's 6 rows are in bet365/2026-12-10.csv.gz", len(got) == 6, len(got))
+check("export: yesterday's 7 rows are in bet365/2026-12-10.csv.gz", len(got) == 7, len(got))
 check("export: the columns", list(got[0].keys()) == bet365_log.COLUMNS, list(got[0].keys()))
 check("export: yesterday's rows are gone from the table, today's stay",
       [r["day"] for r in store.rows] == [T], [r["day"] for r in store.rows])
@@ -113,8 +115,11 @@ check("export: in check order", [r["check_at"] for r in got] == sorted(r["check_
 first = [r for r in got if r["mv_race_id"] == "900001" and r["check_at"].endswith("09:01:02")]
 check("export: rows from before the race was matched get its race_id", all(r["race_id"] == "R100" for r in first), first)
 check("export: an unmatched race has no race_id", all(r["race_id"] == "" for r in got if r["mv_race_id"] == "900003"))
-res = [r for r in got if r["kind"] == "result"][0]
+res = [r for r in got if r["kind"] == "result" and r["trap"] == "1"][0]
 check("export: a result row", (res["pos"], res["sp_frac"], res["sp_odds"], res["fav"]) == ("2", "7/4", "2.75", "1"), res)
+old = [r for r in got if r["kind"] == "result" and r["trap"] == "2"][0]
+check("export: an unplaced dog's old stand-in SP is blanked, its last price kept",
+      (old["pos"], old["sp_frac"], old["sp_odds"], old["win_frac"]) == ("", "", "", "5/2"), old)
 scr = [r for r in got if r["trap"] == "3"][0]
 check("export: flags as 1/0", (scr["scratched"], scr["suspended"]) == ("1", "0"), scr)
 check("export: whole odds without .0", [r["win_odds"] for r in got if r["trap"] == "1"][0] == "3")
@@ -128,13 +133,13 @@ uploads = store.uploads
 store.rows += [rows[0], rows[2]]
 bet365_log.run(store, today=T)
 check("second export, fewer rows: the file isn't replaced", store.uploads == uploads, store.uploads - uploads)
-check("second export, fewer rows: the file still has 6 rows", len(file_rows(store, D)) == 6, len(file_rows(store, D)))
+check("second export, fewer rows: the file still has 7 rows", len(file_rows(store, D)) == 7, len(file_rows(store, D)))
 check("second export, fewer rows: those rows are removed from the table", [r["day"] for r in store.rows] == [T])
 
 # A late row for the same day: the file gets it and keeps the rest.
 store.rows.append(tick(D, "2026-12-10T22:46:02+00:00", "900003", 2, "Irish Two", 2.75, "7/4", course="Shelbourne Park"))
 bet365_log.run(store, today=T)
-check("a late row: the file is replaced with 7 rows", len(file_rows(store, D)) == 7 and store.uploads == uploads + 1,
+check("a late row: the file is replaced with 8 rows", len(file_rows(store, D)) == 8 and store.uploads == uploads + 1,
       len(file_rows(store, D)))
 
 # Nothing left to write: no calls, no changes.

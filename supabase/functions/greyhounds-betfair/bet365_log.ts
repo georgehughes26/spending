@@ -1,8 +1,8 @@
 // The bet365 log: every UK and Irish greyhound runner's bet365 price from each quarter-hour MoviOdds board,
 // kept for testing price-based betting rules later. A runner gets a row only when something about it changed
 // since the last row saved for it (price, price time, scratched, suspended, favourite, race status, start
-// time...). Once a race has resulted, each runner also gets a result row: its placing and SP, or for a dog
-// that wasn't placed, its final price at the off as its SP. Rows go to gh_bet365_ticks during the day; the
+// time...). Once a race has resulted, each runner also gets a result row: its placing, its last price on the
+// board, and bet365's SP when its placing has one (usually 1st and 2nd only; never a stand-in). Rows go to gh_bet365_ticks during the day; the
 // job writes each finished day to Storage as greyhounds/bet365/YYYY-MM-DD.csv.gz and then removes them.
 // No imports, so it can be tested away from Supabase (supabase/functions/greyhounds-betfair/bet365_log.test.ts).
 
@@ -27,14 +27,14 @@ export type Tick = {
   jump_at: string | null // advertised start
   race_no: number | null
   race_status: string | null // open / off / suspended / result_interim / result_final ...
-  win_frac: string | null // price rows: bet365's price now; result rows: its final price at the off
+  win_frac: string | null // price rows: bet365's price now; result rows: its last price on the board
   win_odds: number | null
   price_ts: string | null // when MoviOdds last saw the price change, as it gives it
   scratched: boolean
   suspended: boolean
   fav: boolean // bet365's favourite
   pos: number | null // result rows: finishing position; empty when unplaced
-  sp_frac: string | null // result rows: the placing's SP, or the final price when unplaced
+  sp_frac: string | null // result rows: bet365's SP from its placing; empty when there's none (unplaced, or a 3rd without one)
   sp_odds: number | null
 }
 
@@ -84,7 +84,7 @@ export function matchRaces(races: any[], ours: any[], matchMs: number) {
 }
 
 // Every row this check could save: one per runner, and once a race has resulted, one result row per runner
-// (every placing, and every runner that wasn't placed with its final price as its SP).
+// (every placing, and every runner that wasn't placed). The SP is only ever bet365's own, from a placing.
 export function boardTicks(races: any[], ids: Map<string, string>, day: string, checkAt: string): Tick[] {
   const out: Tick[] = []
   const seen = new Set<string>()
@@ -129,8 +129,8 @@ export function boardTicks(races: any[], ids: Map<string, string>, day: string, 
           win_frac: final.frac, win_odds: final.odds, price_ts: text(x?.price_ts),
           scratched: x?.scratched === true, suspended: x?.suspended === true, fav: p?.favourite === true || x?.favourite === true,
           pos: p ? num(p.position) : null,
-          sp_frac: p ? text(p.sp_frac) : final.frac,
-          sp_odds: p ? num(p.sp_odds) : final.odds,
+          sp_frac: p ? text(p.sp_frac) : null,
+          sp_odds: p ? num(p.sp_odds) : null,
         })
       }
     }

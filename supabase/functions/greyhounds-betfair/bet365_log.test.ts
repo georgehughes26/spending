@@ -25,6 +25,7 @@ function board(check: number) {
       runner(2, 'Dog Two', '5/2', 3.5, '2026-12-10T09:00:10.2'),
       runner(3, 'Dog Three', '3/1', 4, '2026-12-10T09:00:10.3'),
       runner(5, 'Trap 5 (Hawkfield Echo)', '9/4', 3.25, '2026-12-10T09:00:10.5', { favourite: true }),
+      runner(6, 'Dog Six', '8/1', 9, '2026-12-10T09:00:10.6'),
     ],
   }
   const b: any = { race_id: '900002', region: '101', date: '20261210', course: 'Kinsley', number: 4, jump_utc: '2026-12-10T13:11:00Z', status: 'open', runners: [] }
@@ -45,6 +46,7 @@ function board(check: number) {
       placings: [
         { position: 1, number: 5, name: 'Hawkfield Echo', sp_frac: '9/4', sp_odds: 3.25, favourite: false },
         { position: 2, number: 1, name: 'Dog One', sp_frac: '7/4', sp_odds: 2.75, favourite: true },
+        { position: 3, number: 2, name: 'Dog Two', derived: true }, // a 3rd bet365 adds without an SP
       ],
     }
     b.status = 'result_interim'
@@ -92,8 +94,8 @@ const find = (rows: Tick[], kind: string, race: string, trap: number) => rows.fi
 // Check 1: every runner of today's UK and Irish races, none of B (no runners), D (Australia) or E (tomorrow).
 const r1 = run(1)
 check('check 1: 3 races on the board today (A, B with no runners, C)', r1.races === 3, r1.races)
-check('check 1: a row for each of the 6 runners', r1.rows.length === 6 && r1.changes === 6, r1.rows.length)
-check('check 1: 6 runners priced', r1.priced === 6, r1.priced)
+check('check 1: a row for each of the 7 runners', r1.rows.length === 7 && r1.changes === 7, r1.rows.length)
+check('check 1: 7 runners priced', r1.priced === 7, r1.priced)
 check('check 1: no races of ours yet, so no race_id', r1.rows.every((t) => t.race_id === null))
 check('check 1: dog name without "Trap 5 (...)"', find(r1.rows, 'price', '900001', 5)[0]?.dog === 'Hawkfield Echo')
 check('check 1: the favourite is marked', find(r1.rows, 'price', '900001', 5)[0]?.fav === true)
@@ -105,28 +107,32 @@ check('check 2: only the 2 changed runners get a row', r2.rows.length === 2, r2.
 const t1 = find(r2.rows, 'price', '900001', 1)[0]
 check('check 2: the changed price is 7/4 (2.75) with its new price time', t1?.win_frac === '7/4' && t1?.win_odds === 2.75 && t1?.price_ts === '2026-12-10T09:12:44.0', t1)
 check('check 2: the scratched dog is saved as scratched', find(r2.rows, 'price', '900001', 3)[0]?.scratched === true)
-check('check 2: an unchanged price gets no row', !find(r2.rows, 'price', '900001', 2).length && !find(r2.rows, 'price', '900001', 5).length)
+check('check 2: an unchanged price gets no row', !find(r2.rows, 'price', '900001', 2).length && !find(r2.rows, 'price', '900001', 5).length && !find(r2.rows, 'price', '900001', 6).length)
 check('check 2: the race is matched to ours (R100) now', r2.rows.every((t) => t.race_id === 'R100'))
 check('check 2: the race with no runners still has no rows', !r2.rows.some((t) => t.mv_race_id === '900002'))
-check('check 2: 5 runners priced (the scratched one isn\'t)', r2.priced === 5, r2.priced)
+check('check 2: 6 runners priced (the scratched one isn\'t)', r2.priced === 6, r2.priced)
 
 // Check 3: both results arrive.
 const r3 = run(3)
 const res = r3.rows.filter((t) => t.kind === 'result')
 check('check 3: 2 results saved', r3.results === 2, r3.results)
-check('check 3: a result row for each of A\'s 4 runners and B\'s 2 placings', res.length === 6, res.map((t) => `${t.mv_race_id} T${t.trap}`))
+check('check 3: a result row for each of A\'s 5 runners and B\'s 2 placings', res.length === 7, res.map((t) => `${t.mv_race_id} T${t.trap}`))
 const win = find(res, 'result', '900001', 5)[0]
 check('check 3: the winner: 1st at 9/4', win?.pos === 1 && win?.sp_frac === '9/4' && win?.sp_odds === 3.25, win)
 const second = find(res, 'result', '900001', 1)[0]
 check('check 3: 2nd at 7/4, favourite from its placing', second?.pos === 2 && second?.sp_frac === '7/4' && second?.fav === true, second)
-const unplaced = find(res, 'result', '900001', 2)[0]
-check('check 3: an unplaced dog: no position, its final price (5/2) as its SP', unplaced?.pos === null && unplaced?.sp_frac === '5/2' && unplaced?.sp_odds === 3.5 && unplaced?.win_frac === '5/2', unplaced)
+const third = find(res, 'result', '900001', 2)[0]
+check('check 3: a 3rd with no SP: its position, its last price (5/2), and no SP', third?.pos === 3 && third?.win_frac === '5/2' && third?.win_odds === 3.5 && third?.sp_frac === null && third?.sp_odds === null, third)
+const unplaced = find(res, 'result', '900001', 6)[0]
+check('check 3: an unplaced dog: no position, its last price (8/1), and no SP', unplaced?.pos === null && unplaced?.win_frac === '8/1' && unplaced?.sp_frac === null && unplaced?.sp_odds === null, unplaced)
+check('check 3: the winner\'s last price is kept as well as its SP', win?.win_frac === '9/4' && win?.sp_frac === '9/4')
+check('check 3: every SP saved comes from a placing with one', res.every((t) => t.sp_odds === null || t.pos !== null))
 const scratched = find(res, 'result', '900001', 3)[0]
 check('check 3: the scratched dog: no position and no SP', scratched?.scratched === true && scratched?.pos === null && scratched?.sp_odds === null, scratched)
 const bee = find(res, 'result', '900002', 2)[0]
 check('check 3: the race with no runners gets its placings, named without "Trap 2 (...)"', bee?.pos === 1 && bee?.dog === 'Bee Dog' && bee?.sp_frac === '3/1' && bee?.win_odds === null, bee)
 check('check 3: that race is matched by its placings now (R200)', res.filter((t) => t.mv_race_id === '900002').every((t) => t.race_id === 'R200'))
-check('check 3: A\'s 4 runners get a price row too, as the race status changed', r3.changes === 4 && find(r3.rows, 'price', '900001', 1)[0]?.race_status === 'result_final', r3.changes)
+check('check 3: A\'s 5 runners get a price row too, as the race status changed', r3.changes === 5 && find(r3.rows, 'price', '900001', 1)[0]?.race_status === 'result_final', r3.changes)
 
 // Check 4: the same board again: nothing new.
 const r4 = run(4)

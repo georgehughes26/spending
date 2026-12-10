@@ -10,8 +10,8 @@
 //   4. bet365's same-day results from MoviOdds, on the same checks, for every one of today's races on the
 //      page (not just the bets): while one has started without a final bet365 result or an official one, for
 //      up to an hour after the day's last race. The placings (usually 1st and 2nd, with SPs), the favourite and,
-//      when a bet's dog wasn't placed, its own final price, replace the race's rows when they change
-//      (gh_bet365_results), so every bet gets an SP the same day, won or lost.
+//      when a bet's dog wasn't placed or was placed below 1st with no SP, its own final price, replace the race's
+//      rows when they change (gh_bet365_results), so every bet gets an SP the same day, won or lost.
 //   5. the bet365 log (bet365_log.ts): every UK and Irish runner's price from each of those boards, a row
 //      whenever it changes, and every runner's result, to gh_bet365_ticks. For that, the board is asked for on
 //      every one of those checks until an hour after the day's last race (Irish ones included), whether or not
@@ -244,8 +244,9 @@ function matchResults(all: any[], ours: any[]) {
 // first, then any trap no longer placed removed, so a failed write never leaves a race with none. Returns how
 // many races were saved. The favourite (fav = 1) is the dog bet365 marks in the race's runners, which covers
 // one that wasn't placed (saved with no position), or failing that, the placing it marks. None marked: no
-// favourite, and the page leaves it unscored. A bet's dog that wasn't placed is saved with no position too,
-// with its final price from the runners as its SP, so a losing bet shows its SP.
+// favourite, and the page leaves it unscored. A bet's dog that wasn't placed (saved with no position), or was
+// placed below 1st with no SP, gets its final price from the runners as its SP, so a losing bet shows one on the
+// day. A winner's SP only ever comes from its placing.
 async function saveBet365Results(sb: Sb, matches: [string, any][], held: any[], bets: any[], now: Date) {
   const num = (v: unknown) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v))
   const same = (x: any) => [x.trap, x.pos, x.name ?? '', x.sp_frac ?? '', num(x.sp), Number(x.fav ?? 0), x.status ?? '', x.resulted_at ?? ''].join('|')
@@ -264,13 +265,16 @@ async function saveBet365Results(sb: Sb, matches: [string, any][], held: any[], 
       rows.set(trap, { ...base, trap, pos: num(p.position), name: dogName(p.name), sp_frac: p.sp_frac ?? '', sp: num(p.sp_odds), fav: favs.has(trap) ? 1 : 0 })
     }
     if (!rows.size) continue
+    // A bet's dog that wasn't placed, or was placed below 1st with no SP (bet365 adds a 3rd without one): its
+    // final price as its SP, keeping its position. Never a winner's: Best Odds Guaranteed only pays on a real SP.
     for (const b of bets) {
-      if (b.race_id !== raceId || rows.has(Number(b.trap))) continue
-      const x = (race.runners ?? []).find((y: any) => Number(y.number) === Number(b.trap) && norm(y.name) === norm(b.dog))
+      const trap = Number(b.trap)
+      const placed = rows.get(trap)
+      if (b.race_id !== raceId || (placed && (placed.pos === 1 || placed.sp !== null || placed.sp_frac))) continue
+      const x = (race.runners ?? []).find((y: any) => Number(y.number) === trap && norm(y.name) === norm(b.dog))
       const sp = num(x?.win_odds)
       if (!x || x.scratched || sp === null || sp <= 1) continue
-      const trap = Number(b.trap)
-      rows.set(trap, { ...base, trap, pos: null, name: dogName(x.name), sp_frac: x.win_frac ?? '', sp, fav: favs.has(trap) ? 1 : 0 })
+      rows.set(trap, { ...base, trap, pos: placed?.pos ?? null, name: placed?.name || dogName(x.name), sp_frac: x.win_frac ?? '', sp, fav: favs.has(trap) ? 1 : 0 })
     }
     for (const x of marked) {
       const trap = num(x.number) as number

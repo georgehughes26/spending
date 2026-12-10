@@ -76,14 +76,14 @@ create table if not exists public.gh_bet365_ticks (
   jump_at      timestamptz,               -- advertised start
   race_no      int,
   race_status  text,                      -- open / off / suspended / result_interim / result_final ...
-  win_frac     text,                      -- price rows: the price now; result rows: the final price at the off
+  win_frac     text,                      -- price rows: the price now; result rows: its last price on the board
   win_odds     numeric,
   price_ts     text,                      -- when MoviOdds last saw the price change, as it gives it
   scratched    boolean not null default false,
   suspended    boolean not null default false,
   fav          boolean not null default false, -- bet365's favourite
   pos          int,                       -- result rows: finishing position; empty: unplaced
-  sp_frac      text,                      -- result rows: the placing's SP, or the final price when unplaced
+  sp_frac      text,                      -- result rows: bet365's SP from its placing only; empty when there's none
   sp_odds      numeric,
   primary key (day, mv_race_id, kind, trap, dog, check_at)
 );

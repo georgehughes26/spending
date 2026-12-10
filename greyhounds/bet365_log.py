@@ -45,9 +45,11 @@ def number(v):
 
 
 def csv_row(r):
-    """A gh_bet365_ticks row -> the file's columns, all text."""
+    """A gh_bet365_ticks row -> the file's columns, all text. An SP is only ever bet365's own, from a placing:
+    rows saved before 11 Dec 2026 gave a dog that wasn't placed its last price instead, so those are blanked."""
     flag = lambda v: "1" if v else "0"
     text = lambda v: "" if v is None else str(v)
+    real_sp = r.get("pos") is not None
     return {
         "check_at": uk_time(r["check_at"], "%Y-%m-%d %H:%M:%S"), "kind": r["kind"], "mv_race_id": text(r["mv_race_id"]),
         "race_id": text(r.get("race_id")), "course": text(r.get("course")),
@@ -55,7 +57,8 @@ def csv_row(r):
         "race_status": text(r.get("race_status")), "trap": number(r["trap"]), "dog": text(r.get("dog")),
         "win_frac": text(r.get("win_frac")), "win_odds": number(r.get("win_odds")), "price_ts": text(r.get("price_ts")),
         "scratched": flag(r.get("scratched")), "suspended": flag(r.get("suspended")), "fav": flag(r.get("fav")),
-        "pos": number(r.get("pos")), "sp_frac": text(r.get("sp_frac")), "sp_odds": number(r.get("sp_odds")),
+        "pos": number(r.get("pos")), "sp_frac": text(r.get("sp_frac")) if real_sp else "",
+        "sp_odds": number(r.get("sp_odds")) if real_sp else "",
     }
 
 
