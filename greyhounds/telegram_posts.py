@@ -1,6 +1,6 @@
 """Posts the bets to a Telegram channel, in units, at bet365 with Best Odds Guaranteed:
 
-  - the day's bets, once they're picked (usually by 09:30), and any bet picked later in the day on its own
+  - the day's bets, once they're picked (by 08:00), and any bet picked later in the day on its own
   - each bet's result, once it's known (the first result on the day, from bet365 or Betfair): won at its odds
     or lost, and the units, without the winner
   - the day's results once they're all in, with the month's and the running total
@@ -146,14 +146,16 @@ def staked(rows):
 
 
 def tally(rows):
+    """The settled bets' units staked, returned (staked plus profit) and won or lost:
+    "10 units staked - 12.50 units returned - +2.50 units"."""
     s = [b for b in rows if settled(b)]
     total = round(sum(units(b) for b in s), 2)
-    return "%d won from %d bet%s, %d %s staked, <b>%s %s</b>" % (
-        sum(b["status"] == "won" for b in s), len(s), "" if len(s) == 1 else "s",
-        staked(s), unit_word(staked(s)), signed(total), unit_word(total))
+    back = round(staked(s) + total, 2)
+    return "%d %s staked - %.2f %s returned - <b>%s %s</b>" % (
+        staked(s), unit_word(staked(s)), back, unit_word(back), signed(total), unit_word(total))
 
 
-def summary_text(day, rows, posted, first_day):
+def summary_text(day, rows, posted, now):
     mine = sorted([b for b in rows if b["race_id"] in posted and b["date"] == day], key=start)
     blocks = ["<b>Results for %s</b>" % short_day(day)]
     for b in mine:
@@ -165,10 +167,9 @@ def summary_text(day, rows, posted, first_day):
             blocks.append("➖ %s\n%s\nno result" % (time_track, trap_dog))
     upto = [b for b in rows if b["race_id"] in posted and b["date"] <= day]
     month = [b for b in upto if b["date"][:7] == day[:7]]
-    blocks.append("\n".join(["Day: " + tally(mine),
+    blocks.append("\n".join(["%s: %s" % ("Today" if day == now.date().isoformat() else short_day(day), tally(mine)),
                               "%s: %s" % (date.fromisoformat(day).strftime("%B"), tally(month)),
-                              "Total since %s: %s" % (short_day(first_day), tally(upto))]))
-    blocks.append("Provisional until the official results the next morning.")
+                              "Total: " + tally(upto)]))
     return "\n\n".join(blocks)
 
 
@@ -253,8 +254,7 @@ def run(con, store, now=None):
             if mine and "day:" + day not in p.posts:
                 late = day < today and now.hour >= SUMMARY_LATE_HOUR
                 if (all(settled(b) for b in mine) and racing_over(con, day, now)) or late:
-                    first = min(p.posts[k]["day"] for k in p.posts if k.startswith(("bets:", "bet:")))
-                    p.post("day:" + day, day, summary_text(day, rows, posted, str(first)[:10]), "day")
+                    p.post("day:" + day, day, summary_text(day, rows, posted, now), "day")
         # Corrections: GBGB's official result the next morning disagreeing with the one posted.
         recent = (now.date() - timedelta(days=3)).isoformat()
         by_id = {b["race_id"]: b for b in rows}

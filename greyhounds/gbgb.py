@@ -102,15 +102,16 @@ def have_day(con, day):
 
 
 def due(con, day):
-    """Whether to ask GBGB about `day` this run. The job runs every half hour, so each day is
-    asked about at most every 2 hours while it's recent (results can come out late), then once a day."""
+    """Whether to ask GBGB about `day` this run. The job runs every 15 minutes; each day is asked about at
+    most every 30 minutes while it's recent, so yesterday's results are found soon after they're out and the
+    morning's picks can go early (one request a time while they aren't), then once a day."""
     from datetime import date, datetime, timedelta
     row = con.execute("SELECT at FROM gbgb_tries WHERE day=?", (day,)).fetchone()
     if not row:
         return True
     hours = (datetime.now() - datetime.strptime(row[0], "%Y-%m-%d %H:%M")).total_seconds() / 3600
     recent = day >= (date.today() - timedelta(days=1)).isoformat()
-    return hours >= (2 if recent else 24)
+    return hours >= (25 / 60 if recent else 24)  # 25 minutes: a run can start a minute or two after the quarter hour
 
 
 def tried(con, day):

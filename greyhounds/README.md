@@ -32,12 +32,12 @@ The page also shows how the rule did on 2026 before going live: `model_v4_test.j
 
 | Part | Where | When |
 |---|---|---|
-| Betfair races, runners and same-day results; bet365 first prices, same-day results and the bet365 log | Supabase Edge Function `greyhounds-betfair` (London), started by `supabase/greyhounds_timer.sql` | Every 5 min, 07:01–23:56 UTC. bet365 only at :01, :16, :31 and :46 from 09:00 UK time |
-| Everything else: results, replays, form, picks, bets, the page's data | GitHub Actions workflow `Greyhounds` (`.github/workflows/greyhounds.yml`, runs `job.py`), started by `supabase/greyhounds_job_timer.sql` | Every 15 min on the quarter hour, 07:00–22:45 UTC |
+| Betfair races, runners and same-day results; bet365 first prices, same-day results and the bet365 log | Supabase Edge Function `greyhounds-betfair` (London), started by `supabase/greyhounds_timer.sql` | Every 5 min, 05:01–23:56 UTC. bet365 only at :01, :16, :31 and :46 from 09:00 UK time |
+| Everything else: results, replays, form, picks, bets, the page's data | GitHub Actions workflow `Greyhounds` (`.github/workflows/greyhounds.yml`, runs `job.py`), started by `supabase/greyhounds_job_timer.sql` | Every 15 min on the quarter hour, 06:00–22:45 UTC |
 
 The Edge Function writes to `gh_bf_markets`, `gh_bf_results`, `gh_bet365` (first prices), `gh_bet365_results` (bet365's same-day results, kept 3 days) and `gh_bet365_ticks` (the bet365 log, below). It asks MoviOdds for the board on every quarter-hour check from 09:00 UK time until an hour after the day's last race (the latest of Betfair's UK races, ours, and the board's own from earlier checks, so Irish ones count), for the log. After that it still asks while a bet in `gh_bets` that hasn't run has no price. That's one request to the MoviOdds board a quarter hour, so about 60 a day and under 1,900 a month, inside the free plan's 5,000. The page reads `gh_bet365` directly for bets the job hasn't copied a price to yet, so a price shows within the next page refresh (5 minutes), not after the job's next run. When a race one of the bets is in shows on MoviOdds with no runners, it asks for that race's own card (at most 3 a check), once bet365 has priced another race at that meeting. A result is matched to one of our races by start time (within 3 minutes) and one of our dogs in its trap (the model's pick, Racing Post's, the bet's dog, or any of Betfair's runners for the race), or failing that, a UK or Irish race at the same course. A race two board races could be is left for the next check. The placings bet365 gives (usually 1st and 2nd, with SPs), the favourite (from the runners, so placed or not) and, for a bet's dog that wasn't placed (a row with no position) or was placed below 1st with no SP (bet365 adds a 3rd without one), its final price from the runners replace the race's rows when they change: about 300 rows a day, removed after 3 days. Without the `MOVIODDS_API_KEY` secret it skips bet365 and does the rest.
 
-The timer runs to 23:56 UTC so that in winter, results and the log can still be looked for an hour after a late last race. The job's last run is 22:45 UTC, so a result saved after that reaches the page at 07:00.
+The timer runs to 23:56 UTC so that in winter, results and the log can still be looked for an hour after a late last race. The job's last run is 22:45 UTC, so a result saved after that reaches the page at 06:00. The Edge Function starts at 05:01 so Betfair's list of the day's races is fresh for the job's first run.
 
 The job keeps its SQLite database in the private Supabase Storage bucket `greyhounds`, gzipped as `greyhounds.db.gz`. Between runs it's kept in the Actions cache, so it's only downloaded when it has changed. A run uploads it again only if something changed, the database passes its integrity check, and it's no bigger than 45 MB.
 
@@ -45,11 +45,11 @@ Each run of `job.py`:
 
 1. **Betfair data**: copies the markets, runners and results the Edge Function saved into the database.
 2. **Prices**: copies the bet365 first prices (`bet365_prices`, the first one stays) and bet365's same-day results (`bet365_results`, a race's rows replaced when they change). Once GBGB's official result is in, a race's bet365 result isn't copied again and is removed, except for the bets' races, so the database doesn't grow by a result for every race.
-3. **Official results**: GBGB results for past days. Yesterday and today are asked about at most every 2 hours, older days once a day, and a day is given up on after 10 days.
+3. **Official results**: GBGB results for past days. Yesterday and today are asked about at most every 30 minutes (one request while yesterday's aren't out, about 20 once they are), older days once a day, and a day is given up on after 10 days.
 4. **Betfair results**: settles finished races straight away with Betfair's result and BSP (shown as `BSP 3.45`), until the official result replaces it. bet365's same-day result comes first, for the bets (`bets.py`) and the page's races (`export_dashboard.py`: the model's, Racing Post's and the favourite's picks): a race with no official result is settled by `bet365_results` when there are rows for it (a dog won if its trap is placed 1st, a dead heat if more than one is, at its bet365 SP), else by Betfair's. Both are marked provisional. The favourite is the dog MoviOdds marks `"favourite": true` in the race's runners, which covers an unplaced one (saved with no position, so it lost), or failing that, the placing it marks. None marked leaves the favourite unscored.
 5. **Replays**: makes sure every 2026 replay is loaded (see Replays below). Usually there's nothing to do.
 6. **Form book**: keeps 7 days of GBGB form.
-7. **Picks**: picks every race today that hasn't started, with model v4.1 (`model_v4.py`, `model_v4.json`). If v4 fails it falls back to v3, then v2. It waits for yesterday's official results unless it's past 09:30 UK time or a race is less than 45 minutes away. Races where fewer than half the dogs have form are skipped.
+7. **Picks**: picks every race today that hasn't started, with model v4.1 (`model_v4.py`, `model_v4.json`). If v4 fails it falls back to v3, then v2. It waits for yesterday's official results unless it's past 08:00 UK time or a race is less than 45 minutes away, so it picks at the first run after they're in (from 06:00), or at 08:00. Races where fewer than half the dogs have form are skipped.
 8. **Page**: sends only changed races to `gh_races`.
 9. **Bets**: works out every bet and its units at each price (`bets.py`) and sends only changed ones to `gh_bets`.
 10. **Telegram**: posts the bets and results to the Telegram channel (see Telegram below). Skipped without its secrets.
@@ -90,9 +90,9 @@ A race that came on the board with no runners has no `price` rows, but gets `res
 
 `telegram_posts.py` posts to a Telegram channel, in units at bet365 with Best Odds Guaranteed (the Bets page's `pl_b365`; a bet that never had a bet365 price counts at the bookmaker SP). Stakes are the bet rule's 1 or 2 units.
 
-- **The day's bets**, once they're picked (usually by 09:30): for each, time and track, then trap and dog, then win chance and stake, each on a line, and at the end the number of bets and units staked. On a day with picks but no bets, "No bets". A bet picked later in the day (a race that came on later) is posted on its own as an added bet.
+- **The day's bets**, once they're picked (by 08:00): for each, time and track, then trap and dog, then win chance and stake, each on a line, and at the end the number of bets and units staked. On a day with picks but no bets, "No bets". A bet picked later in the day (a race that came on later) is posted on its own as an added bet.
 - **Each bet's result**, at the first job run after it's known (the first result on the day, from bet365 or Betfair), so usually 5 to 35 minutes after the race. A winner opens with "OI OIII!" and has a "Won at" line with the odds it was paid at (the bigger of the first bet365 price and the SP); a loser just shows that it lost. Neither names bet365 or Best Odds Guaranteed.
-- **The day's results**, once every bet has one and the day's last race has started: each bet, the day, the month and the total since the first post, each as won from bets, units staked and units won or lost. If a bet never gets a result (a void race), they go out by noon the next day with it marked "no result".
+- **The day's results**, once every bet has one and the day's last race has started: each bet, then today, the month and the total since the first post, each as units staked - units returned - units won or lost (`Today: 10 units staked - 12.50 units returned - +2.50 units`). If a bet never gets a result (a void race), they go out by noon the next day with it marked "no result".
 - **A correction** if GBGB's official result the next morning turns a win into a loss or the other way round. Smaller changes (an official SP beating bet365's under Best Odds Guaranteed) just show in the next totals.
 
 Every bet is posted and counted, as on the Bets page. One whose race had already run when it was posted (the job was late) is marked "already run", and its result follows straight after. What has been posted is kept in Supabase (`gh_telegram`, written before each message is sent), so nothing goes out twice. If Telegram says no (a wrong chat, say), nothing is recorded and it's tried again next run, and the step shows as failed. If Telegram can't be reached, the message may have gone, so it isn't sent again.
@@ -140,7 +140,7 @@ It writes `greyhounds/seed/greyhounds.db.gz`, which git ignores. Upload that to 
 2. Run `seed.py` on it. That copy has no `bf_hist`, but the replays keep the Betfair SPs they already have. It trims the form back to 150 days.
 3. Upload the result.
 
-Do this between 23:00 and 07:00 UTC, when the job isn't running.
+Do this between 23:00 and 06:00 UTC, when the job isn't running.
 
 ## Secrets
 

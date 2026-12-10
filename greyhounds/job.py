@@ -12,7 +12,7 @@ One pass:
   3. Official GBGB results for earlier days, and Betfair's for today's finished races.
   4. Replays, and tops up the form book.
   5. Picks today's races that haven't started, once yesterday's official results are in
-     (or from 9:30, or 45 minutes before the next race, if they're late).
+     (or from 8:00, or 45 minutes before the next race, if they're late).
   6. Sends changed races to gh_races and changed bets to gh_bets (bets.py: 40%+ is 1 unit, 50%+ is 2),
      and the model's details to gh_model, for the page.
   7. Writes each finished day of the bet365 log (gh_bet365_ticks) to Storage as bet365/YYYY-MM-DD.csv.gz and
@@ -47,7 +47,7 @@ import telegram_posts
 from collect import today
 
 BUCKET, FILE = "greyhounds", "greyhounds.db.gz"  # gzipped: about a third of the size
-PICK_BY = "09:30"      # pick by then even if yesterday's official results aren't out yet
+PICK_BY = "08:00"      # pick by then even if yesterday's official results aren't out yet
 PICK_AHEAD_MIN = 45    # ...or this close to the next race
 UK = ZoneInfo("Europe/London")
 
