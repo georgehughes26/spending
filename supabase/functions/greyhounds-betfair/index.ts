@@ -3,27 +3,23 @@
 // supabase/greyhounds_timer.sql. Each run:
 //   1. saves the Betfair list of UK greyhound races and runners (today and early tomorrow)
 //   2. saves same-day results: winner(s) and every runner's Betfair Starting Price (when Betfair gives it)
-//   3. saves Betfair's projected SP (near price) for races starting in the next 10 minutes, or past their
-//      start time but not settled. One row per runner, replaced each run while the market is open, so the
-//      last one before the off is kept (gh_bf_sp).
-//   4. bet365 prices from MoviOdds: from 09:00 UK, on the first run of each quarter hour (MoviOdds updates
+//   3. bet365 prices from MoviOdds: from 09:00 UK, on the first run of each quarter hour (MoviOdds updates
 //      every 15 minutes), and only while one of today's bets that hasn't started has no price. The first
 //      price seen is kept and never changed (gh_bet365). A race that comes on the board with no runners
 //      gets its own card instead (at most 3 a check), once bet365 has priced another race at that meeting.
-//   5. bet365's same-day results from MoviOdds, on the same checks, for every one of today's races on the
+//   4. bet365's same-day results from MoviOdds, on the same checks, for every one of today's races on the
 //      page (not just the bets): while one has started without a final bet365 result or an official one, for
-//      up to an hour after the day's last race. The placings (usually 1st and 2nd, with SPs) and the favourite
-//      replace the race's rows when they change (gh_bet365_results), so winners get an SP the same day.
+//      up to an hour after the day's last race. The placings (usually 1st and 2nd, with SPs), the favourite and,
+//      when a bet's dog wasn't placed, its own final price, replace the race's rows when they change
+//      (gh_bet365_results), so every bet gets an SP the same day, won or lost.
 // Secrets (Edge Functions > Secrets): BETFAIR_APP_KEY, BETFAIR_USERNAME, BETFAIR_PASSWORD, GH_CRON_SECRET,
 // MOVIODDS_API_KEY. Logs show counts only: no dogs, prices or keys.
+// Betfair's projected SP isn't checked any more (Dec 2026): the delayed app key never returns one.
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 
 const API = 'https://api.betfair.com/exchange/betting/rest/v1.0/'
 const LOGIN = 'https://identitysso.betfair.com/api/login'
 const GREYHOUNDS = '4339'
-const SP_AHEAD_MIN = 10 // projected SP for races starting this soon...
-const SP_LATE_MIN = 30 // ...or started up to this long ago but not settled (races often go off late)
-const SP_KEEP_DAYS = 3 // gh_bf_sp rows older than this are removed (the job copies them the same day)
 const MOVIODDS = 'https://moviodds.com/racing?code=greyhound'
 const MOVIODDS_CARD = 'https://moviodds.com/racing/race?id=' // one race's card
 const CARDS_MAX = 3 // race cards asked for at most, each check (MoviOdds' free plan: 5,000 requests a month)
@@ -152,41 +148,6 @@ async function saveResults(sb: Sb) {
   return saved
 }
 
-// Projected Betfair SP: the near price, saved only while the market is open and not in play (before the off).
-async function saveProjectedSp(sb: Sb) {
-  const now = Date.now()
-  const from = new Date(now - SP_LATE_MIN * 60 * 1000).toISOString()
-  const to = new Date(now + SP_AHEAD_MIN * 60 * 1000).toISOString()
-  const { data: markets, error } = await sb.from('gh_bf_markets').select('market_id').gte('race_dt', from).lte('race_dt', to)
-  if (error) throw new Error('Reading races failed')
-  await sb.from('gh_bf_sp').delete().lt('at', new Date(now - SP_KEEP_DAYS * 86400 * 1000).toISOString())
-  if (!markets?.length) return 0
-  const ids = markets.map((m: any) => m.market_id)
-  const { data: done } = await sb.from('gh_bf_results').select('market_id').in('market_id', ids)
-  const doneSet = new Set((done ?? []).map((d: any) => d.market_id))
-  const need = ids.filter((id: string) => !doneSet.has(id))
-  const at = new Date().toISOString()
-  let saved = 0
-  for (let i = 0; i < need.length; i += 20) {
-    const books = await api(sb, 'listMarketBook', { marketIds: need.slice(i, i + 20), priceProjection: { priceData: ['SP_AVAILABLE'] } })
-    const rows = []
-    for (const b of books) {
-      if (b.status !== 'OPEN' || b.inplay) continue
-      for (const r of b.runners ?? []) {
-        const near = r?.sp?.nearPrice
-        if (r.status !== 'ACTIVE' || typeof near !== 'number' || !Number.isFinite(near) || near <= 1) continue
-        rows.push({ market_id: b.marketId, selection_id: String(r.selectionId), near: Math.round(near * 100) / 100, at })
-      }
-    }
-    if (rows.length) {
-      const { error } = await sb.from('gh_bf_sp').upsert(rows, { onConflict: 'market_id,selection_id' })
-      if (error) throw new Error('Saving projected SPs failed')
-      saved += rows.length
-    }
-  }
-  return saved
-}
-
 // UK date and time now: { day: '2026-12-10', hhmm: '09:01', minute: 1 }
 function ukNow(d = new Date()) {
   const f = new Intl.DateTimeFormat('en-GB', {
@@ -280,8 +241,9 @@ function matchResults(all: any[], ours: any[]) {
 // first, then any trap no longer placed removed, so a failed write never leaves a race with none. Returns how
 // many races were saved. The favourite (fav = 1) is the dog bet365 marks in the race's runners, which covers
 // one that wasn't placed (saved with no position), or failing that, the placing it marks. None marked: no
-// favourite, and the page leaves it unscored.
-async function saveBet365Results(sb: Sb, matches: [string, any][], held: any[], now: Date) {
+// favourite, and the page leaves it unscored. A bet's dog that wasn't placed is saved with no position too,
+// with its final price from the runners as its SP, so a losing bet shows its SP.
+async function saveBet365Results(sb: Sb, matches: [string, any][], held: any[], bets: any[], now: Date) {
   const num = (v: unknown) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v))
   const same = (x: any) => [x.trap, x.pos, x.name ?? '', x.sp_frac ?? '', num(x.sp), Number(x.fav ?? 0), x.status ?? '', x.resulted_at ?? ''].join('|')
   const write: any[] = []
@@ -299,6 +261,14 @@ async function saveBet365Results(sb: Sb, matches: [string, any][], held: any[], 
       rows.set(trap, { ...base, trap, pos: num(p.position), name: dogName(p.name), sp_frac: p.sp_frac ?? '', sp: num(p.sp_odds), fav: favs.has(trap) ? 1 : 0 })
     }
     if (!rows.size) continue
+    for (const b of bets) {
+      if (b.race_id !== raceId || rows.has(Number(b.trap))) continue
+      const x = (race.runners ?? []).find((y: any) => Number(y.number) === Number(b.trap) && norm(y.name) === norm(b.dog))
+      const sp = num(x?.win_odds)
+      if (!x || x.scratched || sp === null || sp <= 1) continue
+      const trap = Number(b.trap)
+      rows.set(trap, { ...base, trap, pos: null, name: dogName(x.name), sp_frac: x.win_frac ?? '', sp, fav: favs.has(trap) ? 1 : 0 })
+    }
     for (const x of marked) {
       const trap = num(x.number) as number
       if (!rows.has(trap)) rows.set(trap, { ...base, trap, pos: null, name: dogName(x.name), sp_frac: '', sp: null, fav: 1 })
@@ -426,7 +396,7 @@ async function saveBet365(sb: Sb, log: string[]) {
     if (error) throw new Error('Saving bet365 prices failed')
   }
   const matches = matchResults(all, resNeed)
-  const saved = await saveBet365Results(sb, matches, held, now)
+  const saved = await saveBet365Results(sb, matches, held, bets, now)
   const line = `${priced.length} of ${ukIre.length} UK/IRE races priced; ${need.length} bets needed a price, ${rows.length} found` +
     (cards ? ` (${cards} race card${cards === 1 ? '' : 's'} asked for)` : '') +
     `; ${resNeed.length} races needed a result, ${matches.length} found, ${saved} new or changed`
@@ -457,7 +427,6 @@ Deno.serve(async (req) => {
   if (!failed.length) {
     await part('races', () => saveMarkets(sb))
     await part('results', () => saveResults(sb))
-    await part('projected_sp', () => saveProjectedSp(sb))
   }
   await part('bet365', () => saveBet365(sb, log))
   for (const line of log) console.log(line)

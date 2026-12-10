@@ -154,10 +154,10 @@ export function dayTotals(row) {
 // The model's top pick is a bet when its win chance is 40 or more (1 unit), or 50 or more (2 units).
 export const BET_RULE = { one: 40, two: 50 }
 
-// The three prices each bet is scored at, and the gh_bets column with its units won or lost there.
+// The prices each bet is scored at, and the gh_bets column with its units won or lost there.
+// No Betfair SP for the live bets: Betfair's delayed app key never returns one (the 2026 test still has it).
 export const PRICES = [
   { key: 'b365', pl: 'pl_b365', label: 'bet365', prose: 'bet365', title: 'At bet365 (Best Odds Guaranteed)' },
-  { key: 'bf_sp', pl: 'pl_bf_sp', label: 'Betfair SP', prose: 'Betfair SP', title: 'At Betfair SP' },
   { key: 'bookie', pl: 'pl_bookie', label: 'Bookmaker SP', prose: 'bookmaker SP', title: 'At bookmaker SP' },
 ]
 
@@ -203,7 +203,7 @@ export function betDays(bets) {
 // A bet without a price leaves that line where it was (null, joined over).
 export function runningProfit(bets) {
   const settled = bets.filter(isSettled).sort(byRaceTime)
-  const sum = { b365: 0, bf_sp: 0, bookie: 0 }
+  const sum = Object.fromEntries(PRICES.map((p) => [p.key, 0]))
   const has = Object.fromEntries(PRICES.map((p) => [p.key, settled.some((b) => b[p.pl] != null)]))
   const points = [{ i: 0, ...Object.fromEntries(PRICES.map((p) => [p.key, has[p.key] ? 0 : null])) }]
   settled.forEach((bet, k) => {
@@ -229,7 +229,9 @@ export function betStatus(bet, now = Date.now()) {
 }
 
 // What bet365 pays a winner: its first price, or the bookmaker SP when that's bigger (Best Odds Guaranteed).
-export const bogApplies = (bet) => bet.b365 != null && bet.bookie_sp != null && Number(bet.bookie_sp) > Number(bet.b365)
+// A loser has an SP too, but loses its stake at any price, so this is for winners only.
+export const bogApplies = (bet) =>
+  bet.status === 'won' && bet.b365 != null && bet.bookie_sp != null && Number(bet.bookie_sp) > Number(bet.b365)
 
 // A price as bookmakers show it where we have that ('6/4'), else decimal ('2.50').
 export const odds = (v) => (v == null ? '—' : Number(v).toFixed(2))

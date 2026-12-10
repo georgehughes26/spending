@@ -9,16 +9,15 @@ Bet rule: the model's top pick at 40%+ win chance = 1 unit, 50%+ = 2 units. Race
 (coverage under 0.5) never bet, and only picks made before the off count.
 Prices per bet (decimal odds):
   b365       the first bet365 price seen (MoviOdds, via the Edge Function), and b365_at when it was seen
-  bf_sp      Betfair SP: the actual one if Betfair gave it (bsp), otherwise Betfair's projected SP, the
-             last near price seen before the off (bf_projected). bf_sp_kind says which.
-  bookie_sp  the bookmaker SP, only needed when the dog won: bet365's SP from its same-day result (MoviOdds,
-             bet365_results), until the official one from GBGB replaces it the morning after
-P/L in units, three ways:
+  bookie_sp  our dog's bookmaker SP, won or lost: bet365's on the day (MoviOdds, bet365_results: its SP if
+             placed, else its final price), until GBGB's official one (runs.sp) replaces it the morning after.
+             Only a winner's changes the units.
+P/L in units, two ways:
   pl_b365    bet365 with Best Odds Guaranteed: a winner is paid at the bigger of the bet365 price and the
              bookmaker SP (just the bet365 price until the bookmaker SP is known), no commission
-  pl_bf_sp   Betfair SP, 5% commission off the net profit (in a dead heat, the winning half less the
-             losing half), and none if that's a loss
   pl_bookie  bookmaker SP
+No Betfair SP (Dec 2026): Betfair's delayed app key never returns a projected or actual SP. The 2026 test
+(model_v4_test.json) still has Betfair SP figures, from Betfair's historic files.
 Results: GBGB's official one (outcomes) when it's in. Before that, bet365's same-day result (bet365_results),
 else Betfair's; both are marked provisional. A loser costs its stake at any price. A dead heat splits the stake: outcomes keeps only one of the
 winners, so the others are found by their own finishing position (db.dead_heat_winner).
@@ -29,7 +28,6 @@ import os
 import db
 
 BET_MIN, BET_TWO = 0.40, 0.50
-COMM = 0.05
 MIN_COVERAGE = 0.5
 
 
@@ -39,7 +37,7 @@ def stake_for(chance):
 
 def rows(con):
     out = []
-    q = """SELECT r.race_id, r.race_dt, r.track, r.grade, r.distance, r.market_id,
+    q = """SELECT r.race_id, r.race_dt, r.track, r.grade, r.distance,
                   p.trap, p.name, p.score, p.coverage, p.version, p.created,
                   o.winner_trap, o.winner_name, o.winner_sp, o.n_winners, o.source AS result_source
            FROM picks p JOIN races r ON r.race_id = p.race_id
@@ -52,20 +50,8 @@ def rows(con):
         stake = stake_for(chance)
         if not stake or (x["coverage"] or 0) < MIN_COVERAGE:
             continue
-        sel = None
-        if x["market_id"]:
-            s = con.execute("SELECT selection_id FROM bf_runners WHERE market_id=? AND trap=?", (x["market_id"], x["trap"])).fetchone()
-            sel = s["selection_id"] if s else None
-        actual = proj = None
-        if sel:
-            b = con.execute("SELECT bsp FROM bsp WHERE market_id=? AND selection_id=?", (x["market_id"], str(sel))).fetchone()
-            actual = b["bsp"] if b and b["bsp"] else None
-            n = con.execute("SELECT near FROM bf_projected WHERE market_id=? AND selection_id=?", (x["market_id"], str(sel))).fetchone()
-            proj = n["near"] if n and n["near"] else None
         b365 = con.execute("SELECT price, frac, seen_at FROM bet365_prices WHERE race_id=? AND trap=?",
                            (x["race_id"], x["trap"])).fetchone()
-        bf_sp = actual or proj
-        bf_sp_kind = "actual" if actual else ("projected" if proj else "")
 
         settled = x["winner_trap"] is not None
         won = settled and x["winner_trap"] == x["trap"]
@@ -79,7 +65,6 @@ def rows(con):
         official = x["result_source"] == "gbgb"
         bookie_sp = db.sp_decimal(sp_text) if (won and official) else None
         winner_text = "T%s %s" % (x["winner_trap"], x["winner_name"] or "") if settled else ""
-        have_sp = won and official
         if not official:
             # Same-day result from bet365 (MoviOdds), with its SP. GBGB's official result replaces it the next morning.
             placed = con.execute("SELECT trap, pos, name, sp_frac, sp FROM bet365_results WHERE race_id=?", (x["race_id"],)).fetchall()
@@ -91,16 +76,19 @@ def rows(con):
                 share = 1.0 / len(firsts) if won else 0.0
                 sp_text = mine[0]["sp_frac"] if won else ""
                 bookie_sp = (mine[0]["sp"] or db.sp_decimal(sp_text)) if won else None
-                have_sp = won and bookie_sp is not None
                 winner_text = " / ".join("T%s %s" % (p["trap"], p["name"] or "") for p in firsts)
 
-        def ex_pl(price):
-            if not settled or price is None:
-                return None
-            if not won:
-                return -stake
-            net = stake * ((price - 1) * share - (1 - share))   # dead heat: winning half less losing half
-            return round(net * (1 - COMM) if net > 0 else net, 3)   # Betfair takes commission on net profit only
+        # Our dog's SP even when it lost: GBGB's runs row once official, else bet365's final price on the day.
+        my_sp_text, my_sp = (sp_text, bookie_sp) if (won and bookie_sp) else ("", None)
+        if settled and not my_sp:
+            if official:
+                r = con.execute("SELECT sp FROM runs WHERE race_id=? AND trap=?", (x["race_id"], x["trap"])).fetchone()
+                if r and r[0]:
+                    my_sp_text, my_sp = r[0], db.sp_decimal(r[0])
+            else:
+                r = con.execute("SELECT sp_frac, sp FROM bet365_results WHERE race_id=? AND trap=?", (x["race_id"], x["trap"])).fetchone()
+                if r and r["sp"]:
+                    my_sp_text, my_sp = r["sp_frac"], r["sp"]
 
         b365_pl = None
         if b365 and settled:
@@ -122,11 +110,10 @@ def rows(con):
             "status": ("won" if won else "lost") if settled else "pending",
             "winner": winner_text,
             "result": ("official" if official else "provisional") if settled else "",
-            "bf_sp": bf_sp, "bf_sp_kind": bf_sp_kind,
-            "bookie_sp": round(bookie_sp, 3) if bookie_sp else None, "bookie_sp_text": sp_text if have_sp else "",
+            "bookie_sp": round(my_sp, 3) if my_sp else None, "bookie_sp_text": my_sp_text or "",
             "b365": b365["price"] if b365 else None, "b365_frac": b365["frac"] if b365 else "",
             "b365_at": b365["seen_at"][11:16] if b365 else "", "pl_b365": b365_pl,
-            "pl_bf_sp": ex_pl(bf_sp), "pl_bookie": bookie_pl,
+            "pl_bookie": bookie_pl,
         })
     return out
 

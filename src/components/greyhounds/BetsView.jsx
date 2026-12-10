@@ -39,7 +39,6 @@ const monthName = (m) =>
 // Each price's line on the chart: also told apart by pattern, not colour alone.
 const LINES = {
   b365: { color: ghTheme.model, dash: DASH.model, width: 2.5 },
-  bf_sp: { color: ghTheme.rp, dash: DASH.fav, width: 2 },
   bookie: { color: ghTheme.fav, dash: DASH.rp, width: 2 },
 }
 
@@ -104,17 +103,16 @@ export function BetsIntro({ liveStart }) {
   )
 }
 
-// ---- the three totals
+// ---- the totals at each price
 
 const TILE_NOTE = {
   b365: (n) => `${betCount(n)} settled with a bet365 price. A winner pays the bigger of that price and the bookmaker SP.`,
-  bf_sp: (n) => `${betCount(n)} settled, after ${BSP_COMMISSION}% commission on winnings.`,
   bookie: (n) => `${betCount(n)} settled. A winner counts at bet365's SP on the day, then GBGB's official SP the morning after.`,
 }
 
 function PriceTiles({ totals, unitSize }) {
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       {PRICES.map((p) => {
         const t = totals[p.key]
         return (
@@ -173,20 +171,11 @@ function Bet365({ bet, wide }) {
   )
 }
 
-function BetfairSp({ bet }) {
-  if (bet.bf_sp == null) return <span className="text-zinc-500">—</span>
-  return bet.bf_sp_kind === 'projected' ? (
-    <span className="text-zinc-400 tabular-nums">
-      {odds(bet.bf_sp)} <span className="text-xs">projected</span>
-    </span>
-  ) : (
-    <span className="font-medium text-zinc-100 tabular-nums">{odds(bet.bf_sp)}</span>
-  )
-}
-
+// Our dog's SP, won or lost.
 function BookieSp({ bet }) {
-  if (bet.bookie_sp_text) return <span className="font-medium text-zinc-100 tabular-nums">{bet.bookie_sp_text}</span>
-  if (bet.status === 'lost') return <span className="text-xs text-zinc-400">not needed</span>
+  const sp = bet.bookie_sp_text || (bet.bookie_sp != null ? odds(bet.bookie_sp) : '')
+  if (sp) return <span className="font-medium text-zinc-100 tabular-nums">{sp}</span>
+  if (bet.status === 'lost') return <span className="text-zinc-400">lost</span>
   return <span className="text-zinc-500">—</span>
 }
 
@@ -221,17 +210,12 @@ function BetItem({ bet, now }) {
         <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs text-zinc-400">
           <dt>bet365</dt>
           <dd><Bet365 bet={bet} /></dd>
-          <dt>Betfair SP</dt>
-          <dd><BetfairSp bet={bet} /></dd>
           <dt>Bookmaker SP</dt>
           <dd><BookieSp bet={bet} /></dd>
           {settled && (
             <>
-              <dt>Units</dt>
-              <dd className="flex flex-wrap gap-x-3">
-                <span>bet365 <Units v={bet.pl_b365} /></span>
-                <span>Betfair SP <Units v={bet.pl_bf_sp} /></span>
-              </dd>
+              <dt>Units at bet365</dt>
+              <dd><Units v={bet.pl_b365} /></dd>
             </>
           )}
         </dl>
@@ -245,7 +229,7 @@ function BetTable({ list, now }) {
   const th = 'pb-2 pr-3 font-medium whitespace-nowrap'
   return (
     <div className="-mx-1 overflow-x-auto">
-      <table className="w-full min-w-[60rem] text-left text-sm">
+      <table className="w-full min-w-[52rem] text-left text-sm">
         <thead>
           <tr className="text-xs text-zinc-400">
             <th scope="col" className={th}>Time</th>
@@ -254,11 +238,9 @@ function BetTable({ list, now }) {
             <th scope="col" className={`${th} text-right`}>Chance</th>
             <th scope="col" className={`${th} text-right`}>Units</th>
             <th scope="col" className={th}>bet365</th>
-            <th scope="col" className={th}>Betfair SP</th>
             <th scope="col" className={th}>Bookmaker SP</th>
             <th scope="col" className={th}>Result</th>
-            <th scope="col" className={`${th} text-right`}>Units at bet365</th>
-            <th scope="col" className="pb-2 text-right font-medium whitespace-nowrap">Units at Betfair SP</th>
+            <th scope="col" className="pb-2 text-right font-medium whitespace-nowrap">Units at bet365</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-white/10">
@@ -275,14 +257,12 @@ function BetTable({ list, now }) {
                 <td className="py-2.5 pr-3 text-right text-zinc-300 tabular-nums">{bet.chance}</td>
                 <td className={`py-2.5 pr-3 text-right tabular-nums ${bet.stake > 1 ? 'font-semibold text-zinc-100' : 'text-zinc-300'}`}>{bet.stake}</td>
                 <td className="py-2.5 pr-3 whitespace-nowrap"><Bet365 bet={bet} wide /></td>
-                <td className="py-2.5 pr-3 whitespace-nowrap"><BetfairSp bet={bet} /></td>
                 <td className="py-2.5 pr-3 whitespace-nowrap"><BookieSp bet={bet} /></td>
                 <td className="py-2.5 pr-3">
                   <StatusBadge s={s} />
                   {bet.status === 'lost' && bet.winner && <span className="mt-0.5 block text-xs whitespace-nowrap text-zinc-400">{bet.winner}</span>}
                 </td>
-                <td className="py-2.5 pr-3 text-right"><Units v={bet.pl_b365} /></td>
-                <td className="py-2.5 text-right"><Units v={bet.pl_bf_sp} /></td>
+                <td className="py-2.5 text-right"><Units v={bet.pl_b365} /></td>
               </tr>
             )
           })}
@@ -336,8 +316,7 @@ function DayBetsCard({ bets, day, days, onDay, today, now }) {
       )}
       <p className="mt-4 text-xs text-zinc-400">
         bet365 is the first bet365 price seen for the bet, and when. If the bookmaker SP comes back bigger, that is what bet365 pays (Best
-        Odds Guaranteed), so it shows instead, tagged BOG. Betfair SP is Betfair's projected SP from just before the off until an actual one
-        is known. Units are the profit or loss for the bet's stake.
+        Odds Guaranteed), so it shows instead, tagged BOG. Units are the profit or loss for the bet's stake.
       </p>
     </Card>
   )
@@ -434,7 +413,7 @@ function DaysCard({ bets }) {
   return (
     <Card title="Day by day">
       <div className="-mx-2 overflow-x-auto">
-        <table className="w-full min-w-[36rem] text-left text-sm tabular-nums">
+        <table className="w-full min-w-[30rem] text-left text-sm tabular-nums">
           <caption className="sr-only">Each day's bets, and the units won or lost at each price</caption>
           <thead className="text-xs text-zinc-400">
             <tr className="border-b border-white/10">
@@ -528,13 +507,10 @@ function AboutCard() {
           Guaranteed), with no commission.
         </li>
         <li>
-          <span className="font-medium text-zinc-100">Betfair SP</span> is Betfair's projected SP, checked every 5 minutes and kept from
-          the last check before the off. If Betfair ever gives the actual SP, that replaces it. {BSP_COMMISSION}% commission comes off
-          winnings.
-        </li>
-        <li>
-          <span className="font-medium text-zinc-100">Bookmaker SP</span> is bet365's SP from its result on the day, until GBGB's
-          official SP replaces it the morning after. A losing bet costs its stake at any price. A dead heat splits the stake.
+          <span className="font-medium text-zinc-100">Bookmaker SP</span> is our dog's SP, won or lost: bet365's on the day (from its
+          result, or its final price if the dog wasn't placed), until GBGB's official SP replaces it the morning after. Only a winner's SP
+          changes the units: a losing bet costs its stake at any price, and shows as lost until its SP is known. A dead heat splits the
+          stake.
         </li>
         <li>
           Results on the day come from bet365 through MoviOdds, or from Betfair when bet365 hasn't one yet. Both show as provisional

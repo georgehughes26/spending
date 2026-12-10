@@ -183,13 +183,7 @@ CREATE TABLE IF NOT EXISTS bet365_results (  -- same-day result from bet365 (Mov
     resulted_at TEXT,
     PRIMARY KEY (race_id, trap)
 );
-CREATE TABLE IF NOT EXISTS bf_projected (  -- Betfair's projected SP (near price): the latest one seen before the off
-    market_id    TEXT,
-    selection_id TEXT,
-    near         REAL,
-    at           TEXT,       -- UK time, 'YYYY-MM-DD HH:MM'
-    PRIMARY KEY (market_id, selection_id)
-);
+DROP TABLE IF EXISTS bf_projected;     -- was Betfair's projected SP: the delayed app key never returns one (Dec 2026)
 CREATE TABLE IF NOT EXISTS replay_bsp (   -- Betfair SP of every runner in a replayed race, from Betfair's historic files (seed.py)
     race_id   TEXT,
     trap      INTEGER,

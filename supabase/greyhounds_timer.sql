@@ -1,6 +1,6 @@
 -- Starts the greyhounds-betfair Edge Function every 5 minutes (1, 6, 11 ... past), 7am to 11:56pm UTC,
 -- from Supabase's London region (Betfair only allows UK and some European locations).
--- Every 5 minutes so Betfair's projected SP is caught just before each off. The run at 1, 16, 31 and
+-- Every 5 minutes so Betfair's same-day results come in soon after each race. The run at 1, 16, 31 and
 -- 46 past is the one that asks MoviOdds for bet365 prices and same-day results, a minute after MoviOdds
 -- updates. It runs to 11:56pm so results can still be looked for an hour after a late last race in winter;
 -- in summer that hour is after midnight UK time, when the day's bets are done and MoviOdds isn't asked.

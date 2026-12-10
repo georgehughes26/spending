@@ -7,8 +7,7 @@ plan), so this copies it and then:
   - loads the walk-forward replay picks from replay_v4.csv (replay.py), so every replay day is in,
   - gives the races the model picked their Betfair SPs from bf_hist (Betfair's historic data),
     so the page shows replays at Betfair SP too,
-  - turns the Mac's 5-minute Betfair snapshots (price_snaps) into each dog's projected Betfair SP,
-    the last one before the off (bf_projected, as the cloud keeps it), and drops the snapshots,
+  - drops the Mac's 5-minute Betfair snapshots (price_snaps): the cloud doesn't use them,
   - drops the research tables (bf_hist, and any other table starting bf_hist),
   - keeps races and runs from the 150 days of form (db.STATS_DAYS) that the trap and trainer
     win rates count, plus every race with a pick and its outcome, every winner of their dead heats
@@ -102,19 +101,12 @@ def add_betfair_sp(con):
             "from": uk_time(first).date() if first else None, "to": uk_time(last).date() if last else None}
 
 
-def projected_sp(con):
-    """The Mac's price_snaps (every runner every 5 minutes) -> bf_projected: each runner's last projected SP
-    (near price) before the off, which is what the cloud keeps. Returns the number of runners."""
-    if "price_snaps" not in tables(con):
-        return 0
-    con.execute("""INSERT OR REPLACE INTO bf_projected(market_id, selection_id, near, at)
-                   SELECT s.market_id, s.selection_id, s.near, MAX(s.at) FROM price_snaps s
-                   JOIN bf_markets m ON m.market_id = s.market_id
-                   WHERE s.near IS NOT NULL AND s.at < m.race_dt
-                   GROUP BY s.market_id, s.selection_id""")
-    con.execute("DROP TABLE price_snaps")
-    con.commit()
-    return count(con, "bf_projected")
+def drop_snapshots(con):
+    """Drops the Mac's price_snaps (every runner every 5 minutes). They were kept for Betfair's projected SP,
+    but the delayed app key never returns one (Dec 2026), so the cloud doesn't use them."""
+    if "price_snaps" in tables(con):
+        con.execute("DROP TABLE price_snaps")
+        con.commit()
 
 
 def first_day(con):
@@ -193,7 +185,7 @@ def seed(source, work, out, days):
     src.close()
     print("Copied %s (%.1f MB)." % (source, db.size_mb(source)))
     con.row_factory = sqlite3.Row  # as db.connect() sets it, for replay.py
-    con.executescript(db.SCHEMA)   # the cloud's tables (bf_projected, bet365_prices...), where they're missing
+    con.executescript(db.SCHEMA)   # the cloud's tables (bet365_prices...), where they're missing
 
     n = replay.run(con)
     have = con.execute("""SELECT COUNT(*) FROM picks WHERE mode='replay' AND source='model' AND version=?""",
@@ -218,8 +210,7 @@ def seed(source, work, out, days):
     else:
         print("No bf_hist table, so no Betfair SPs were added.")
 
-    n = projected_sp(con)
-    print("Betfair projected SP: %s runners, from the Mac's price snapshots." % format(n, ","))
+    drop_snapshots(con)
 
     first = first_day(con)
     cutoff = (date.fromisoformat(first) - timedelta(days=days)).isoformat()

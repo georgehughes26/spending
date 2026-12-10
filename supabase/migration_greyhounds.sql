@@ -2,7 +2,7 @@
 -- Run in the Supabase SQL Editor. Safe to run again: it keeps existing data.
 --
 -- Who writes what:
---   gh_bf_markets, gh_bf_results, gh_bf_sp,          <- the greyhounds-betfair Edge Function (Betfair and
+--   gh_bf_markets, gh_bf_results,                    <- the greyhounds-betfair Edge Function (Betfair and
 --   gh_bet365, gh_bet365_results                        MoviOdds, from a UK server)
 --   gh_races, gh_bets, gh_model                      <- the GitHub Actions job (model picks, bets, official GBGB results)
 --   gh_telegram                                      <- the same job: what it has posted to the Telegram channel
@@ -26,16 +26,8 @@ create index if not exists gh_bf_markets_dt_idx on public.gh_bf_markets(race_dt)
 -- Opening prices are no longer kept (Dec 2026): the projected SP and bet365 replaced them.
 drop table if exists public.gh_bf_prices;
 
--- Betfair's projected SP (near price) for each runner: the latest one seen while the market was open,
--- so after the off it's the last one before the off. One row per runner, replaced every 5 minutes.
-create table if not exists public.gh_bf_sp (
-  market_id    text not null,
-  selection_id text not null,
-  near         numeric not null,
-  at           timestamptz not null default now(),
-  primary key (market_id, selection_id)
-);
-create index if not exists gh_bf_sp_at_idx on public.gh_bf_sp(at);
+-- Betfair's projected SP is no longer kept (Dec 2026): the delayed app key never returns one.
+drop table if exists public.gh_bf_sp;
 
 -- The first bet365 price seen for each bet (from MoviOdds). Inserted once, never changed.
 create table if not exists public.gh_bet365 (
@@ -49,12 +41,13 @@ create table if not exists public.gh_bet365 (
 create index if not exists gh_bet365_seen_idx on public.gh_bet365(seen_at);
 
 -- Same-day result from bet365 (MoviOdds) for each of today's races on the page: the placings it gives (usually
--- 1st and 2nd) with their SPs, and the favourite (an unplaced one with no position). Replaced when it changes
+-- 1st and 2nd) with their SPs, the favourite (an unplaced one with no position), and a bet's dog that wasn't
+-- placed (no position, its final price as its SP). Replaced when it changes
 -- (interim, then final); GBGB's result replaces it next morning.
 create table if not exists public.gh_bet365_results (
   race_id      text not null,             -- our race (gh_races.race_id)
   trap         int not null,
-  pos          int,                       -- finishing position; two dogs on 1 is a dead heat; empty: an unplaced favourite
+  pos          int,                       -- finishing position; two dogs on 1 is a dead heat; empty: unplaced (the favourite or a bet's dog)
   name         text,
   sp_frac      text,                      -- bet365's SP as it shows it, e.g. '7/4'
   sp           numeric,                   -- the same as decimal odds
@@ -151,16 +144,18 @@ create table if not exists public.gh_bets (
   b365           numeric,               -- first bet365 price seen, decimal
   b365_frac      text,
   b365_at        text,                  -- UK time it was seen, 'HH:MM'
-  bf_sp          numeric,               -- Betfair SP: the actual one if known, else projected
-  bf_sp_kind     text,                  -- actual / projected
-  bookie_sp      numeric,               -- official bookmaker SP, decimal (winners only)
+  bookie_sp      numeric,               -- our dog's bookmaker SP, decimal, won or lost (bet365's on the day, then GBGB's)
   bookie_sp_text text,                  -- as GBGB shows it, e.g. '5/2F'
   pl_b365        numeric,               -- units at bet365, Best Odds Guaranteed (bigger of bet365 and bookmaker SP)
-  pl_bf_sp       numeric,               -- units at Betfair SP, 5% commission off winnings
   pl_bookie      numeric,               -- units at bookmaker SP
   updated_at     timestamptz not null default now()
 );
 create index if not exists gh_bets_day_idx on public.gh_bets(day);
+-- No Betfair SP for the live bets (Dec 2026): the delayed app key never returns one.
+alter table public.gh_bets
+  drop column if exists bf_sp,
+  drop column if exists bf_sp_kind,
+  drop column if exists pl_bf_sp;
 
 -- Each day's totals, for the page's scoreboard and charts: the page adds days up
 -- rather than loading every race. Favourite and Racing Post are scored on the
@@ -247,7 +242,7 @@ create table if not exists public.gh_bf_session (
 do $$
 declare t text;
 begin
-  foreach t in array array['gh_bf_markets', 'gh_bf_results', 'gh_bf_sp', 'gh_bet365', 'gh_bet365_results', 'gh_races', 'gh_bets', 'gh_model', 'gh_bf_session', 'gh_telegram'] loop
+  foreach t in array array['gh_bf_markets', 'gh_bf_results', 'gh_bet365', 'gh_bet365_results', 'gh_races', 'gh_bets', 'gh_model', 'gh_bf_session', 'gh_telegram'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from public, anon, authenticated', t);
     execute format('grant all on public.%I to service_role', t);

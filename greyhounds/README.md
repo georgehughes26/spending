@@ -7,17 +7,18 @@ Paper picks only. Results show on the app's **Greyhounds** page (`/greyhounds`),
 
 ## The bet rule
 
-The model (v4.1) picks one dog a race, once a day. That pick is a bet when its win chance is **40% or more (1 unit)**, or **50% or more (2 units)**. Win chances are rounded down to a whole percent (`db.chance_pct`), so 49.96% shows as 49 on a 1-unit bet. Races where fewer than half the dogs have form (coverage under 0.5) get no bet. Each bet is scored three ways:
+The model (v4.1) picks one dog a race, once a day. That pick is a bet when its win chance is **40% or more (1 unit)**, or **50% or more (2 units)**. Win chances are rounded down to a whole percent (`db.chance_pct`), so 49.96% shows as 49 on a 1-unit bet. Races where fewer than half the dogs have form (coverage under 0.5) get no bet. Each bet is scored two ways:
 
 | Price | Where it comes from | How it pays |
 |---|---|---|
 | **bet365** | The first price seen at bet365, from MoviOdds (`MOVIODDS_API_KEY`). Looked for every 15 minutes from 09:00 UK time until the race, then never changed. | Best Odds Guaranteed: the better of that price and the bookmaker SP. |
-| **Betfair SP** | Betfair's SP once the race is settled. Before that, Betfair's projected SP (its near price), saved every 5 minutes up to the off and shown as *projected*. | 5% commission off winnings. |
-| **Bookmaker SP** | bet365's SP from its result on the day (MoviOdds), until GBGB's official SP replaces it the morning after. | As is. |
+| **Bookmaker SP** | Our dog's SP, won or lost. On the day, bet365's from its result (MoviOdds): the SP if the dog was placed, else its final price. GBGB's official SP (`runs.sp`) replaces it the morning after. | As is. |
 
-A loser costs its stake at every price. In a dead heat every winner counts, paid its share (1 / the number of winners), and Betfair's commission comes off the net: the winning share less the losing share, with none if that's a loss. A price that's missing leaves that bet out of that price's total.
+A loser costs its stake at every price, so only a winner's SP changes the units. The Bets view shows a loser's SP too, or *lost* until it's known. In a dead heat every winner counts, paid its share (1 / the number of winners). A price that's missing leaves that bet out of that price's total.
 
-The rule is in `bets.py` (`BET_MIN`, `BET_TWO`, `MIN_COVERAGE`, `COMM`). The page's wording uses `BET_RULE` in `src/lib/greyhounds.js`, so change both together. Only live picks from **10 Dec 2026** (`LIVE_START` in `db.py`) are bets.
+There's no Betfair SP for the live bets: Betfair's delayed app key never returns a projected SP (none in 43,562 checks on 10 Dec 2026), so the Edge Function stopped asking. The 2026 test below still shows Betfair SP, because those figures come from Betfair's historic files.
+
+The rule is in `bets.py` (`BET_MIN`, `BET_TWO`, `MIN_COVERAGE`). The page's wording uses `BET_RULE` in `src/lib/greyhounds.js`, so change both together. Only live picks from **10 Dec 2026** (`LIVE_START` in `db.py`) are bets.
 
 The page also shows how the rule did on 2026 before going live: `model_v4_test.json`, a walk-forward test where each month was picked by a version of v4.1 trained only on races before that month. That file is copied from the research copy and doesn't change.
 
@@ -31,10 +32,10 @@ The page also shows how the rule did on 2026 before going live: `model_v4_test.j
 
 | Part | Where | When |
 |---|---|---|
-| Betfair runners and same-day results, the projected Betfair SPs, and bet365 first prices and same-day results | Supabase Edge Function `greyhounds-betfair` (London), started by `supabase/greyhounds_timer.sql` | Every 5 min, 07:01–23:56 UTC. bet365 only at :01, :16, :31 and :46 from 09:00 UK time |
+| Betfair races, runners and same-day results, and bet365 first prices and same-day results | Supabase Edge Function `greyhounds-betfair` (London), started by `supabase/greyhounds_timer.sql` | Every 5 min, 07:01–23:56 UTC. bet365 only at :01, :16, :31 and :46 from 09:00 UK time |
 | Everything else: results, replays, form, picks, bets, the page's data | GitHub Actions workflow `Greyhounds` (`.github/workflows/greyhounds.yml`, runs `job.py`), started by `supabase/greyhounds_job_timer.sql` | Every 30 min, 07:10–22:40 UTC |
 
-The Edge Function writes to `gh_bf_markets`, `gh_bf_results`, `gh_bf_sp` (the latest projected SP for each runner, kept 3 days), `gh_bet365` (first prices) and `gh_bet365_results` (bet365's same-day results, kept 3 days). It only asks MoviOdds while a bet in `gh_bets` that hasn't run has no price, or one of today's races on the page (`gh_races`, about 120 a day, not just the bets) has run with no final bet365 result and no official one, and it stops looking for results an hour after the day's last race. That's one request to the MoviOdds board a quarter hour at most, so about 60 a day and 1,800 a month even on a long day, inside the free plan's 5,000. The page reads `gh_bet365` directly for bets the job hasn't copied a price to yet, so a price shows within the next page refresh (5 minutes), not after the job's :10 or :40 run. When a race one of the bets is in shows on MoviOdds with no runners, it asks for that race's own card (at most 3 a check), once bet365 has priced another race at that meeting. A result is matched to one of our races by start time (within 3 minutes) and one of our dogs in its trap (the model's pick, Racing Post's, the bet's dog, or any of Betfair's runners for the race), or failing that, a UK or Irish race at the same course. A race two board races could be is left for the next check. The placings bet365 gives (usually 1st and 2nd, with SPs) and the favourite (from the runners, so placed or not) replace the race's rows when they change: about 300 rows a day, removed after 3 days. Without the `MOVIODDS_API_KEY` secret it skips bet365 and does the rest.
+The Edge Function writes to `gh_bf_markets`, `gh_bf_results`, `gh_bet365` (first prices) and `gh_bet365_results` (bet365's same-day results, kept 3 days). It only asks MoviOdds while a bet in `gh_bets` that hasn't run has no price, or one of today's races on the page (`gh_races`, about 120 a day, not just the bets) has run with no final bet365 result and no official one, and it stops looking for results an hour after the day's last race. That's one request to the MoviOdds board a quarter hour at most, so about 60 a day and 1,800 a month even on a long day, inside the free plan's 5,000. The page reads `gh_bet365` directly for bets the job hasn't copied a price to yet, so a price shows within the next page refresh (5 minutes), not after the job's :10 or :40 run. When a race one of the bets is in shows on MoviOdds with no runners, it asks for that race's own card (at most 3 a check), once bet365 has priced another race at that meeting. A result is matched to one of our races by start time (within 3 minutes) and one of our dogs in its trap (the model's pick, Racing Post's, the bet's dog, or any of Betfair's runners for the race), or failing that, a UK or Irish race at the same course. A race two board races could be is left for the next check. The placings bet365 gives (usually 1st and 2nd, with SPs), the favourite (from the runners, so placed or not) and, for a bet's dog that wasn't placed, its final price from the runners (a row with no position) replace the race's rows when they change: about 300 rows a day, removed after 3 days. Without the `MOVIODDS_API_KEY` secret it skips bet365 and does the rest.
 
 The timer runs to 23:56 UTC so that in winter, results can still be looked for an hour after a late last race. The job's last run is 22:40 UTC, so a result saved after that reaches the page at 07:10.
 
@@ -43,7 +44,7 @@ The job keeps its SQLite database in the private Supabase Storage bucket `greyho
 Each run of `job.py`:
 
 1. **Betfair data**: copies the markets, runners and results the Edge Function saved into the database.
-2. **Prices**: copies the projected Betfair SPs (`bf_projected`, the latest one wins), the bet365 first prices (`bet365_prices`, the first one stays) and bet365's same-day results (`bet365_results`, a race's rows replaced when they change). Once GBGB's official result is in, a race's bet365 result isn't copied again and is removed, except for the bets' races, so the database doesn't grow by a result for every race.
+2. **Prices**: copies the bet365 first prices (`bet365_prices`, the first one stays) and bet365's same-day results (`bet365_results`, a race's rows replaced when they change). Once GBGB's official result is in, a race's bet365 result isn't copied again and is removed, except for the bets' races, so the database doesn't grow by a result for every race.
 3. **Official results**: GBGB results for past days. Yesterday and today are asked about at most every 2 hours, older days once a day, and a day is given up on after 10 days.
 4. **Betfair results**: settles finished races straight away with Betfair's result and BSP (shown as `BSP 3.45`), until the official result replaces it. bet365's same-day result comes first, for the bets (`bets.py`) and the page's races (`export_dashboard.py`: the model's, Racing Post's and the favourite's picks): a race with no official result is settled by `bet365_results` when there are rows for it (a dog won if its trap is placed 1st, a dead heat if more than one is, at its bet365 SP), else by Betfair's. Both are marked provisional. The favourite is the dog MoviOdds marks `"favourite": true` in the race's runners, which covers an unplaced one (saved with no position, so it lost), or failing that, the placing it marks. None marked leaves the favourite unscored.
 5. **Replays**: makes sure every 2026 replay is loaded (see Replays below). Usually there's nothing to do.
@@ -93,7 +94,7 @@ This reads the research database without changing it, and makes a copy that:
 
 - loads the replays from `replay_v4.csv`, so it doesn't matter whether the Mac has replayed them,
 - gives every race the model picked its Betfair SP from `bf_hist` (see below),
-- turns the Mac's 5-minute Betfair snapshots (`price_snaps`) into each dog's last projected SP before the off (`bf_projected`), and drops the snapshots,
+- drops the Mac's 5-minute Betfair snapshots (`price_snaps`), which the cloud doesn't use,
 - drops `bf_hist` (and any other table whose name starts with `bf_hist`),
 - keeps races and runs from the last 150 days (`STATS_DAYS`), plus every race with a pick, its outcome, every winner of a dead heat (`dead_heats`: `outcomes` keeps only one, and the others are found by their finishing position), and every dog's details (`dog_info`),
 - is vacuumed and gzipped.

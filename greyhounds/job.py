@@ -7,8 +7,8 @@ timer in supabase/greyhounds_job_timer.sql starts it every half hour.
 One pass:
   1. Gets greyhounds.db: from the Actions cache if that holds the stored version, else Supabase Storage,
      which keeps it gzipped as greyhounds.db.gz. It stops if the database is over 45 MB.
-  2. Copies in what the Edge Function saved: Betfair races and runners, Betfair's projected SPs
-     (gh_bf_sp) and the first bet365 prices (gh_bet365).
+  2. Copies in what the Edge Function saved: Betfair races and runners, the first bet365 prices
+     (gh_bet365) and bet365's same-day results (gh_bet365_results).
   3. Official GBGB results for earlier days, and Betfair's for today's finished races.
   4. Replays, and tops up the form book.
   5. Picks today's races that haven't started, once yesterday's official results are in
@@ -116,26 +116,14 @@ def pull_betfair(con):
 
 
 def pull_prices(con):
-    """Betfair's projected SPs, the first bet365 prices and bet365's same-day results that the Edge Function
-    saved since yesterday.
+    """The first bet365 prices and bet365's same-day results that the Edge Function saved since yesterday.
 
-    A projected SP is replaced by a later one (the last one before the off is the one that counts).
     A bet365 price is kept as first seen and never changed. A race's bet365 result replaces the one held
     for it when it has changed (interim, then final). bet365 results are only used until GBGB's official
     result is in, so they aren't copied after that, and they're removed then too (but kept for the bets' races,
     a few a day): the Edge Function saves one for every race, about 120 a day."""
     store = supa.store()
     since = betfair.utc_range((date.today() - timedelta(days=1)).isoformat())[0]
-    sp = 0
-    for r in store.get_all("gh_bf_sp", [("select", "market_id,selection_id,near,at"), ("at", "gte." + since)],
-                           "market_id,selection_id"):
-        if r.get("near") is None:
-            continue
-        sp += con.execute("""INSERT INTO bf_projected(market_id, selection_id, near, at) VALUES(?,?,?,?)
-                             ON CONFLICT(market_id, selection_id) DO UPDATE SET near=excluded.near, at=excluded.at
-                             WHERE excluded.at >= bf_projected.at
-                               AND (bf_projected.near IS NOT excluded.near OR bf_projected.at IS NOT excluded.at)""",
-                          (r["market_id"], str(r["selection_id"]), float(r["near"]), betfair.uk_time(r["at"]))).rowcount
     b365 = 0
     for r in store.get_all("gh_bet365", [("select", "race_id,trap,price,frac,seen_at"), ("seen_at", "gte." + since)],
                            "race_id,trap"):
@@ -169,8 +157,8 @@ def pull_prices(con):
                                AND race_id NOT IN (SELECT race_id FROM picks WHERE source = 'model' AND mode = 'live'
                                                    AND score >= ?)""", (bets.BET_MIN,)).rowcount
     con.commit()
-    print("Prices: %d new or later Betfair projected SPs, %d new bet365 prices, %d new or updated bet365 results"
-          "%s." % (sp, b365, changed, ", %d officially resulted ones removed" % dropped if dropped else ""))
+    print("Prices: %d new bet365 prices, %d new or updated bet365 results"
+          "%s." % (b365, changed, ", %d officially resulted ones removed" % dropped if dropped else ""))
 
 
 def official_results(con):
@@ -245,9 +233,8 @@ def bet_row(b):
         "trap": b["trap"], "dog": b["dog"], "chance": b["chance"], "stake": b["stake"],
         "status": b["status"], "winner": blank(b["winner"]), "result": blank(b["result"]),
         "b365": b["b365"], "b365_frac": blank(b["b365_frac"]), "b365_at": blank(b["b365_at"]),
-        "bf_sp": b["bf_sp"], "bf_sp_kind": blank(b["bf_sp_kind"]),
         "bookie_sp": b["bookie_sp"], "bookie_sp_text": blank(b["bookie_sp_text"]),
-        "pl_b365": b["pl_b365"], "pl_bf_sp": b["pl_bf_sp"], "pl_bookie": b["pl_bookie"],
+        "pl_b365": b["pl_b365"], "pl_bookie": b["pl_bookie"],
     }
 
 
@@ -308,7 +295,7 @@ def model_info(con, failed):
         "trained": live["trained"],
         "features": len(live["cols"]),
         "bet_rule": {"one_unit": round(100 * bets.BET_MIN), "two_units": round(100 * bets.BET_TWO),
-                     "min_coverage": bets.MIN_COVERAGE, "commission": bets.COMM},
+                     "min_coverage": bets.MIN_COVERAGE},
         "bet_test": test,  # v4: the walk-forward test of the bet rule over 2026 (model_v4_test.json)
         "min_coverage": model.MIN_COVERAGE,
         "live_start": db.LIVE_START,
