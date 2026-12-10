@@ -1,69 +1,55 @@
-import { useEffect, useMemo, useState } from 'react'
-import { useGreyhoundBets, useGreyhoundDays, useGreyhoundRaces } from '../hooks/useGreyhounds'
-import { LIVE_START, dailySeries, daysOf, inPeriod, periodOptions, periodsText, shortDay, tableDays, totals, ukDay } from '../lib/greyhounds'
-import Card from '../components/Card'
-import { FadeInItem, FadeInStagger } from '../components/motion'
-import { inputClass } from '../components/health/parts'
-import Scoreboard from '../components/greyhounds/Scoreboard'
-import PicksCard from '../components/greyhounds/PicksCard'
-import { DailyProfitCard, RunningProfitCard } from '../components/greyhounds/ProfitCharts'
-import { BandsCard, BspCard } from '../components/greyhounds/InsightCards'
-import ModelCard from '../components/greyhounds/ModelCard'
-import BetsView, { BetsIntro } from '../components/greyhounds/BetsView'
+import { useEffect, useState } from 'react'
+import { useGreyhoundBets, useGreyhoundModel, useGreyhoundRaces } from '../hooks/useGreyhounds'
+import { BET_RULE, LIVE_START, shortDay, ukDay } from '../lib/greyhounds'
+import BetsTab from '../components/greyhounds/BetsTab'
+import RacesTab from '../components/greyhounds/RacesTab'
+import HowTab from '../components/greyhounds/HowTab'
+import { MoneyProvider, Segmented } from '../components/greyhounds/ui'
+import '../components/greyhounds/greyhounds.css'
 
-const KINDS = [
-  { value: 'live', label: 'Live' },
-  { value: 'replay', label: 'Replay' },
-]
+// The page's own faces (GREYHOUNDS_UI_HANDOVER.md), loaded when it first opens. The rest of the app keeps its own.
+const FONTS =
+  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500;600&display=swap'
 
-// Picks: every pick with the scoreboard and charts. Bets: the live bets (40 or more win chance), at three prices.
-const VIEWS = [
-  { value: 'picks', label: 'Picks' },
-  { value: 'bets', label: 'Bets' },
-]
-const VIEW_KEY = 'greyhounds_view'
+function useFonts() {
+  useEffect(() => {
+    if (document.getElementById('gh-fonts')) return
+    const link = document.createElement('link')
+    link.id = 'gh-fonts'
+    link.rel = 'stylesheet'
+    link.href = FONTS
+    document.head.appendChild(link)
+  }, [])
+}
 
-// The view last chosen on this device. It's only a display choice, so localStorage is enough.
-function useSavedView() {
-  const [view, setView] = useState(() => {
+// A display choice remembered on this device only.
+function useSaved(key, fallback, parse = (v) => v) {
+  const [value, setValue] = useState(() => {
     try {
-      return localStorage.getItem(VIEW_KEY) === 'bets' ? 'bets' : 'picks'
+      const v = localStorage.getItem(key)
+      return v == null ? fallback : parse(v)
     } catch {
-      return 'picks'
+      return fallback
     }
   })
   const choose = (v) => {
-    setView(v)
+    setValue(v)
     try {
-      localStorage.setItem(VIEW_KEY, v)
+      localStorage.setItem(key, String(v))
     } catch {
       // private browsing: the choice just isn't remembered
     }
   }
-  return [view, choose]
+  return [value, choose]
 }
 
-function ViewSwitch({ view, onView }) {
-  return (
-    <div role="group" aria-label="View" className="flex gap-6 border-b border-white/10">
-      {VIEWS.map((v) => (
-        <button
-          key={v.value}
-          type="button"
-          aria-pressed={view === v.value}
-          onClick={() => onView(v.value)}
-          className={`-mb-px min-h-11 cursor-pointer border-b-2 px-1 text-sm font-semibold transition-colors duration-150 ${
-            view === v.value ? 'border-neon-green text-zinc-100' : 'border-transparent text-zinc-400 hover:text-zinc-100'
-          }`}
-        >
-          {v.label}
-        </button>
-      ))}
-    </div>
-  )
-}
+const TABS = [
+  { value: 'bets', label: 'Bets' },
+  { value: 'races', label: 'All races' },
+  { value: 'how', label: 'How it works' },
+]
 
-// Moves races from "To run" to "Finished" as their start time passes.
+// Ticks once a minute: moves bets from To run to Result due as their start time passes.
 function useNow(everyMs = 60 * 1000) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
@@ -73,211 +59,100 @@ function useNow(everyMs = 60 * 1000) {
   return now
 }
 
-function ago(time, now) {
-  const mins = Math.round((now - Date.parse(time)) / 60000)
-  if (!Number.isFinite(mins)) return null
-  if (mins < 1) return 'just now'
-  if (mins < 60) return `${mins} min ago`
-  if (mins < 1440) return `${Math.floor(mins / 60)} h ago`
-  return `${Math.floor(mins / 1440)} days ago`
-}
-
-// When the job last ran and anything it couldn't do.
-function JobLine({ job, now }) {
-  if (!job) return <p className="mt-1 text-sm text-zinc-400">Waiting for the job's first run.</p>
-  const when = ago(job.ran_at, now)
+// "Live · prices checked 13:31": the latest bet365 price seen for today's bets.
+function LiveDot({ bets, today }) {
+  const seen = (bets ?? []).filter((b) => b.day === today && b.b365_at).map((b) => b.b365_at).sort().at(-1)
   return (
-    <div className="mt-1 text-sm text-zinc-400">
-      <p>
-        {when ? `Updated ${when}` : 'Updated'}
-        {job.official_results_to && ` · Official results to ${shortDay(job.official_results_to)}`}
-      </p>
-      {job.failed?.length > 0 && (
-        <p className="text-neon-yellow">
-          The last run had a problem with: {job.failed.join(', ')}. It'll try again on the next run.
-        </p>
-      )}
+    <div className="flex items-center gap-2 text-[13px] text-[#9BA1AE]">
+      <span className="h-2 w-2 rounded-full bg-[#3DDC97] shadow-[0_0_0_4px_rgb(61_220_151/0.15)]" aria-hidden="true" />
+      <span>{seen ? <>Live · prices checked <span className="gh-num">{seen}</span></> : 'Live · bet365 prices from 9am'}</span>
     </div>
   )
 }
 
-function KindSwitch({ kind, onKind }) {
-  return (
-    <div role="group" aria-label="Live or replay" className="inline-grid grid-cols-2 gap-1 rounded-xl border border-white/15 p-1">
-      {KINDS.map((k) => (
-        <button
-          key={k.value}
-          type="button"
-          aria-pressed={kind === k.value}
-          onClick={() => onKind(k.value)}
-          className={`min-h-9 cursor-pointer rounded-lg px-5 text-sm font-medium transition-colors duration-150 ${
-            kind === k.value ? 'bg-neon-green text-zinc-950' : 'text-zinc-400 hover:bg-white/5 hover:text-zinc-100'
-          }`}
-        >
-          {k.label}
-        </button>
-      ))}
-    </div>
-  )
-}
+const modelName = (model) => (model?.label || '').match(/^v[\d.]+/)?.[0] ?? model?.label ?? ''
 
-// Why a live day has no Racing Post picks. Racing Post is asked once a day at most.
-function rpNote(job, kind, day) {
-  if (kind !== 'live' || !job?.ran_at || ukDay(Date.parse(job.ran_at)) !== day) return null
-  const said = job.racing_post_today ?? ''
-  if (said.startsWith('refused')) return "Racing Post refused today's one request, so there are no Racing Post picks today."
-  if (said === 'asked') return "Racing Post didn't answer today's one request, so there are no Racing Post picks today."
-  return null
+// Everything the page shows, from data it's given: the page below loads it, and it can be shown with any data.
+export function GreyhoundsView({ model, modelError, bets, betsError, races, racesError, today, now, tab, onTab, money, onMoney, onSize }) {
+  const liveStart = model?.live_start ?? LIVE_START
+  const one = model?.bet_rule?.one_unit ?? BET_RULE.one
+  const two = model?.bet_rule?.two_units ?? BET_RULE.two
+  const failed = model?.job?.failed ?? []
+  const name = modelName(model)
+
+  return (
+    <MoneyProvider value={money}>
+      <div className="gh min-h-svh">
+        <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pt-7 pb-16 sm:px-6">
+          <div className="flex flex-wrap items-end gap-4">
+            <div className="min-w-0 flex-[1_1_320px]">
+              <h2 className="gh-display text-[34px] leading-tight font-semibold tracking-[-0.02em]">Greyhounds</h2>
+              <p className="mt-1.5 text-[#9BA1AE]">
+                {name ? `Model ${name} · ` : ''}
+                {one}+ chance is 1 unit, {two}+ is 2 units · paper bets from {shortDay(liveStart)}
+              </p>
+              {failed.length > 0 && (
+                <p className="mt-1.5 text-[13px] text-[#F5B841]">
+                  The last update had a problem with: {failed.join(', ')}. It’ll try again on the next run.
+                </p>
+              )}
+              {modelError && <p className="mt-1.5 text-[13px] text-[#FF7A7A]">Couldn't load the model's details: {modelError}.</p>}
+            </div>
+            <div className="flex w-full flex-col items-start gap-3 sm:w-auto sm:items-end">
+              <LiveDot bets={bets} today={today} />
+              <Segmented tabs label="Views" items={TABS} value={tab} onChange={onTab} />
+            </div>
+          </div>
+
+          <div role="tabpanel" aria-label={TABS.find((t) => t.value === tab)?.label}>
+            {tab === 'bets' && (
+              <BetsTab
+                bets={bets}
+                error={betsError}
+                today={today}
+                now={now}
+                liveStart={liveStart}
+                test={model?.bet_test}
+                onMoney={onMoney}
+                onSize={onSize}
+              />
+            )}
+            {tab === 'races' && <RacesTab races={races} error={racesError} bets={bets} today={today} now={now} />}
+            {tab === 'how' && <HowTab model={model} />}
+          </div>
+        </div>
+      </div>
+    </MoneyProvider>
+  )
 }
 
 export default function GreyhoundsPage() {
-  const { days, model, loading, error } = useGreyhoundDays()
+  useFonts()
   const now = useNow()
   const today = ukDay(now)
-  const [picked, setPicked] = useState({ kind: null, period: 'all', day: null })
-  const [view, setView] = useSavedView()
-
-  const hasLive = days.some((d) => d.kind === 'live')
-  const kind = picked.kind ?? (hasLive || days.length === 0 ? 'live' : 'replay')
-  const dayList = useMemo(() => tableDays(days, kind), [days, kind])
-  const defaultDay = dayList.includes(today) ? today : dayList[0] ?? null
-  const day = picked.day && dayList.includes(picked.day) ? picked.day : defaultDay
-  // each view loads only what it shows
-  const { races, error: racesError } = useGreyhoundRaces(kind, view === 'picks' ? day : null)
-  const { bets, error: betsError } = useGreyhoundBets(view === 'bets')
-
-  const counted = useMemo(() => daysOf(days, kind), [days, kind])
-  // the last day with a Betfair SP: for replays, where Betfair's historic data ends
-  const bspTo = useMemo(() => counted.filter((d) => Number(d.model_bsp_n) > 0 || Number(d.fav_bsp_n) > 0).at(-1)?.day, [counted])
-  const periods = useMemo(() => periodOptions(counted), [counted])
-  const period = periods.some((p) => p.value === picked.period) ? picked.period : 'all'
-  const stats = useMemo(() => {
-    const inside = inPeriod(counted, period)
-    return {
-      total: totals(inside),
-      series: dailySeries(inside),
-      days: new Set(inside.map((d) => d.day)),
-      first: inside[0]?.day,
-      last: inside.at(-1)?.day,
-    }
-  }, [counted, period])
-
-  const setKind = (k) => setPicked({ kind: k, period: 'all', day: null })
-  const setPeriod = (p) => setPicked((s) => ({ ...s, kind, period: p }))
-  const setDay = (d) => setPicked((s) => ({ ...s, kind, day: d }))
-
-  const job = model?.job
-  const test = days.some((d) => d.kind === kind && d.day === day && d.test)
-  const liveStart = model?.live_start ?? LIVE_START
-  const label =
-    period === 'all'
-      ? stats.first ? (stats.first === stats.last ? shortDay(stats.first) : `${shortDay(stats.first)} to ${shortDay(stats.last)}`) : ''
-      : periods.find((p) => p.value === period)?.label.replace(/^Last/, 'last')
-  const { total } = stats
+  const [tab, setTab] = useSaved('greyhounds_tab', 'bets', (v) => (TABS.some((t) => t.value === v) ? v : 'bets'))
+  const [moneyOn, setMoneyOn] = useSaved('greyhounds_money', false, (v) => v === 'true')
+  const [size, setSize] = useSaved('greyhounds_unit_gbp', 10, (v) => (Number(v) > 0 ? Number(v) : 10))
+  const { model, error: modelError } = useGreyhoundModel()
+  // the bets show on the Bets tab, and mark our races on the All races tab
+  const { bets, error: betsError } = useGreyhoundBets(tab !== 'how')
+  const { races, error: racesError } = useGreyhoundRaces('live', tab === 'races' ? today : null)
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-      <div className="mb-5">
-        <h2 className="text-lg font-semibold text-zinc-100">Greyhounds</h2>
-        {(job || !error) && <JobLine job={job} now={now} />}
-      </div>
-
-      {error && (
-        <p className="mb-4 text-sm text-neon-red">
-          Couldn't load the greyhounds: {error}. If this says gh_days or gh_races is missing, run supabase/migration_greyhounds.sql in the
-          Supabase SQL Editor.
-        </p>
-      )}
-      {loading && <p className="text-sm text-zinc-400">Loading the greyhounds…</p>}
-
-      {!loading && !error && days.length === 0 && (
-        <Card title="No picks yet">
-          <p className="text-sm text-zinc-400">
-            The picks, results and charts show here after the Greyhounds job's first run. The steps to set it up are in greyhounds/README.md.
-          </p>
-        </Card>
-      )}
-
-      {days.length > 0 && (
-        <FadeInStagger className="flex flex-col gap-5">
-          <FadeInItem className="flex flex-col gap-3">
-            <ViewSwitch view={view} onView={setView} />
-            {view === 'picks' && (
-              <div className="flex flex-wrap items-end gap-3">
-                <KindSwitch kind={kind} onKind={setKind} />
-                {counted.length > 0 && (
-                  <label className="min-w-0 flex-1 text-sm text-zinc-400 sm:max-w-52">
-                    <span className="mb-1 block">Period</span>
-                    <select value={period} onChange={(e) => setPeriod(e.target.value)} className={inputClass}>
-                      {periods.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
-                    </select>
-                  </label>
-                )}
-              </div>
-            )}
-            {view === 'bets' ? (
-              <BetsIntro liveStart={liveStart} />
-            ) : (
-              <p className="text-sm text-zinc-400">
-                {kind === 'live'
-                  ? `Paper bets only: £1 on each pick at the starting price, against the favourite and Racing Post's pick in the same races. Counting ${today >= liveStart ? 'started' : 'starts'} on ${shortDay(liveStart)}.`
-                  : `Each day from ${model?.replay_periods?.length ? periodsText(model.replay_periods) : shortDay(model?.replay_from ?? '2026-10-28')}, re-run by a model that hadn't seen that day. Replays are kept apart from the live totals.`}
-              </p>
-            )}
-          </FadeInItem>
-
-          {view === 'bets' && (
-            <BetsView bets={bets} error={betsError} today={today} now={now} liveStart={liveStart} test={model?.bet_test} />
-          )}
-
-          {view === 'picks' && (total.model.n > 0 ? (
-            <>
-              <FadeInItem><Scoreboard total={total} kind={kind} label={label} /></FadeInItem>
-              <FadeInItem><BspCard bsp={total.bsp} kind={kind} bspTo={bspTo} /></FadeInItem>
-            </>
-          ) : (
-            <FadeInItem>
-              <Card>
-                <p className="text-sm text-zinc-400">
-                  {kind === 'live' && dayList.length === 0
-                    ? `No live picks yet. Counting starts on ${shortDay(liveStart)}.`
-                    : kind === 'live' && today < liveStart
-                      ? "No counted races yet: today's picks are a test."
-                      : 'No settled races in this period yet. The totals and charts show once the first results are in.'}
-                </p>
-              </Card>
-            </FadeInItem>
-          ))}
-
-          {view === 'picks' && dayList.length > 0 && (
-            <FadeInItem>
-              <PicksCard
-                day={day}
-                days={dayList}
-                onDay={setDay}
-                races={races}
-                dayRow={days.find((d) => d.kind === kind && d.day === day)}
-                error={racesError}
-                test={test}
-                rpNote={rpNote(job, kind, day)}
-                now={now}
-              />
-            </FadeInItem>
-          )}
-
-          {view === 'picks' && total.model.n > 0 && (
-            <>
-              <FadeInItem className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-                <div className="min-w-0 lg:col-span-2"><RunningProfitCard series={stats.series} /></div>
-                <BandsCard bands={total.bands} />
-              </FadeInItem>
-              <FadeInItem className="min-w-0"><DailyProfitCard series={stats.series} /></FadeInItem>
-            </>
-          )}
-
-          {view === 'picks' && <FadeInItem><ModelCard model={model} /></FadeInItem>}
-        </FadeInStagger>
-      )}
-    </div>
+    <GreyhoundsView
+      model={model}
+      modelError={modelError}
+      bets={bets}
+      betsError={betsError}
+      races={races}
+      racesError={racesError}
+      today={today}
+      now={now}
+      tab={tab}
+      onTab={setTab}
+      money={{ on: moneyOn, size }}
+      onMoney={setMoneyOn}
+      onSize={setSize}
+    />
   )
 }

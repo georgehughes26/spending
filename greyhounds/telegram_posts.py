@@ -126,18 +126,19 @@ def paid(b):
 
 
 def result_text(b, correction=False):
-    """Won (at its odds) or Lost, then time and track, trap and dog, and the units won or lost, each on a line."""
+    """Each on its own line. A winner: "OI OIII!", time and track, trap and dog, the odds it was paid at, units.
+    A loser: "Lost", time and track, trap and dog, units."""
     u = units(b)
     won = b["status"] == "won"
-    if won:
-        price = paid(b)
-        head = "✅ <b>Won%s</b>%s" % (" at " + price if price else "", " (dead heat, stake split)" if " / " in (b["winner"] or "") else "")
-    else:
-        head = "❌ <b>Lost</b>"
+    head = "✅ <b>OI OIII!</b>" if won else "❌ <b>Lost</b>"
     if correction:
         head = "<b>Correction for %s</b>: the official result is a %s, not a %s.\n%s" % (
             short_day(b["date"]), "win" if won else "loss", "loss" if won else "win", head)
-    return "\n".join([head] + race_lines(b) + ["<b>%s %s</b>" % (signed(u), unit_word(u))])
+    lines = [head] + race_lines(b)
+    if won:
+        price = paid(b)
+        lines.append("Won%s%s" % (" at " + price if price else "", " (dead heat, stake split)" if " / " in (b["winner"] or "") else ""))
+    return "\n".join(lines + ["<b>%s %s</b>" % (signed(u), unit_word(u))])
 
 
 def staked(rows):

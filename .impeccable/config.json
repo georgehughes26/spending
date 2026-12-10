@@ -215,6 +215,27 @@
         ],
         "createdAt": "2026-11-25T23:03:31.209Z",
         "reason": "Claude triage: only flagged pairs are the primary Add/Save buttons -- dark:text-zinc-950 pairs with dark:bg-emerald-400, never with light-theme bg-pink-600 in the same class string. File-wide because gray-on-color has no extractable match value, so value-specific ignores are no-ops"
+      },
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-10T17:13:38.185Z",
+        "reason": "GREYHOUNDS_UI_HANDOVER.md line 31 and George's approved mockup design/greyhounds_mockup.dc.html specify Space Grotesk headings and Inter text",
+        "files": [
+          "src/components/greyhounds/greyhounds.css",
+          "src/pages/GreyhoundsPage.jsx",
+          "src/components/greyhounds/BetsTab.jsx"
+        ]
+      },
+      {
+        "rule": "overused-font",
+        "value": "space grotesk",
+        "createdAt": "2026-12-10T17:13:38.223Z",
+        "reason": "GREYHOUNDS_UI_HANDOVER.md line 31 and George's approved mockup design/greyhounds_mockup.dc.html specify Space Grotesk headings and Inter text",
+        "files": [
+          "src/components/greyhounds/greyhounds.css",
+          "src/pages/GreyhoundsPage.jsx"
+        ]
       }
     ]
   }

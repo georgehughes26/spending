@@ -25,16 +25,13 @@ function useReload(load) {
   }, [load])
 }
 
-// Each day's totals (the gh_days view, one row a day) and the model's details.
-export function useGreyhoundDays() {
-  const [state, setState] = useState({ days: [], model: null, loading: true, error: null })
+// The model's details and the job's last run (gh_model), for the Greyhounds page.
+export function useGreyhoundModel() {
+  const [state, setState] = useState({ model: null, loading: true, error: null })
   const load = useCallback(async () => {
     try {
-      const [days, info] = await Promise.all([
-        read(supabase.from('gh_days').select('*').order('day', { ascending: false }).limit(1000)),
-        read(supabase.from('gh_model').select('info').eq('id', 1).maybeSingle()),
-      ])
-      setState({ days, model: info?.info ?? null, loading: false, error: null })
+      const info = await read(supabase.from('gh_model').select('info').eq('id', 1).maybeSingle())
+      setState({ model: info?.info ?? null, loading: false, error: null })
     } catch (err) {
       setState((s) => ({ ...s, loading: false, error: err.message }))
     }
