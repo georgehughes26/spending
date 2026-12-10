@@ -60,8 +60,8 @@ A step that fails doesn't stop the others. The run then ends with an error namin
 
 `telegram_posts.py` posts to a Telegram channel, in units at bet365 with Best Odds Guaranteed (the Bets page's `pl_b365`; a bet that never had a bet365 price counts at the bookmaker SP). Stakes are the bet rule's 1 or 2 units.
 
-- **The day's bets**, once they're picked (usually by 09:30): time, track, trap, dog, win chance, stake. On a day with picks but no bets, "No bets". A bet picked later in the day (a race that came on later) is posted on its own as an added bet.
-- **Each bet's result**, at the first job run after it's known (the first result on the day, from bet365 or Betfair), so usually 5 to 35 minutes after the race. A winner shows the price it was paid at; a loser, the winner.
+- **The day's bets**, once they're picked (usually by 09:30): for each, time and track, then trap and dog, then win chance and stake, each on a line, and at the end the number of bets and units staked. On a day with picks but no bets, "No bets". A bet picked later in the day (a race that came on later) is posted on its own as an added bet.
+- **Each bet's result**, at the first job run after it's known (the first result on the day, from bet365 or Betfair), so usually 5 to 35 minutes after the race. A winner shows the odds it was paid at (the bigger of the first bet365 price and the SP); a loser just shows that it lost. Neither names bet365 or Best Odds Guaranteed.
 - **The day's results**, once every bet has one and the day's last race has started: each bet, the day, the month and the total since the first post, each as won from bets, units staked and units won or lost. If a bet never gets a result (a void race), they go out by noon the next day with it marked "no result".
 - **A correction** if GBGB's official result the next morning turns a win into a loss or the other way round. Smaller changes (an official SP beating bet365's under Best Odds Guaranteed) just show in the next totals.
 

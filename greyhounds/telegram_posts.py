@@ -1,7 +1,8 @@
 """Posts the bets to a Telegram channel, in units, at bet365 with Best Odds Guaranteed:
 
   - the day's bets, once they're picked (usually by 09:30), and any bet picked later in the day on its own
-  - each bet's result, once it's known (the first result on the day, from bet365 or Betfair)
+  - each bet's result, once it's known (the first result on the day, from bet365 or Betfair): won at its odds
+    or lost, and the units, without the winner
   - the day's results once they're all in, with the month's and the running total
   - a correction if GBGB's official result the next morning turns a win into a loss or the other way round
 
@@ -95,44 +96,48 @@ def unit_word(v):
     return "unit" if abs(v) == 1 else "units"
 
 
-def dog(b):
-    return "%s %s · T%s %s" % (b["time"], html.escape(b["track"]), b["trap"], html.escape(b["dog"] or ""))
+def race_lines(b):
+    """Time and track on one line, trap and dog on the next."""
+    return ["%s %s" % (b["time"], html.escape(b["track"])), "T%s %s" % (b["trap"], html.escape(b["dog"] or ""))]
 
 
 def short_day(d):
     return date.fromisoformat(d).strftime("%a %-d %b")
 
 
-def bet_line(b, now):
+def bet_block(b, now):
+    """A bet in three lines: time and track, trap and dog, then win chance and stake."""
     ran = " · already run" if start(b) <= now else ""
-    return "%s · %d%% · %d %s%s" % (dog(b), b["chance"], b["stake"], unit_word(b["stake"]), ran)
+    return "\n".join(race_lines(b) + ["%d%% · %d %s%s" % (b["chance"], b["stake"], unit_word(b["stake"]), ran)])
 
 
-def price_text(b):
-    """How a winner was paid."""
+def bets_text(title, rows, now):
+    return "\n\n".join(["<b>%s</b>" % title] + [bet_block(b, now) for b in rows] + [
+        "%d bet%s - %d %s staked" % (len(rows), "" if len(rows) == 1 else "s", staked(rows), unit_word(staked(rows)))])
+
+
+def paid(b):
+    """The odds a winner was paid at: the bigger of its first bet365 price and the bookmaker SP, or the SP if
+    there was no bet365 price."""
     sp = b["bookie_sp_text"] or (odds(b["bookie_sp"], "") if b["bookie_sp"] else "")
-    if b["b365"] is None:
-        return "SP %s (no bet365 price)" % sp
-    first = odds(b["b365"], b["b365_frac"])
-    if b["bookie_sp"] and b["bookie_sp"] > b["b365"]:
-        return "SP %s beat bet365's %s (BOG)" % (sp, first)
-    return "%s at bet365" % first
+    if b["b365"] is None or (b["bookie_sp"] and b["bookie_sp"] > b["b365"]):
+        return sp
+    return odds(b["b365"], b["b365_frac"])
 
 
 def result_text(b, correction=False):
+    """Won (at its odds) or Lost, then time and track, trap and dog, and the units won or lost, each on a line."""
     u = units(b)
     won = b["status"] == "won"
-    head = "✅ <b>Won</b>" if won else "❌ <b>Lost</b>"
-    if correction:
-        head = "<b>Correction for %s</b>: the official result is a %s, not a %s." % (
-            short_day(b["date"]), "win" if won else "loss", "loss" if won else "win")
-    lines = [head, dog(b)]
     if won:
-        lines.append(price_text(b) + (" · dead heat, stake split" if " / " in (b["winner"] or "") else ""))
-    elif b["winner"]:
-        lines.append("Winner: %s" % html.escape(b["winner"]))
-    lines.append("<b>%s %s</b>" % (signed(u), unit_word(u)))
-    return "\n".join(lines)
+        price = paid(b)
+        head = "✅ <b>Won%s</b>%s" % (" at " + price if price else "", " (dead heat, stake split)" if " / " in (b["winner"] or "") else "")
+    else:
+        head = "❌ <b>Lost</b>"
+    if correction:
+        head = "<b>Correction for %s</b>: the official result is a %s, not a %s.\n%s" % (
+            short_day(b["date"]), "win" if won else "loss", "loss" if won else "win", head)
+    return "\n".join([head] + race_lines(b) + ["<b>%s %s</b>" % (signed(u), unit_word(u))])
 
 
 def staked(rows):
@@ -149,19 +154,21 @@ def tally(rows):
 
 def summary_text(day, rows, posted, first_day):
     mine = sorted([b for b in rows if b["race_id"] in posted and b["date"] == day], key=start)
-    lines = ["<b>Results for %s</b>" % short_day(day)]
+    blocks = ["<b>Results for %s</b>" % short_day(day)]
     for b in mine:
+        time_track, trap_dog = race_lines(b)
         if settled(b):
-            lines.append("%s %s · %s" % ("✅" if b["status"] == "won" else "❌", dog(b), signed(units(b))))
+            u = units(b)
+            blocks.append("%s %s\n%s\n%s %s" % ("✅" if b["status"] == "won" else "❌", time_track, trap_dog, signed(u), unit_word(u)))
         else:
-            lines.append("➖ %s · no result" % dog(b))
+            blocks.append("➖ %s\n%s\nno result" % (time_track, trap_dog))
     upto = [b for b in rows if b["race_id"] in posted and b["date"] <= day]
     month = [b for b in upto if b["date"][:7] == day[:7]]
-    lines += ["", "Day: " + tally(mine),
-              "%s: %s" % (date.fromisoformat(day).strftime("%B"), tally(month)),
-              "Total since %s: %s" % (short_day(first_day), tally(upto)),
-              "Units at bet365, Best Odds Guaranteed. Provisional until GBGB's official results the next morning."]
-    return "\n".join(lines)
+    blocks.append("\n".join(["Day: " + tally(mine),
+                              "%s: %s" % (date.fromisoformat(day).strftime("%B"), tally(month)),
+                              "Total since %s: %s" % (short_day(first_day), tally(upto))]))
+    blocks.append("Provisional until the official results the next morning.")
+    return "\n\n".join(blocks)
 
 
 # ---------------------------------------------------------------- posting, once each
@@ -223,10 +230,8 @@ def run(con, store, now=None):
                 # The day's bets, once they're picked.
                 if "bets:" + day not in p.posts and picked(con, day):
                     if todays:
-                        text = "\n".join(["<b>Bets for %s</b>" % short_day(day)] + [bet_line(b, now) for b in todays] + [
-                            "%d bet%s, %d %s. Win, at bet365 with Best Odds Guaranteed." % (
-                                len(todays), "" if len(todays) == 1 else "s", staked(todays), unit_word(staked(todays)))])
-                        p.post("bets:" + day, day, text, "list", [b["race_id"] for b in todays])
+                        p.post("bets:" + day, day, bets_text("Bets for %s" % short_day(day), todays, now), "list",
+                               [b["race_id"] for b in todays])
                     else:
                         p.post("bets:" + day, day, "<b>No bets for %s</b>: no pick reached %d%%." % (
                             short_day(day), round(100 * bets.BET_MIN)), "list")
@@ -235,7 +240,7 @@ def run(con, store, now=None):
                 if "bets:" + day in p.posts:
                     for b in todays:
                         if b["race_id"] not in p.posted_bets():
-                            p.post("bet:" + b["race_id"], day, "<b>Added bet</b>\n" + bet_line(b, now), "added", [b["race_id"]])
+                            p.post("bet:" + b["race_id"], day, "<b>Added bet</b>\n\n" + bet_block(b, now), "added", [b["race_id"]])
             posted = p.posted_bets()
             mine = [b for b in todays if b["race_id"] in posted]
             # Each result, once known.
