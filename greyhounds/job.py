@@ -115,10 +115,12 @@ def pull_betfair(con):
 
 
 def pull_prices(con):
-    """Betfair's projected SPs and the first bet365 prices that the Edge Function saved since yesterday.
+    """Betfair's projected SPs, the first bet365 prices and bet365's same-day results that the Edge Function
+    saved since yesterday.
 
     A projected SP is replaced by a later one (the last one before the off is the one that counts).
-    A bet365 price is kept as first seen and never changed."""
+    A bet365 price is kept as first seen and never changed. A race's bet365 result replaces the one held
+    for it when it has changed (interim, then final)."""
     store = supa.store()
     since = betfair.utc_range((date.today() - timedelta(days=1)).isoformat())[0]
     sp = 0
@@ -138,8 +140,26 @@ def pull_prices(con):
                                VALUES(?,?,?,?,?,'')""",
                             (r["race_id"], int(r["trap"]), float(r["price"]), r.get("frac") or "",
                              betfair.uk_time(r["seen_at"]))).rowcount
+    results = {}
+    for r in store.get_all("gh_bet365_results", [("select", "race_id,trap,pos,name,sp_frac,sp,fav,status,resulted_at"),
+                                                 ("saved_at", "gte." + since)], "race_id,trap"):
+        results.setdefault(r["race_id"], []).append(
+            (int(r["trap"]), None if r.get("pos") is None else int(r["pos"]), r.get("name") or "", r.get("sp_frac") or "",
+             None if r.get("sp") is None else float(r["sp"]), int(r.get("fav") or 0), r.get("status") or "",
+             r.get("resulted_at") or ""))
+    changed = 0
+    for race_id, placed in results.items():
+        held = con.execute("""SELECT trap, pos, name, sp_frac, sp, fav, status, resulted_at FROM bet365_results
+                              WHERE race_id=?""", (race_id,)).fetchall()
+        if sorted(map(tuple, held)) == sorted(placed):
+            continue  # unchanged: leave the database as it is, so it isn't uploaded again for nothing
+        con.execute("DELETE FROM bet365_results WHERE race_id=?", (race_id,))
+        con.executemany("""INSERT INTO bet365_results(race_id, trap, pos, name, sp_frac, sp, fav, status, resulted_at)
+                           VALUES(?,?,?,?,?,?,?,?,?)""", [(race_id,) + p for p in placed])
+        changed += 1
     con.commit()
-    print("Prices: %d new or later Betfair projected SPs, %d new bet365 prices." % (sp, b365))
+    print("Prices: %d new or later Betfair projected SPs, %d new bet365 prices, %d new or updated bet365 results."
+          % (sp, b365, changed))
 
 
 def official_results(con):

@@ -170,6 +170,18 @@ CREATE TABLE IF NOT EXISTS bet365_prices (  -- first bet365 win price seen for a
     price_ts  TEXT,
     PRIMARY KEY (race_id, trap)
 );
+CREATE TABLE IF NOT EXISTS bet365_results (  -- same-day result from bet365 (MoviOdds), until GBGB's next day
+    race_id     TEXT,
+    trap        INTEGER,
+    pos         INTEGER,
+    name        TEXT,
+    sp_frac     TEXT,
+    sp          REAL,
+    fav         INTEGER,
+    status      TEXT,        -- result_interim / result_final
+    resulted_at TEXT,
+    PRIMARY KEY (race_id, trap)
+);
 CREATE TABLE IF NOT EXISTS bf_projected (  -- Betfair's projected SP (near price): the latest one seen before the off
     market_id    TEXT,
     selection_id TEXT,

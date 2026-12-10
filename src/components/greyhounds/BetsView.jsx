@@ -109,7 +109,7 @@ export function BetsIntro({ liveStart }) {
 const TILE_NOTE = {
   b365: (n) => `${betCount(n)} settled with a bet365 price. A winner pays the bigger of that price and the bookmaker SP.`,
   bf_sp: (n) => `${betCount(n)} settled, after ${BSP_COMMISSION}% commission on winnings.`,
-  bookie: (n) => `${betCount(n)} settled. A winner counts once GBGB's official SP is in, the morning after.`,
+  bookie: (n) => `${betCount(n)} settled. A winner counts at bet365's SP on the day, then GBGB's official SP the morning after.`,
 }
 
 function PriceTiles({ totals, unitSize }) {
@@ -533,10 +533,13 @@ function AboutCard() {
           winnings.
         </li>
         <li>
-          <span className="font-medium text-zinc-100">Bookmaker SP</span> is the official SP from GBGB, published the morning after. A
-          losing bet costs its stake at any price. A dead heat splits the stake.
+          <span className="font-medium text-zinc-100">Bookmaker SP</span> is bet365's SP from its result on the day, until GBGB's
+          official SP replaces it the morning after. A losing bet costs its stake at any price. A dead heat splits the stake.
         </li>
-        <li>Results on the day come from Betfair, and GBGB confirms them the next morning.</li>
+        <li>
+          Results on the day come from bet365 through MoviOdds, or from Betfair when bet365 hasn't one yet. Both show as provisional
+          until GBGB confirms them the next morning.
+        </li>
       </ul>
     </Card>
   )

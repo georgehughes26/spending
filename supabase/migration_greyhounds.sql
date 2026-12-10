@@ -2,8 +2,8 @@
 -- Run in the Supabase SQL Editor. Safe to run again: it keeps existing data.
 --
 -- Who writes what:
---   gh_bf_markets, gh_bf_results, gh_bf_sp, gh_bet365 <- the greyhounds-betfair Edge Function (Betfair and
---                                                       MoviOdds, from a UK server)
+--   gh_bf_markets, gh_bf_results, gh_bf_sp,          <- the greyhounds-betfair Edge Function (Betfair and
+--   gh_bet365, gh_bet365_results                        MoviOdds, from a UK server)
 --   gh_races, gh_bets, gh_model                      <- the GitHub Actions job (model picks, bets, official GBGB results)
 --   gh_days                                          <- a view: each day's totals, worked out from gh_races
 -- Your login can only READ gh_races, gh_bets, gh_days, gh_model and gh_bf_markets. Only the server keys can write.
@@ -46,6 +46,23 @@ create table if not exists public.gh_bet365 (
   primary key (race_id, trap)
 );
 create index if not exists gh_bet365_seen_idx on public.gh_bet365(seen_at);
+
+-- Same-day result from bet365 (MoviOdds) for a race one of the bets is in: the placings it gives (usually 1st
+-- and 2nd) with their SPs. Replaced when it changes (interim, then final); GBGB's result replaces it next morning.
+create table if not exists public.gh_bet365_results (
+  race_id      text not null,             -- our race (gh_bets.race_id)
+  trap         int not null,
+  pos          int,                       -- finishing position; two dogs on 1 is a dead heat
+  name         text,
+  sp_frac      text,                      -- bet365's SP as it shows it, e.g. '7/4'
+  sp           numeric,                   -- the same as decimal odds
+  fav          int not null default 0,    -- 1 = favourite
+  status       text,                      -- result_interim / result_final
+  resulted_at  text,                      -- as MoviOdds gives it
+  saved_at     timestamptz not null default now(),
+  primary key (race_id, trap)
+);
+create index if not exists gh_bet365_results_saved_idx on public.gh_bet365_results(saved_at);
 
 -- Same-day result from Betfair: winner(s) and every runner's Betfair Starting Price.
 create table if not exists public.gh_bf_results (
@@ -214,7 +231,7 @@ create table if not exists public.gh_bf_session (
 do $$
 declare t text;
 begin
-  foreach t in array array['gh_bf_markets', 'gh_bf_results', 'gh_bf_sp', 'gh_bet365', 'gh_races', 'gh_bets', 'gh_model', 'gh_bf_session'] loop
+  foreach t in array array['gh_bf_markets', 'gh_bf_results', 'gh_bf_sp', 'gh_bet365', 'gh_bet365_results', 'gh_races', 'gh_bets', 'gh_model', 'gh_bf_session'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from public, anon, authenticated', t);
     execute format('grant all on public.%I to service_role', t);
