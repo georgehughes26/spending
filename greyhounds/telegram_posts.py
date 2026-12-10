@@ -7,8 +7,8 @@
 
 Units: a bet's stake is 1 or 2 units (the bet rule in bets.py). A winner is paid at the bigger of the first
 bet365 price and the bookmaker SP, as on the Bets page (pl_b365). A bet that never had a bet365 price is
-paid at the bookmaker SP. Only bets posted before their race started are posted or counted, so the
-channel's record is what its readers saw in time. Totals count from the first day posted.
+paid at the bookmaker SP. Every bet is posted and counted, as on the Bets page; one whose race had already
+run when it was posted (the job was late) is marked "already run". Totals count from the first day posted.
 
 Needs TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID (GitHub secrets; several chats can be given, comma separated).
 Without them it does nothing. What has been posted is kept in Supabase (gh_telegram) before it's sent, so a
@@ -103,8 +103,9 @@ def short_day(d):
     return date.fromisoformat(d).strftime("%a %-d %b")
 
 
-def bet_line(b):
-    return "%s · %d%% · %d %s" % (dog(b), b["chance"], b["stake"], unit_word(b["stake"]))
+def bet_line(b, now):
+    ran = " · already run" if start(b) <= now else ""
+    return "%s · %d%% · %d %s%s" % (dog(b), b["chance"], b["stake"], unit_word(b["stake"]), ran)
 
 
 def price_text(b):
@@ -219,22 +220,22 @@ def run(con, store, now=None):
         for day in (yesterday, today):
             todays = sorted([b for b in rows if b["date"] == day], key=start)
             if day == today:
-                # The day's bets, once they're picked: only ones still to run.
+                # The day's bets, once they're picked.
                 if "bets:" + day not in p.posts and picked(con, day):
-                    to_run = [b for b in todays if start(b) > now]
-                    if to_run:
-                        text = "\n".join(["<b>Bets for %s</b>" % short_day(day)] + [bet_line(b) for b in to_run] + [
+                    if todays:
+                        text = "\n".join(["<b>Bets for %s</b>" % short_day(day)] + [bet_line(b, now) for b in todays] + [
                             "%d bet%s, %d %s. Win, at bet365 with Best Odds Guaranteed." % (
-                                len(to_run), "" if len(to_run) == 1 else "s", staked(to_run), unit_word(staked(to_run)))])
-                        p.post("bets:" + day, day, text, "list", [b["race_id"] for b in to_run])
-                    elif not todays:
+                                len(todays), "" if len(todays) == 1 else "s", staked(todays), unit_word(staked(todays)))])
+                        p.post("bets:" + day, day, text, "list", [b["race_id"] for b in todays])
+                    else:
                         p.post("bets:" + day, day, "<b>No bets for %s</b>: no pick reached %d%%." % (
                             short_day(day), round(100 * bets.BET_MIN)), "list")
-                # A bet picked after the list went out (a race that came on later).
+                # A bet that wasn't in the list: picked later (a race that came on later), or left out by an
+                # older version of this that only listed bets still to run.
                 if "bets:" + day in p.posts:
                     for b in todays:
-                        if b["race_id"] not in p.posted_bets() and start(b) > now:
-                            p.post("bet:" + b["race_id"], day, "<b>Added bet</b>\n" + bet_line(b), "added", [b["race_id"]])
+                        if b["race_id"] not in p.posted_bets():
+                            p.post("bet:" + b["race_id"], day, "<b>Added bet</b>\n" + bet_line(b, now), "added", [b["race_id"]])
             posted = p.posted_bets()
             mine = [b for b in todays if b["race_id"] in posted]
             # Each result, once known.
