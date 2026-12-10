@@ -7,7 +7,7 @@ Paper picks only. Results show on the app's **Greyhounds** page (`/greyhounds`),
 
 ## The bet rule
 
-The model (v4.1) picks one dog a race, once a day. That pick is a bet when its win chance is **40% or more (1 unit)**, or **50% or more (2 units)**. Races where fewer than half the dogs have form (coverage under 0.5) get no bet. Each bet is scored three ways:
+The model (v4.1) picks one dog a race, once a day. That pick is a bet when its win chance is **40% or more (1 unit)**, or **50% or more (2 units)**. Win chances are rounded down to a whole percent (`db.chance_pct`), so 49.96% shows as 49 on a 1-unit bet. Races where fewer than half the dogs have form (coverage under 0.5) get no bet. Each bet is scored three ways:
 
 | Price | Where it comes from | How it pays |
 |---|---|---|
@@ -34,7 +34,7 @@ The page also shows how the rule did on 2026 before going live: `model_v4_test.j
 | Betfair runners and same-day results, the projected Betfair SPs, and bet365 first prices and same-day results | Supabase Edge Function `greyhounds-betfair` (London), started by `supabase/greyhounds_timer.sql` | Every 5 min, 07:01–23:56 UTC. bet365 only at :01, :16, :31 and :46 from 09:00 UK time |
 | Everything else: results, replays, form, picks, bets, the page's data | GitHub Actions workflow `Greyhounds` (`.github/workflows/greyhounds.yml`, runs `job.py`), started by `supabase/greyhounds_job_timer.sql` | Every 30 min, 07:10–22:40 UTC |
 
-The Edge Function writes to `gh_bf_markets`, `gh_bf_results`, `gh_bf_sp` (the latest projected SP for each runner, kept 3 days), `gh_bet365` (first prices) and `gh_bet365_results` (bet365's same-day results, kept 3 days). It only asks MoviOdds while a bet in `gh_bets` that hasn't run has no price, or a bet that has run has no final bet365 result and no official one, and it stops looking for results an hour after the day's last race. When a race one of the bets is in shows on MoviOdds with no runners, it asks for that race's own card (at most 3 a check), once bet365 has priced another race at that meeting. A result is matched by start time (within 3 minutes) and our dog in our trap, and the placings bet365 gives (usually 1st and 2nd, with SPs) replace the race's rows when they change. Without the `MOVIODDS_API_KEY` secret it skips bet365 and does the rest.
+The Edge Function writes to `gh_bf_markets`, `gh_bf_results`, `gh_bf_sp` (the latest projected SP for each runner, kept 3 days), `gh_bet365` (first prices) and `gh_bet365_results` (bet365's same-day results, kept 3 days). It only asks MoviOdds while a bet in `gh_bets` that hasn't run has no price, or a bet that has run has no final bet365 result and no official one, and it stops looking for results an hour after the day's last race. The page reads `gh_bet365` directly for bets the job hasn't copied a price to yet, so a price shows within the next page refresh (5 minutes), not after the job's :10 or :40 run. When a race one of the bets is in shows on MoviOdds with no runners, it asks for that race's own card (at most 3 a check), once bet365 has priced another race at that meeting. A result is matched by start time (within 3 minutes) and our dog in our trap, and the placings bet365 gives (usually 1st and 2nd, with SPs) replace the race's rows when they change. Without the `MOVIODDS_API_KEY` secret it skips bet365 and does the rest.
 
 The timer runs to 23:56 UTC so that in winter, results can still be looked for an hour after a late last race. The job's last run is 22:40 UTC, so a result saved after that reaches the page at 07:10.
 

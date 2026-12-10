@@ -97,8 +97,8 @@ function UnitSize({ size, onSize }) {
 export function BetsIntro({ liveStart }) {
   return (
     <p className="text-sm text-zinc-400">
-      The model's top pick is a bet when its win chance is {BET_RULE.one} or more (1 unit), or {BET_RULE.two} or more (2 units). Races
-      where fewer than half the dogs have form are never bets. Picks use form only, before any price is seen. Paper bets only, counted
+      The model's top pick is a bet when its win chance is {BET_RULE.one} or more (1 unit), or {BET_RULE.two} or more (2 units). Chance
+      is rounded down, so 49.9 shows as 49 on a 1-unit bet. Races where fewer than half the dogs have form are never bets. Picks use form only, before any price is seen. Paper bets only, counted
       from {shortDay(liveStart)}.
     </p>
   )
@@ -524,7 +524,7 @@ function AboutCard() {
       <ul className="flex flex-col gap-2 text-sm text-zinc-300">
         <li>
           <span className="font-medium text-zinc-100">bet365</span> prices come from MoviOdds, checked from 9:01am every 15 minutes until
-          every bet has one. Only the first price is kept. A winner is paid at the bigger of that price and the bookmaker SP (Best Odds
+          every bet has one. Only the first price is kept, and it shows here as soon as it's seen. A winner is paid at the bigger of that price and the bookmaker SP (Best Odds
           Guaranteed), with no commission.
         </li>
         <li>

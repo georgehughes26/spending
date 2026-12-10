@@ -256,6 +256,7 @@ export default function GreyhoundsPage() {
                 days={dayList}
                 onDay={setDay}
                 races={races}
+                dayRow={days.find((d) => d.kind === kind && d.day === day)}
                 error={racesError}
                 test={test}
                 rpNote={rpNote(job, kind, day)}

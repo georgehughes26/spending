@@ -6,7 +6,7 @@
 --   gh_bet365, gh_bet365_results                        MoviOdds, from a UK server)
 --   gh_races, gh_bets, gh_model                      <- the GitHub Actions job (model picks, bets, official GBGB results)
 --   gh_days                                          <- a view: each day's totals, worked out from gh_races
--- Your login can only READ gh_races, gh_bets, gh_days, gh_model and gh_bf_markets. Only the server keys can write.
+-- Your login can only READ gh_races, gh_bets, gh_days, gh_model, gh_bf_markets and gh_bet365. Only the server keys can write.
 begin;
 
 -- Today's Betfair races and runners (trap, dog, Betfair selection id).
@@ -141,7 +141,7 @@ create table if not exists public.gh_bets (
   distance       int,
   trap           int not null,
   dog            text,
-  chance         int not null,          -- the model's win chance, %
+  chance         int not null,          -- the model's win chance, %, rounded down (49.96 is 49)
   stake          int not null,          -- units
   status         text not null,         -- pending / won / lost
   winner         text,                  -- 'T3 Dog Name'
@@ -173,6 +173,8 @@ select kind, test, day,
   count(model_won)::int                                      as model_n,
   coalesce(sum(model_won), 0)::int                           as model_wins,
   coalesce(sum(model_pl), 0)                                 as model_pl,
+  -- winners still waiting for their SP (a same-day Betfair result): counted £0 in model_pl until it comes
+  count(*) filter (where model_won = 1 and coalesce(winner_sp, '') = '')::int as model_sp_due,
   count(fav_won) filter (where model_won is not null)::int   as fav_n,
   coalesce(sum(fav_won) filter (where model_won is not null), 0)::int as fav_wins,
   coalesce(sum(fav_pl) filter (where model_won is not null), 0)       as fav_pl,
@@ -236,7 +238,8 @@ begin
     execute format('revoke all on public.%I from public, anon, authenticated', t);
     execute format('grant all on public.%I to service_role', t);
   end loop;
-  foreach t in array array['gh_races', 'gh_bets', 'gh_model', 'gh_bf_markets'] loop
+  -- gh_bet365 too, so the Bets view shows a bet365 price as soon as it's seen, not after the job copies it
+  foreach t in array array['gh_races', 'gh_bets', 'gh_model', 'gh_bf_markets', 'gh_bet365'] loop
     execute format('grant select on public.%I to authenticated', t);
     execute format('drop policy if exists "signed in owner reads" on public.%I', t);
     execute format('create policy "signed in owner reads" on public.%I for select to authenticated using (public.my_user_id() is not null)', t);

@@ -16,9 +16,9 @@ export const BANDS = [
 
 const pence = (v) => Math.round((Number(v) || 0) * 100)
 
-// A picker's record: n races at £1 each, with strike rate and ROI as percentages.
+// A picker's record: n races at £1 each, how many it won, and the profit or loss in pounds.
 export function score(n, wins, plPence) {
-  return { n, wins, pl: plPence / 100, strike: n ? (wins / n) * 100 : null, roi: n ? plPence / n : null }
+  return { n, wins, pl: plPence / 100 }
 }
 
 // Adds up gh_days rows (one per day) into what the scoreboard and cards show.
@@ -32,6 +32,8 @@ export function totals(days) {
     pending: count('pending'),
     notCounted: count('not_counted'),
     model: pick('model'),
+    // the model's winners whose SP isn't in yet: they count £0 until it is (Betfair's same-day result has none)
+    spDue: count('model_sp_due'),
     fav: pick('fav'),
     rp: pick('rp'),
     bands: { low: pick('low'), mid: pick('mid'), high: pick('high'), highFav: pick('high_fav') },
@@ -119,6 +121,7 @@ export function outcome(race, now = Date.now()) {
 const ukTimeFormat = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' })
 const ukDayFormat = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Europe/London' })
 export const raceTime = (race) => ukTimeFormat.format(new Date(race.race_dt))
+export const ukClock = (iso) => ukTimeFormat.format(new Date(iso))
 export const ukDay = (ms = Date.now()) => ukDayFormat.format(new Date(ms))
 
 // Races still to run first (next one at the top), then the ones that have run, latest first.
@@ -130,14 +133,18 @@ export function splitRaces(races, now = Date.now()) {
 }
 
 // The picks of one day, added up the same way as gh_days.
-export function dayTotals(races) {
-  const counted = races.filter((r) => r.model_won !== null && r.model_won !== undefined)
+// One day's figures, from its gh_days row: the same numbers the scoreboard and the charts add up, so the
+// day line can never disagree with them.
+export function dayTotals(row) {
+  const n = (k) => Number(row?.[k]) || 0
   return {
-    model: score(counted.length, counted.reduce((t, r) => t + r.model_won, 0), counted.reduce((t, r) => t + pence(r.model_pl), 0)),
-    toRun: races.filter((r) => r.status === 'pending').length,
-    skipped: races.filter((r) => r.status === 'skipped').length,
-    notCounted: races.filter((r) => r.status === 'not counted').length,
-    settled: races.filter((r) => r.status === 'settled').length,
+    races: n('races'),
+    model: score(n('model_n'), n('model_wins'), pence(row?.model_pl)),
+    spDue: n('model_sp_due'),
+    toRun: n('pending'),
+    skipped: n('skipped'),
+    notCounted: n('not_counted'),
+    settled: n('races') - n('pending') - n('skipped') - n('not_counted'),
   }
 }
 
@@ -237,11 +244,11 @@ export const unitsText = (v) => `${units(v)} units`
 export const stakeText = (stake) => `${Number(stake).toLocaleString('en-GB')} unit${Number(stake) === 1 ? '' : 's'}`
 
 export const signed = (v) => formatGBP(v || 0, { pence: true, showSign: true })
-export const percent = (v, showSign = false) =>
-  v == null ? '—' : `${showSign && v > 0 ? '+' : ''}${(Math.round(v * 10) / 10 || 0).toLocaleString('en-GB')}%`
 export const price = (v) => (v == null ? null : Number(v).toLocaleString('en-GB', { maximumFractionDigits: 2 }))
 export const count = (n) => Number(n || 0).toLocaleString('en-GB')
 export const races = (n) => `${count(n)} race${n === 1 ? '' : 's'}`
+// The model's winners still waiting for their SP (counted £0 until it comes), in words.
+export const spDueText = (n) => (n ? `${count(n)} winner${n === 1 ? "'s SP" : "s' SPs"} to come` : '')
 export const dayLabel = (day) => longDay(day)
 export const shortDay = (day) => dayMonth(day)
 

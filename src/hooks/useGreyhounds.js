@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
+import { ukClock, ukDay } from '../lib/greyhounds'
 
 // The job updates the tables every half hour, so the page reloads every 5
 // minutes and when you come back to it.
@@ -66,6 +67,31 @@ const PAGE = 1000
 
 // Every live bet (gh_bets, one row per bet, written by the job), oldest first, for the Bets view.
 // Supabase sends at most 1,000 rows at a time, so they come in pages. Only loads while `enabled`.
+// The Edge Function saves each bet's first bet365 price in gh_bet365 as soon as it sees it; the job only copies
+// it into gh_bets at :10 and :40. So for today's (and last night's) bets still without one, read it live.
+// Best effort: if it can't be read, the bets still show and the job fills the price in later.
+async function withLiveBet365(bets) {
+  const since = ukDay(Date.now() - 24 * 60 * 60 * 1000)
+  const missing = bets.filter((b) => b.b365 == null && b.day >= since)
+  if (!missing.length) return bets
+  const seen = new Map()
+  try {
+    const ids = [...new Set(missing.map((b) => b.race_id))]
+    for (let i = 0; i < ids.length; i += 100) {
+      const page = await read(
+        supabase.from('gh_bet365').select('race_id,trap,price,frac,seen_at').in('race_id', ids.slice(i, i + 100)),
+      )
+      for (const r of page) seen.set(`${r.race_id}|${r.trap}`, r)
+    }
+  } catch {
+    return bets
+  }
+  return bets.map((b) => {
+    const r = b.b365 == null ? seen.get(`${b.race_id}|${b.trap}`) : null
+    return r ? { ...b, b365: Number(r.price), b365_frac: r.frac ?? '', b365_at: ukClock(r.seen_at) } : b
+  })
+}
+
 export function useGreyhoundBets(enabled) {
   const [state, setState] = useState({ rows: null, error: null })
   const load = useCallback(async () => {
@@ -79,7 +105,7 @@ export function useGreyhoundBets(enabled) {
         for (const r of page) rows.set(r.race_id, r)
         if (page.length < PAGE) break
       }
-      setState({ rows: [...rows.values()], error: null })
+      setState({ rows: await withLiveBet365([...rows.values()]), error: null })
     } catch (err) {
       setState((s) => ({ rows: s.rows, error: err.message }))
     }

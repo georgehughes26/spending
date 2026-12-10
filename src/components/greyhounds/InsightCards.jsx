@@ -1,6 +1,6 @@
 import Card from '../Card'
 import { Note } from '../health/parts'
-import { BANDS, BSP_COMMISSION, count, percent, races, shortDay, signed } from '../../lib/greyhounds'
+import { BANDS, BSP_COMMISSION, count, races, shortDay, signed } from '../../lib/greyhounds'
 import { formatGBP } from '../../utils/format'
 import { ghTheme } from './ghTheme'
 import { Figure, SplitBar } from './parts'
@@ -8,11 +8,11 @@ import { Figure, SplitBar } from './parts'
 // The model's results by its own win chance.
 export function BandsCard({ bands }) {
   const t = ghTheme
-  const biggest = Math.max(1, ...BANDS.map((b) => Math.abs(bands[b.key].roi ?? 0)), Math.abs(bands.highFav.roi ?? 0))
+  const biggest = Math.max(1, ...BANDS.map((b) => Math.abs(bands[b.key].pl)))
   const fav = bands.highFav
   return (
     <Card title="Best picks" className="h-full">
-      <Note>How the model did by its win chance for the dog it picked. Bars show ROI: losses go left, profits right.</Note>
+      <Note>How the model did by its win chance for the dog it picked, at £1 a race. Bars show the profit or loss: losses go left, profits right.</Note>
       <ul className="flex flex-col gap-3">
         {BANDS.map((b) => {
           const s = bands[b.key]
@@ -22,18 +22,16 @@ export function BandsCard({ bands }) {
                 <span className="font-medium text-zinc-100">{b.label}</span>
                 <span className="font-semibold text-zinc-100 tabular-nums">{s.n ? signed(s.pl) : '—'}</span>
               </div>
-              <SplitBar value={s.roi} biggest={biggest} won={t.won} lost={t.lost} label={`${b.label}: ROI ${percent(s.roi, true)}`} />
-              <div className="mt-1 text-xs text-zinc-400">
-                {s.n ? `${races(s.n)} · ${percent(s.strike)} won · ROI ${percent(s.roi, true)}` : 'No races'}
-              </div>
+              <SplitBar value={s.pl} biggest={biggest} won={t.won} lost={t.lost} label={`${b.label}: ${signed(s.pl)}`} />
+              <div className="mt-1 text-xs text-zinc-400">{s.n ? `${count(s.wins)} won from ${races(s.n)}` : 'No races'}</div>
             </li>
           )
         })}
       </ul>
       {fav.n > 0 && (
         <p className="mt-4 text-sm text-zinc-300">
-          The favourite in those same {count(fav.n)} races: {percent(fav.strike)} won, ROI{' '}
-          <span className="font-semibold text-zinc-100">{percent(fav.roi, true)}</span>.
+          The favourite in those same {races(fav.n)}: {count(fav.wins)} won,{' '}
+          <span className="font-semibold text-zinc-100">{signed(fav.pl)}</span>.
         </p>
       )}
     </Card>
@@ -51,8 +49,8 @@ function SpPair({ label, sp, bf, showCount }) {
       {sp.n ? (
         <>
           <div className="grid grid-cols-2 gap-4">
-            <Figure label="Bookmaker SP" value={signed(sp.pl)} note={`ROI ${percent(sp.roi, true)}`} />
-            <Figure label="Betfair SP" value={signed(bf.pl)} note={`ROI ${percent(bf.roi, true)}`} />
+            <Figure label="Bookmaker SP" value={signed(sp.pl)} note={`${count(sp.wins)} won from ${races(sp.n)}`} />
+            <Figure label="Betfair SP" value={signed(bf.pl)} note={`after ${BSP_COMMISSION}% commission`} />
           </div>
           <p className="mt-2 text-sm text-zinc-300">
             {Math.abs(d) < 0.005

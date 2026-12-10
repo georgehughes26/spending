@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Card from '../Card'
 import { GhostButton } from '../health/parts'
-import { count, dayLabel, dayTotals, percent, price, raceTime, signed, splitRaces } from '../../lib/greyhounds'
+import { count, dayLabel, dayTotals, price, raceTime, signed, spDueText, splitRaces } from '../../lib/greyhounds'
 import { DayPicker, Dog, ResultBadge } from './parts'
 
 const FIRST = { toCome: 6, rest: 12 }
@@ -150,9 +150,10 @@ function Section({ title, races, first, now, cols }) {
 }
 
 // One day's picks: races still to run first, then results, latest first.
-export default function PicksCard({ day, days, onDay, races, error, test, rpNote, now }) {
+// dayRow is the day's gh_days row, so the line above the table adds up exactly as the scoreboard and charts do.
+export default function PicksCard({ day, days, onDay, races, dayRow, error, test, rpNote, now }) {
   const split = races ? splitRaces(races, now) : null
-  const t = races ? dayTotals(races) : null
+  const t = dayRow ? dayTotals(dayRow) : null
   // Replays have no opening prices or Racing Post picks, so those columns go.
   const cols = { open: races?.some((r) => r.open_price), rp: races?.some((r) => r.rp_trap) }
   return (
@@ -169,12 +170,13 @@ export default function PicksCard({ day, days, onDay, races, error, test, rpNote
           </p>
           {t && (
             <p className="mt-1 text-sm text-zinc-400">
-              {count(races.length)} races: {count(t.settled)} settled, {count(t.toRun)} to run or awaiting a result, {count(t.skipped)} skipped
+              {count(t.races)} races: {count(t.settled)} settled, {count(t.toRun)} to run or awaiting a result, {count(t.skipped)} skipped
               {t.notCounted ? `, ${count(t.notCounted)} not counted` : ''}.
               {t.model.n > 0 && (
                 <>
-                  {' '}Model: <span className="font-medium text-zinc-100">{count(t.model.wins)} won from {count(t.model.n)}</span> ({percent(t.model.strike)}),{' '}
-                  <span className="font-medium text-zinc-100">{signed(t.model.pl)}</span>.
+                  {' '}Model: <span className="font-medium text-zinc-100">{count(t.model.wins)} won from {count(t.model.n)}</span>,{' '}
+                  <span className="font-medium text-zinc-100">{signed(t.model.pl)}</span>
+                  {t.spDue > 0 ? ` (${spDueText(t.spDue)}, counted £0 until then)` : ''}.
                 </>
               )}
             </p>

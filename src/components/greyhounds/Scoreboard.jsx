@@ -1,6 +1,7 @@
 import Card from '../Card'
 import { AnimatedNumber } from '../motion'
-import { count, percent, signed } from '../../lib/greyhounds'
+import { count, races, signed, spDueText } from '../../lib/greyhounds'
+import { formatGBP } from '../../utils/format'
 import { Figure } from './parts'
 
 function Tile({ title, s, note, empty }) {
@@ -10,7 +11,7 @@ function Tile({ title, s, note, empty }) {
         <>
           <div className="text-2xl font-semibold text-zinc-100 tabular-nums">{signed(s.pl)}</div>
           <div className="mt-1 text-sm text-zinc-300">
-            <span className="whitespace-nowrap">{percent(s.strike)} won</span> · <span className="whitespace-nowrap">ROI {percent(s.roi, true)}</span>
+            {count(s.wins)} won from {races(s.n)}
           </div>
           <div className="mt-1 text-xs text-zinc-400">{note}</div>
         </>
@@ -33,11 +34,12 @@ export default function Scoreboard({ total, kind, label }) {
       >
         <AnimatedNumber value={model.pl} showSign pence className="block text-4xl font-bold tracking-tight text-white sm:text-5xl" />
         <div className="mt-1 text-sm text-white/90">
-          £1 on each of {count(model.n)} race{model.n === 1 ? '' : 's'} at SP · {label}
+          £1 on each of {races(model.n)} at SP · {label}
+          {total.spDue > 0 && <span className="block">{spDueText(total.spDue)}, counted £0 until then</span>}
         </div>
         <div className="mt-4 grid grid-cols-3 gap-4">
-          <Figure label="Won" value={percent(model.strike)} note={`${count(model.wins)} of ${count(model.n)}`} />
-          <Figure label="ROI" value={percent(model.roi, true)} note="Per £100 staked" />
+          <Figure label="Won" value={count(model.wins)} note={`of ${races(model.n)}`} />
+          <Figure label="Returned" value={formatGBP(model.n + model.pl, { pence: true })} note={`from £${count(model.n)} staked`} />
           <Figure label="Skipped" value={count(total.skipped)} note="Too little form" />
         </div>
       </Card>

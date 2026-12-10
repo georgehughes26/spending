@@ -118,7 +118,7 @@ def rows(con):
         out.append({
             "race_id": x["race_id"], "date": x["race_dt"][:10], "time": x["race_dt"][11:16], "track": x["track"],
             "grade": x["grade"] or "", "distance": x["distance"], "trap": x["trap"], "dog": x["name"],
-            "chance": round(100 * chance), "stake": stake,
+            "chance": db.chance_pct(chance), "stake": stake,
             "status": ("won" if won else "lost") if settled else "pending",
             "winner": winner_text,
             "result": ("official" if official else "provisional") if settled else "",

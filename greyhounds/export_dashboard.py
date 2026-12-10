@@ -91,7 +91,7 @@ def rows(con):
             "track": x["track"], "grade": x["grade"], "distance": x["distance"],
             "model_trap": x["model_trap"], "model_pick": x["model_name"],
             "model_score": x["model_score"], "margin": x["margin"], "version": x["version"],
-            "win_chance": round(100 * x["model_score"]) if (x["version"] or "").startswith(("v2", "v3", "v4")) and x["model_score"] else None,
+            "win_chance": db.chance_pct(x["model_score"]) if (x["version"] or "").startswith(("v2", "v3", "v4")) and x["model_score"] else None,
             "rp_trap": x["rp_trap"], "rp_pick": x["rp_name"],
             "agree": 1 if x["rp_trap"] == x["model_trap"] else 0,
             "coverage": x["coverage"],

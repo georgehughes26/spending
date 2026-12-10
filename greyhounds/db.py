@@ -1,5 +1,6 @@
 """SQLite storage plus converters from Racing Post rows to model runs."""
 import gzip
+import math
 import os
 import re
 import shutil
@@ -446,6 +447,13 @@ def dead_heat_winner(con, race_id, trap):
     whose [0] is that dog's own bookmaker SP, or None if it didn't win."""
     return (con.execute("SELECT sp FROM runs WHERE race_id=? AND trap=? AND pos=1", (race_id, trap)).fetchone()
             or con.execute("SELECT sp FROM dead_heats WHERE race_id=? AND trap=?", (race_id, trap)).fetchone())
+
+
+def chance_pct(score):
+    """A win chance as a whole percent, rounded down so it never shows more than the model gave:
+    0.4996 -> 49 (a 1-unit bet, not 50), 0.246 -> 24 (under 25%). round() first so float noise
+    such as 0.57 * 100 = 56.99999999999999 still gives 57."""
+    return math.floor(round(100 * score, 6))
 
 
 def sp_decimal(sp):
