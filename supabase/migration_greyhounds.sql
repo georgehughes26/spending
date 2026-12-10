@@ -5,6 +5,7 @@
 --   gh_bf_markets, gh_bf_results, gh_bf_sp,          <- the greyhounds-betfair Edge Function (Betfair and
 --   gh_bet365, gh_bet365_results                        MoviOdds, from a UK server)
 --   gh_races, gh_bets, gh_model                      <- the GitHub Actions job (model picks, bets, official GBGB results)
+--   gh_telegram                                      <- the same job: what it has posted to the Telegram channel
 --   gh_days                                          <- a view: each day's totals, worked out from gh_races
 -- Your login can only READ gh_races, gh_bets, gh_days, gh_model, gh_bf_markets and gh_bet365. Only the server keys can write.
 begin;
@@ -223,6 +224,18 @@ create table if not exists public.gh_model (
   updated_at timestamptz not null default now()
 );
 
+-- What the job has posted to the Telegram channel (greyhounds/telegram_posts.py), so nothing goes out twice.
+-- A row is written before its message is sent; sent is true once Telegram has it.
+create table if not exists public.gh_telegram (
+  key        text primary key,          -- bets:<day> / bet:<race_id> (picked later) / result:<race_id> / day:<day> / fix:<race_id>:<status>
+  day        date not null,
+  race_ids   jsonb not null default '[]', -- the bets it put out (bets: and bet:), so the channel's totals count only those
+  status     text,                       -- result posts: won / lost as posted (an official result that differs gets a correction)
+  units      numeric,                    -- result posts: units won or lost as posted
+  sent       boolean not null default false,
+  posted_at  timestamptz not null default now()
+);
+
 -- Betfair login reuse for the Edge Function. No login can read it.
 create table if not exists public.gh_bf_session (
   id         int primary key default 1 check (id = 1),
@@ -234,7 +247,7 @@ create table if not exists public.gh_bf_session (
 do $$
 declare t text;
 begin
-  foreach t in array array['gh_bf_markets', 'gh_bf_results', 'gh_bf_sp', 'gh_bet365', 'gh_bet365_results', 'gh_races', 'gh_bets', 'gh_model', 'gh_bf_session'] loop
+  foreach t in array array['gh_bf_markets', 'gh_bf_results', 'gh_bf_sp', 'gh_bet365', 'gh_bet365_results', 'gh_races', 'gh_bets', 'gh_model', 'gh_bf_session', 'gh_telegram'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from public, anon, authenticated', t);
     execute format('grant all on public.%I to service_role', t);

@@ -51,9 +51,23 @@ Each run of `job.py`:
 7. **Picks**: picks every race today that hasn't started, with model v4.1 (`model_v4.py`, `model_v4.json`). If v4 fails it falls back to v3, then v2. It waits for yesterday's official results unless it's past 09:30 UK time or a race is less than 45 minutes away. Races where fewer than half the dogs have form are skipped.
 8. **Page**: sends only changed races to `gh_races`.
 9. **Bets**: works out every bet and its units at each price (`bets.py`) and sends only changed ones to `gh_bets`.
-10. **Model details**: updates `gh_model` (the model, the bet rule and its 2026 test, and the job's status).
+10. **Telegram**: posts the bets and results to the Telegram channel (see Telegram below). Skipped without its secrets.
+11. **Model details**: updates `gh_model` (the model, the bet rule and its 2026 test, and the job's status).
 
 A step that fails doesn't stop the others. The run then ends with an error naming the step, so it shows red in GitHub. Logs show counts only: no dog names, prices or keys.
+
+## Telegram
+
+`telegram_posts.py` posts to a Telegram channel, in units at bet365 with Best Odds Guaranteed (the Bets page's `pl_b365`; a bet that never had a bet365 price counts at the bookmaker SP). Stakes are the bet rule's 1 or 2 units.
+
+- **The day's bets**, once they're picked (usually by 09:30): time, track, trap, dog, win chance, stake. On a day with picks but no bets, "No bets". A bet picked later in the day (a race that came on later) is posted on its own as an added bet.
+- **Each bet's result**, at the first job run after it's known (the first result on the day, from bet365 or Betfair), so usually 5 to 35 minutes after the race. A winner shows the price it was paid at; a loser, the winner.
+- **The day's results**, once every bet has one and the day's last race has started: each bet, the day, the month and the total since the first post, each as won from bets, units staked and units won or lost. If a bet never gets a result (a void race), they go out by noon the next day with it marked "no result".
+- **A correction** if GBGB's official result the next morning turns a win into a loss or the other way round. Smaller changes (an official SP beating bet365's under Best Odds Guaranteed) just show in the next totals.
+
+Only a bet posted before its race started is ever posted or counted, so the channel's record is what its readers saw in time: if the job was down in the morning, the list leaves out races that have run. What has been posted is kept in Supabase (`gh_telegram`, written before each message is sent), so nothing goes out twice. If Telegram says no (a wrong chat, say), nothing is recorded and it's tried again next run, and the step shows as failed. If Telegram can't be reached, the message may have gone, so it isn't sent again.
+
+Setting it up: make the bot an admin of the channel with permission to post, then add two GitHub secrets: `TELEGRAM_BOT_TOKEN` (from BotFather) and `TELEGRAM_CHAT_ID` (`@channelname` for a public channel, or its `-100…` number for a private one; several, comma separated, post to each). Re-run `supabase/migration_greyhounds.sql` for `gh_telegram`. The first post is the next morning's bets, or today's if they haven't all run.
 
 ## Rules
 
@@ -106,6 +120,7 @@ Do this between 23:00 and 07:00 UTC, when the job isn't running.
 | `BETFAIR_APP_KEY`, `BETFAIR_USERNAME`, `BETFAIR_PASSWORD`, `GH_CRON_SECRET` | Supabase, Edge Functions, Secrets | The Betfair function |
 | `MOVIODDS_API_KEY` | Supabase, Edge Functions, Secrets | bet365's first prices and same-day results |
 | `greyhounds_cron_secret` (same text as `GH_CRON_SECRET`) | Supabase Vault | The Betfair timer |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | GitHub, Settings, Secrets | Posting to the Telegram channel (optional) |
 | `github_sync_token` | Supabase Vault (already there) | The job timer starting the workflow |
 
 ## Running it by hand

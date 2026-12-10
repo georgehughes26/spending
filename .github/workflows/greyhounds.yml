@@ -20,6 +20,9 @@ jobs:
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      # Posts the bets and results to a Telegram channel (greyhounds/telegram_posts.py). Optional.
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       # Dates and times in the code are UK ones, as on the Mac.
       TZ: Europe/London
     steps:

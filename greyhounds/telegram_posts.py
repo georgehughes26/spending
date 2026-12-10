@@ -1,0 +1,266 @@
+"""Posts the bets to a Telegram channel, in units, at bet365 with Best Odds Guaranteed:
+
+  - the day's bets, once they're picked (usually by 09:30), and any bet picked later in the day on its own
+  - each bet's result, once it's known (the first result on the day, from bet365 or Betfair)
+  - the day's results once they're all in, with the month's and the running total
+  - a correction if GBGB's official result the next morning turns a win into a loss or the other way round
+
+Units: a bet's stake is 1 or 2 units (the bet rule in bets.py). A winner is paid at the bigger of the first
+bet365 price and the bookmaker SP, as on the Bets page (pl_b365). A bet that never had a bet365 price is
+paid at the bookmaker SP. Only bets posted before their race started are posted or counted, so the
+channel's record is what its readers saw in time. Totals count from the first day posted.
+
+Needs TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID (GitHub secrets; several chats can be given, comma separated).
+Without them it does nothing. What has been posted is kept in Supabase (gh_telegram) before it's sent, so a
+run never posts anything twice. The run logs are public, so they show counts only.
+"""
+import html
+import json
+import os
+import time
+import urllib.error
+import urllib.request
+from datetime import date, datetime, timedelta
+
+import bets
+
+TABLE = "gh_telegram"
+SUMMARY_LATE_HOUR = 12  # a day's results are posted by noon the next day, even if a bet never got one (a void race)
+GAP_S = 1.1             # between messages: Telegram allows about 20 a minute in a channel
+
+
+class Refused(Exception):
+    """Telegram answered no, so nothing was posted: it's tried again on the next run."""
+
+
+class Unknown(Exception):
+    """Telegram couldn't be reached, so the post may or may not have gone out: it isn't tried again."""
+
+
+def configured():
+    return bool(os.environ.get("TELEGRAM_BOT_TOKEN") and os.environ.get("TELEGRAM_CHAT_ID"))
+
+
+def send(text):
+    """Posts one message to each chat. Never puts the token in an error."""
+    token = os.environ["TELEGRAM_BOT_TOKEN"].strip()
+    chats = [c.strip() for c in os.environ["TELEGRAM_CHAT_ID"].split(",") if c.strip()]
+    for i, chat in enumerate(chats):
+        body = json.dumps({"chat_id": chat, "text": text, "parse_mode": "HTML",
+                           "link_preview_options": {"is_disabled": True}}).encode()
+        req = urllib.request.Request("https://api.telegram.org/bot%s/sendMessage" % token, data=body,
+                                     headers={"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                answer = json.loads(r.read() or b"{}")
+        except urllib.error.HTTPError as e:
+            try:
+                answer = json.loads(e.read() or b"{}")
+            except ValueError:
+                answer = {}
+            answer.setdefault("error_code", e.code)
+        except (urllib.error.URLError, OSError) as e:
+            raise Unknown("Couldn't reach Telegram (%s)" % type(getattr(e, "reason", e)).__name__) from None
+        if not answer.get("ok"):
+            why = "Telegram said %s: %s" % (answer.get("error_code", "no"), str(answer.get("description") or "")[:100])
+            # Once one chat has it, a retry would post it there twice, so it counts as maybe sent.
+            raise (Unknown if i else Refused)(why)
+
+
+# ---------------------------------------------------------------- what a bet comes to
+
+def units(b):
+    """Units won or lost at bet365 with Best Odds Guaranteed, or at the bookmaker SP without a bet365 price.
+    None until it's known."""
+    return b["pl_b365"] if b["b365"] is not None else b["pl_bookie"]
+
+
+def settled(b):
+    return b["status"] in ("won", "lost") and units(b) is not None
+
+
+def start(b):
+    return datetime.strptime("%s %s" % (b["date"], b["time"]), "%Y-%m-%d %H:%M")
+
+
+def odds(price, frac):
+    return frac or ("%.2f" % price)
+
+
+def signed(v):
+    return ("+%.2f" if v > 0 else "−%.2f" if v < 0 else "%.2f") % abs(v)
+
+
+def unit_word(v):
+    return "unit" if abs(v) == 1 else "units"
+
+
+def dog(b):
+    return "%s %s · T%s %s" % (b["time"], html.escape(b["track"]), b["trap"], html.escape(b["dog"] or ""))
+
+
+def short_day(d):
+    return date.fromisoformat(d).strftime("%a %-d %b")
+
+
+def bet_line(b):
+    return "%s · %d%% · %d %s" % (dog(b), b["chance"], b["stake"], unit_word(b["stake"]))
+
+
+def price_text(b):
+    """How a winner was paid."""
+    sp = b["bookie_sp_text"] or (odds(b["bookie_sp"], "") if b["bookie_sp"] else "")
+    if b["b365"] is None:
+        return "SP %s (no bet365 price)" % sp
+    first = odds(b["b365"], b["b365_frac"])
+    if b["bookie_sp"] and b["bookie_sp"] > b["b365"]:
+        return "SP %s beat bet365's %s (BOG)" % (sp, first)
+    return "%s at bet365" % first
+
+
+def result_text(b, correction=False):
+    u = units(b)
+    won = b["status"] == "won"
+    head = "✅ <b>Won</b>" if won else "❌ <b>Lost</b>"
+    if correction:
+        head = "<b>Correction for %s</b>: the official result is a %s, not a %s." % (
+            short_day(b["date"]), "win" if won else "loss", "loss" if won else "win")
+    lines = [head, dog(b)]
+    if won:
+        lines.append(price_text(b) + (" · dead heat, stake split" if " / " in (b["winner"] or "") else ""))
+    elif b["winner"]:
+        lines.append("Winner: %s" % html.escape(b["winner"]))
+    lines.append("<b>%s %s</b>" % (signed(u), unit_word(u)))
+    return "\n".join(lines)
+
+
+def staked(rows):
+    return sum(b["stake"] for b in rows)
+
+
+def tally(rows):
+    s = [b for b in rows if settled(b)]
+    total = round(sum(units(b) for b in s), 2)
+    return "%d won from %d bet%s, %d %s staked, <b>%s %s</b>" % (
+        sum(b["status"] == "won" for b in s), len(s), "" if len(s) == 1 else "s",
+        staked(s), unit_word(staked(s)), signed(total), unit_word(total))
+
+
+def summary_text(day, rows, posted, first_day):
+    mine = sorted([b for b in rows if b["race_id"] in posted and b["date"] == day], key=start)
+    lines = ["<b>Results for %s</b>" % short_day(day)]
+    for b in mine:
+        if settled(b):
+            lines.append("%s %s · %s" % ("✅" if b["status"] == "won" else "❌", dog(b), signed(units(b))))
+        else:
+            lines.append("➖ %s · no result" % dog(b))
+    upto = [b for b in rows if b["race_id"] in posted and b["date"] <= day]
+    month = [b for b in upto if b["date"][:7] == day[:7]]
+    lines += ["", "Day: " + tally(mine),
+              "%s: %s" % (date.fromisoformat(day).strftime("%B"), tally(month)),
+              "Total since %s: %s" % (short_day(first_day), tally(upto)),
+              "Units at bet365, Best Odds Guaranteed. Provisional until GBGB's official results the next morning."]
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------- posting, once each
+
+class Poster:
+    def __init__(self, store, now):
+        self.store, self.now = store, now
+        self.posts = {p["key"]: p for p in store.get_all(TABLE, {"select": "key,day,race_ids,status,units,sent"}, "key")}
+        self.counts = {}
+        self.sent_any = False
+
+    def post(self, key, day, text, what, race_ids=(), status=None, units_=None):
+        """Records the post, then sends it, so a failed run can't send it twice."""
+        row = {"key": key, "day": day, "race_ids": list(race_ids), "status": status, "units": units_, "sent": False,
+               "posted_at": datetime.now().astimezone().isoformat()}
+        self.store.upsert(TABLE, [row], "key")
+        if self.sent_any:
+            time.sleep(GAP_S)
+        try:
+            send(text)
+        except Refused:
+            self.store.delete(TABLE, key="eq." + key)  # nothing went out: try again next run
+            raise
+        self.sent_any = True
+        row["sent"] = True
+        self.store.upsert(TABLE, [row], "key")
+        self.posts[key] = row
+        self.counts[what] = self.counts.get(what, 0) + 1
+
+    def posted_bets(self):
+        return {r for k, p in self.posts.items() if k.startswith(("bets:", "bet:")) for r in (p["race_ids"] or [])}
+
+
+def racing_over(con, day, now):
+    """True once the day's last race has started, so no more bets can be picked for it."""
+    last = con.execute("SELECT MAX(race_dt) FROM races WHERE substr(race_dt,1,10) = ?", (day,)).fetchone()[0]
+    return not last or datetime.strptime(last[:16], "%Y-%m-%d %H:%M") <= now
+
+
+def picked(con, day):
+    return con.execute("""SELECT 1 FROM picks p JOIN races r ON r.race_id = p.race_id
+                          WHERE p.source = 'model' AND p.mode = 'live' AND substr(r.race_dt,1,10) = ? LIMIT 1""",
+                       (day,)).fetchone() is not None
+
+
+def run(con, store, now=None):
+    if not configured():
+        print("Telegram: not set up (no TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID secret).")
+        return
+    now = now or datetime.now()
+    today = now.date().isoformat()
+    yesterday = (now.date() - timedelta(days=1)).isoformat()
+    rows = bets.rows(con)
+    p = Poster(store, now)
+    try:
+        for day in (yesterday, today):
+            todays = sorted([b for b in rows if b["date"] == day], key=start)
+            if day == today:
+                # The day's bets, once they're picked: only ones still to run.
+                if "bets:" + day not in p.posts and picked(con, day):
+                    to_run = [b for b in todays if start(b) > now]
+                    if to_run:
+                        text = "\n".join(["<b>Bets for %s</b>" % short_day(day)] + [bet_line(b) for b in to_run] + [
+                            "%d bet%s, %d %s. Win, at bet365 with Best Odds Guaranteed." % (
+                                len(to_run), "" if len(to_run) == 1 else "s", staked(to_run), unit_word(staked(to_run)))])
+                        p.post("bets:" + day, day, text, "list", [b["race_id"] for b in to_run])
+                    elif not todays:
+                        p.post("bets:" + day, day, "<b>No bets for %s</b>: no pick reached %d%%." % (
+                            short_day(day), round(100 * bets.BET_MIN)), "list")
+                # A bet picked after the list went out (a race that came on later).
+                if "bets:" + day in p.posts:
+                    for b in todays:
+                        if b["race_id"] not in p.posted_bets() and start(b) > now:
+                            p.post("bet:" + b["race_id"], day, "<b>Added bet</b>\n" + bet_line(b), "added", [b["race_id"]])
+            posted = p.posted_bets()
+            mine = [b for b in todays if b["race_id"] in posted]
+            # Each result, once known.
+            for b in mine:
+                if settled(b) and start(b) <= now and "result:" + b["race_id"] not in p.posts:
+                    p.post("result:" + b["race_id"], day, result_text(b), "result", [b["race_id"]], b["status"], units(b))
+            # The day's results, once they're all in and the day's racing is over (or by noon the next day, if
+            # one never comes: a void race).
+            if mine and "day:" + day not in p.posts:
+                late = day < today and now.hour >= SUMMARY_LATE_HOUR
+                if (all(settled(b) for b in mine) and racing_over(con, day, now)) or late:
+                    first = min(p.posts[k]["day"] for k in p.posts if k.startswith(("bets:", "bet:")))
+                    p.post("day:" + day, day, summary_text(day, rows, posted, str(first)[:10]), "day")
+        # Corrections: GBGB's official result the next morning disagreeing with the one posted.
+        recent = (now.date() - timedelta(days=3)).isoformat()
+        by_id = {b["race_id"]: b for b in rows}
+        for key, post in list(p.posts.items()):
+            if not key.startswith("result:") or str(post["day"])[:10] < recent:
+                continue
+            b = by_id.get(key[len("result:"):])
+            if b and settled(b) and b["result"] == "official" and b["status"] != post["status"]:
+                fix = "fix:%s:%s" % (b["race_id"], b["status"])
+                if fix not in p.posts:
+                    p.post(fix, b["date"], result_text(b, correction=True), "correction", [b["race_id"]], b["status"], units(b))
+                    store.upsert(TABLE, [dict(post, status=b["status"], units=units(b))], "key")
+    finally:
+        names = {"list": "bets list", "added": "added bet", "result": "result", "day": "day's results", "correction": "correction"}
+        done = ", ".join("%d %s%s" % (n, names[k], "" if n == 1 else "s") for k, n in p.counts.items())
+        print("Telegram: %s." % (done or "nothing new to post"))

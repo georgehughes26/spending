@@ -40,6 +40,7 @@ import replay
 import rp
 import settle
 import supa
+import telegram_posts
 from collect import today
 
 BUCKET, FILE = "greyhounds", "greyhounds.db.gz"  # gzipped: about a third of the size
@@ -369,7 +370,8 @@ def run():
             con.rollback()
             frame = traceback.extract_tb(e.__traceback__)[-1]
             where = "%s:%d" % (os.path.basename(frame.filename), frame.lineno)
-            safe = str(e) if isinstance(e, (supa.Failed, supa.NotConfigured, betfair.NotConfigured)) else ""
+            safe = str(e) if isinstance(e, (supa.Failed, supa.NotConfigured, betfair.NotConfigured,
+                                            telegram_posts.Refused, telegram_posts.Unknown)) else ""
             print("%s: failed (%s at %s)%s" % (name, type(e).__name__, where, ": " + safe if safe else ""))
             failed.append(name)
 
@@ -382,6 +384,7 @@ def run():
     step("Picks", lambda: morning.pick(con, ready=ready_to_pick(con)))
     step("Page", lambda: push_races(con, store))
     step("Bets", lambda: push_bets(con, store))
+    step("Telegram", lambda: telegram_posts.run(con, store))
     if too_big(db.DB_PATH):
         failed.append("Saving (the database is over %d MB)" % db.MAX_MB)  # shown on the page too
     step("Model details", lambda: store.upsert("gh_model", [{"id": 1, "info": model_info(con, failed),
