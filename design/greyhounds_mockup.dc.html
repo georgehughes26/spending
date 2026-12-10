@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Greyhounds bets</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A0B0E}
+a{color:#A9B8FF}a:hover{color:#D3DBFF}
+.row:hover{background:#171A21}
+.seg:hover,.chip:hover{color:#E8EAF0}
+.num{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #0A0B0E; color: #E8EAF0; font-family: Inter, system-ui, sans-serif; font-size: 14px;">
+
+<header style="border-bottom: 1px solid #1E2129; background: #0A0B0E;">
+<div style="max-width: 1240px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 28px; flex-wrap: wrap;">
+<div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: -0.02em;">George</div>
+<nav style="display: flex; gap: 4px; flex-wrap: wrap;" aria-label="Sections">
+<a href="#" style="padding: 8px 12px; border-radius: 8px; color: #9BA1AE; text-decoration: none;">Dashboard</a>
+<a href="#" style="padding: 8px 12px; border-radius: 8px; color: #9BA1AE; text-decoration: none;">Money</a>
+<a href="#" style="padding: 8px 12px; border-radius: 8px; color: #9BA1AE; text-decoration: none;">Reselling</a>
+<a href="#" style="padding: 8px 12px; border-radius: 8px; color: #9BA1AE; text-decoration: none;">Health</a>
+<a href="#" style="padding: 8px 12px; border-radius: 8px; color: #9BA1AE; text-decoration: none;">Betting</a>
+<a href="#" aria-current="page" style="padding: 8px 12px; border-radius: 8px; color: #E8EAF0; background: #171A21; box-shadow: inset 0 0 0 1px #262A34; text-decoration: none;">Greyhounds</a>
+</nav>
+<div style="margin-left: auto; display: flex; align-items: center; gap: 8px; color: #9BA1AE; font-size: 13px;">
+<span style="width: 8px; height: 8px; border-radius: 50%; background: #3DDC97; box-shadow: 0 0 0 4px rgba(61,220,151,0.15);"></span>
+<span>Live · prices checked {{lastCheck}}</span>
+</div>
+</div>
+</header>
+
+<main style="max-width: 1240px; margin: 0 auto; padding: 28px 24px 64px; display: flex; flex-direction: column; gap: 20px;">
+
+<div style="display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap;">
+<div style="flex: 1 1 320px;">
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 34px; letter-spacing: -0.02em;">Greyhounds</h1>
+<p style="margin: 6px 0 0; color: #9BA1AE;">Model v4.1 · 40+ chance is 1 unit, 50+ is 2 units · paper bets from 10 Dec</p>
+</div>
+<div style="display: flex; gap: 4px; padding: 4px; background: #121419; border: 1px solid #1E2129; border-radius: 10px;" role="tablist" aria-label="Views">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+<button role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" class="seg" style="box-sizing: border-box; {{t.style}}">{{t.label}}</button>
+</sc-for>
+</div>
+</div>
+
+<sc-if value="{{isBets}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; flex-direction: column; gap: 20px;">
+<section style="display: flex; gap: 20px; flex-wrap: wrap;">
+<div style="flex: 999 1 640px; min-width: 0; background: #111318; border: 1px solid #1E2129; border-radius: 16px; padding: 24px;">
+<div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: space-between;">
+<div style="display: flex; gap: 4px; padding: 3px; background: #0A0B0E; border: 1px solid #1E2129; border-radius: 9px;">
+<sc-for list="{{periods}}" as="p" hint-placeholder-count="2">
+<button onClick="{{p.pick}}" style="box-sizing: border-box; {{p.style}}">{{p.label}}</button>
+</sc-for>
+</div>
+<div style="display: flex; gap: 6px; flex-wrap: wrap;">
+<sc-for list="{{measures}}" as="m" hint-placeholder-count="3">
+<button onClick="{{m.pick}}" disabled="{{m.disabled}}" style="box-sizing: border-box; {{m.style}}">{{m.label}}</button>
+</sc-for>
+</div>
+</div>
+
+<div style="display: flex; align-items: flex-end; gap: 28px; flex-wrap: wrap; margin-top: 22px;">
+<div>
+<div style="color: #9BA1AE; font-size: 13px;">{{heroCaption}}</div>
+<div class="num" style="font-size: 56px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.05; margin-top: 6px; color: {{heroColor}};">{{heroValue}}</div>
+<div style="color: #9BA1AE; font-size: 13px; margin-top: 6px;">{{heroSub}}</div>
+</div>
+<div style="display: flex; gap: 28px; flex-wrap: wrap; padding-bottom: 6px;">
+<sc-for list="{{stats}}" as="s" hint-placeholder-count="3">
+<div><div style="color: #9BA1AE; font-size: 12px;">{{s.label}}</div><div class="num" style="font-size: 20px; font-weight: 600; margin-top: 4px;">{{s.value}}</div></div>
+</sc-for>
+</div>
+</div>
+
+<div style="position: relative; margin-top: 20px;">
+<div style="height: 22px; color: #C9CEDA; font-size: 13px;" class="num">{{tip}}</div>
+<svg viewBox="0 0 600 170" preserveAspectRatio="none" style="width: 100%; height: 190px; display: block;" role="img" aria-label="Running profit">
+<line x1="0" x2="600" y1="{{zeroY}}" y2="{{zeroY}}" stroke="#2A2E38" stroke-dasharray="4 4"></line>
+<path d="{{areaPath}}" fill="{{areaFill}}"></path>
+<path d="{{ghostPath}}" fill="none" stroke="#3A3F4C" stroke-width="2" vector-effect="non-scaling-stroke"></path>
+<path d="{{linePath}}" fill="none" stroke="{{lineColor}}" stroke-width="2.5" vector-effect="non-scaling-stroke"></path>
+<sc-for list="{{dots}}" as="d" hint-placeholder-count="12">
+<circle cx="{{d.x}}" cy="{{d.y}}" r="{{d.r}}" fill="{{d.fill}}"></circle>
+<rect x="{{d.hx}}" y="0" width="{{d.hw}}" height="170" fill="transparent" onMouseEnter="{{d.hover}}"></rect>
+</sc-for>
+</svg>
+<div style="display: flex; justify-content: space-between; color: #6E7584; font-size: 12px; margin-top: 8px;">
+<sc-for list="{{xLabels}}" as="x" hint-placeholder-count="6"><span>{{x}}</span></sc-for>
+</div>
+</div>
+</div>
+
+<aside style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 20px;">
+<div style="background: linear-gradient(160deg, #1A1F33 0%, #111318 70%); border: 1px solid #2A3150; border-radius: 16px; padding: 22px;">
+<div style="color: #A9B8FF; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;">Next bet</div>
+<div class="num" style="font-size: 40px; font-weight: 600; margin-top: 10px; letter-spacing: -0.02em;">{{countdown}}</div>
+<div style="display: flex; align-items: center; gap: 10px; margin-top: 14px;">
+<span style="box-sizing: border-box; {{next.trapStyle}}">{{next.trap}}</span>
+<div><div style="font-weight: 600; font-size: 16px;">{{next.dog}}</div><div style="color: #9BA1AE; font-size: 13px;">{{next.time}} {{next.track}} · {{next.units}}</div></div>
+</div>
+<div style="display: flex; justify-content: space-between; margin-top: 18px; padding-top: 14px; border-top: 1px solid #2A3150; font-size: 13px;">
+<span style="color: #9BA1AE;">bet365</span><span class="num" style="font-weight: 600;">{{next.price}}</span>
+</div>
+</div>
+<div style="background: #111318; border: 1px solid #1E2129; border-radius: 16px; padding: 22px;">
+<div style="color: #9BA1AE; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;">Today</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px;">
+<div><div class="num" style="font-size: 22px; font-weight: 600;">8</div><div style="color: #9BA1AE; font-size: 12px;">bets</div></div>
+<div><div class="num" style="font-size: 22px; font-weight: 600;">10</div><div style="color: #9BA1AE; font-size: 12px;">units</div></div>
+<div><div class="num" style="font-size: 22px; font-weight: 600;">7/8</div><div style="color: #9BA1AE; font-size: 12px;">priced</div></div>
+</div>
+<label style="display: flex; align-items: center; justify-content: space-between; margin-top: 18px; padding-top: 14px; border-top: 1px solid #1E2129; color: #9BA1AE; font-size: 13px;">Show in £ at
+<span style="display: flex; align-items: center; gap: 6px;">
+<button onClick="{{toggleMoney}}" aria-pressed="{{money}}" style="box-sizing: border-box; {{moneyStyle}}">{{moneyLabel}}</button>
+</span>
+</label>
+</div>
+</aside>
+</section>
+
+<section style="background: #111318; border: 1px solid #1E2129; border-radius: 16px; padding: 8px 0 8px;">
+<div style="display: flex; align-items: center; gap: 12px; padding: 14px 24px; flex-wrap: wrap;">
+<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 20px;">{{dayTitle}}</h2>
+<div style="margin-left: auto; display: flex; gap: 6px;">
+<sc-for list="{{days}}" as="d" hint-placeholder-count="2">
+<button onClick="{{d.pick}}" class="chip" style="box-sizing: border-box; {{d.style}}">{{d.label}}</button>
+</sc-for>
+</div>
+</div>
+
+<div style="display: flex; gap: 10px; flex-wrap: wrap; padding: 0 24px 16px;">
+<sc-for list="{{dayStats}}" as="k" hint-placeholder-count="6">
+<div style="flex: 1 1 120px; background: #0D0F13; border: 1px solid #1E2129; border-radius: 12px; padding: 12px 14px;">
+<div style="color: #9BA1AE; font-size: 12px;">{{k.label}}</div>
+<div class="num" style="font-size: 20px; font-weight: 600; margin-top: 4px; color: {{k.color}};">{{k.value}}</div>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; gap: 16px; padding: 8px 24px; color: #6E7584; font-size: 12px; font-weight: 600; border-top: 1px solid #1A1D24; flex-wrap: wrap;">
+<span style="width: 48px;">Time</span><span style="width: 28px;"></span><span style="flex: 1 1 200px;">Bet</span><span style="width: 120px;">Chance</span><span style="width: 56px; text-align: center;">Units</span><span style="width: 110px; text-align: right;">bet365</span><span style="width: 104px; text-align: right;">Bookmaker SP</span><span style="width: 90px; text-align: right;">Result</span><span style="width: 76px; text-align: right;">P/L</span>
+</div>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+<sc-if value="{{g.showTitle}}" hint-placeholder-val="{{true}}"><div style="padding: 18px 24px 8px; color: #9BA1AE; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; border-top: 1px solid #1A1D24;">{{g.title}} · {{g.count}}</div></sc-if>
+<sc-for list="{{g.rows}}" as="r" hint-placeholder-count="4">
+<div style="border-top: 1px solid #1A1D24;">
+<button onClick="{{r.toggle}}" aria-expanded="{{r.open}}" class="row" style="width: 100%; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; padding: 14px 24px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
+<span class="num" style="width: 48px; font-weight: 600;">{{r.time}}</span>
+<span style="box-sizing: border-box; {{r.trapStyle}}">{{r.trap}}</span>
+<span style="flex: 1 1 200px; min-width: 0;"><span style="font-weight: 600; font-size: 15px;">{{r.dog}}</span><span style="display: block; color: #9BA1AE; font-size: 13px; margin-top: 2px;">{{r.track}}</span></span>
+<span style="width: 120px; display: flex; align-items: center; gap: 10px;"><span style="flex: 1 1 auto; height: 6px; background: #1E2129; border-radius: 3px; overflow: hidden;"><span style="box-sizing: border-box; {{r.barStyle}}"></span></span><span class="num" style="width: 22px; text-align: right; color: #C9CEDA; font-size: 13px; font-weight: 600;">{{r.chance}}</span></span>
+<span style="width: 56px; text-align: center;"><span class="num" style="box-sizing: border-box; {{r.unitsStyle}}">{{r.units}}</span></span>
+<span class="num" style="width: 110px; text-align: right;">{{r.price}}</span>
+<span class="num" style="width: 104px; text-align: right;">{{r.sp}}</span>
+<span style="width: 90px; text-align: right;"><span style="box-sizing: border-box; {{r.statusStyle}}">{{r.status}}</span></span>
+<span class="num" style="width: 76px; text-align: right; font-weight: 600; color: {{r.plColor}};">{{r.pl}}</span>
+</button>
+<sc-if value="{{r.open}}" hint-placeholder-val="{{false}}">
+<div style="padding: 0 24px 18px 88px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px;">
+<sc-for list="{{r.detail}}" as="x" hint-placeholder-count="4">
+<div style="background: #0D0F13; border: 1px solid #1E2129; border-radius: 10px; padding: 12px;"><div style="color: #9BA1AE; font-size: 12px;">{{x.k}}</div><div class="num" style="margin-top: 4px; font-weight: 600;">{{x.v}}</div></div>
+</sc-for>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</sc-for>
+</section>
+
+</div>
+</sc-if>
+
+<sc-if value="{{isRaces}}" hint-placeholder-val="{{false}}">
+<section style="background: #111318; border: 1px solid #1E2129; border-radius: 16px; padding: 8px 0;">
+<div style="display: flex; align-items: center; gap: 12px; padding: 14px 24px; flex-wrap: wrap;">
+<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 20px;">All races today</h2>
+<span style="color: #9BA1AE; font-size: 13px;">{{raceSummary}}</span>
+<label style="margin-left: auto; display: flex; align-items: center; gap: 8px; color: #9BA1AE; font-size: 13px;">Search
+<input value="{{q}}" onChange="{{setQ}}" placeholder="Dog or track" style="background: #0A0B0E; border: 1px solid #262A34; border-radius: 8px; padding: 8px 10px; color: #E8EAF0; font-size: 13px; width: 160px;">
+</label>
+</div>
+<div style="display: flex; gap: 6px; padding: 0 24px 12px; flex-wrap: wrap;">
+<sc-for list="{{filters}}" as="f" hint-placeholder-count="4">
+<button onClick="{{f.pick}}" class="chip" style="box-sizing: border-box; {{f.style}}">{{f.label}}</button>
+</sc-for>
+</div>
+<div style="display: flex; gap: 16px; padding: 8px 24px; color: #6E7584; font-size: 12px; font-weight: 600; border-top: 1px solid #1A1D24;">
+<span style="width: 48px;">Time</span><span style="flex: 1 1 200px;">Model’s pick</span><span style="width: 120px;">Chance</span><span style="flex: 1 1 180px;">Winner</span><span style="width: 110px; text-align: right;">Result</span>
+</div>
+<sc-for list="{{raceRows}}" as="r" hint-placeholder-count="10">
+<div class="row" style="border-top: 1px solid #1A1D24; padding: 12px 24px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
+<span class="num" style="width: 48px; font-weight: 600;">{{r.time}}</span>
+<span style="flex: 1 1 200px; min-width: 0; display: flex; align-items: center; gap: 10px;"><span style="box-sizing: border-box; {{r.trapStyle}}">{{r.trap}}</span><span><span style="font-weight: 600;">{{r.dog}}</span><span style="display: block; color: #9BA1AE; font-size: 12px; margin-top: 2px;">{{r.track}}</span></span></span>
+<span style="width: 120px; display: flex; align-items: center; gap: 10px;"><span style="flex: 1 1 auto; height: 6px; background: #1E2129; border-radius: 3px; overflow: hidden;"><span style="box-sizing: border-box; {{r.barStyle}}"></span></span><span class="num" style="width: 22px; text-align: right; color: #C9CEDA; font-size: 13px; font-weight: 600;">{{r.chance}}</span></span>
+<span style="flex: 1 1 180px; min-width: 0; color: #C9CEDA;">{{r.winner}}</span>
+<span style="width: 110px; text-align: right;"><span style="box-sizing: border-box; {{r.statusStyle}}">{{r.status}}</span></span>
+</div>
+</sc-for>
+<sc-if value="{{moreLeft}}" hint-placeholder-val="{{true}}">
+<div style="padding: 14px 24px; border-top: 1px solid #1A1D24;"><button onClick="{{showMore}}" class="chip" style="border: 1px solid #262A34; background: transparent; color: #E8EAF0; padding: 9px 14px; border-radius: 8px; cursor: pointer; font-weight: 600;">{{moreLabel}}</button></div>
+</sc-if>
+</section>
+</sc-if>
+
+<sc-if value="{{isHow}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 20px;">
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px;">
+<div style="background: #111318; border: 1px solid #1E2129; border-radius: 16px; padding: 22px;">
+<div style="color: #A9B8FF; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;">The rule</div>
+<p style="margin: 12px 0 0; color: #C9CEDA; line-height: 1.6;">The model gives every dog a win chance from form only, before any price is seen. Its top pick is a bet at <strong style="color: #E8EAF0;">40 or more (1 unit)</strong> or <strong style="color: #E8EAF0;">50 or more (2 units)</strong>. Races where under half the dogs have form are never bets.</p>
+</div>
+<div style="background: #111318; border: 1px solid #1E2129; border-radius: 16px; padding: 22px;">
+<div style="color: #A9B8FF; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;">The prices</div>
+<p style="margin: 12px 0 0; color: #C9CEDA; line-height: 1.6;"><strong style="color: #E8EAF0;">bet365</strong>: the first price seen via MoviOdds; a winner pays the bigger of that and the bookmaker SP (BOG). <strong style="color: #E8EAF0;">Bookmaker SP</strong>: every bet’s, won or lost, from bet365 on the day, then GBGB’s official SP next morning. Betfair SP appears only in the 2026 test, from Betfair’s historic files.</p>
+</div>
+<div style="background: #111318; border: 1px solid #1E2129; border-radius: 16px; padding: 22px;">
+<div style="color: #A9B8FF; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;">The model</div>
+<p style="margin: 12px 0 0; color: #C9CEDA; line-height: 1.6;">v4.1, trained on GBGB results from Jan 2025 to 9 Dec 2026: times, sectionals, race comments, trap, track, distance, grade, trainer and trap records, and each dog’s age, sex and sire. Retrained monthly.</p>
+</div>
+</div>
+<section style="background: #111318; border: 1px solid #1E2129; border-radius: 16px; padding: 8px 0;">
+<div style="padding: 14px 24px;"><h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 20px;">The 2026 test, month by month</h2>
+<p style="margin: 6px 0 0; color: #9BA1AE; font-size: 13px;">Each month picked by a model trained only on races before it. December runs to 3 Dec.</p></div>
+<div style="display: flex; gap: 16px; padding: 8px 24px; color: #6E7584; font-size: 12px; font-weight: 600; border-top: 1px solid #1A1D24;">
+<span style="flex: 1 1 120px;">Month</span><span style="width: 70px; text-align: right;">Bets</span><span style="width: 70px; text-align: right;">Won</span><span style="width: 80px; text-align: right;">Staked</span><span style="flex: 2 1 220px;">Betfair SP</span><span style="width: 90px; text-align: right;">Bookmaker SP</span>
+</div>
+<sc-for list="{{testRows}}" as="m" hint-placeholder-count="12">
+<div class="row num" style="border-top: 1px solid #1A1D24; padding: 11px 24px; display: flex; align-items: center; gap: 16px; font-size: 13px;">
+<span style="flex: 1 1 120px; font-family: Inter, sans-serif; font-weight: 600;">{{m.month}}</span><span style="width: 70px; text-align: right;">{{m.bets}}</span><span style="width: 70px; text-align: right;">{{m.won}}</span><span style="width: 80px; text-align: right;">{{m.staked}}</span>
+<span style="flex: 2 1 220px; display: flex; align-items: center; gap: 10px;"><span style="box-sizing: border-box; {{m.barStyle}}"></span><span style="color: #3DDC97; font-weight: 600;">{{m.bf}}</span></span>
+<span style="width: 90px; text-align: right; color: {{m.bkColor}}; font-weight: 600;">{{m.bk}}</span>
+</div>
+</sc-for>
+<div class="num" style="border-top: 1px solid #262A34; padding: 13px 24px; display: flex; gap: 16px; font-weight: 700; font-size: 13px;">
+<span style="flex: 1 1 120px; font-family: Inter, sans-serif;">All</span><span style="width: 70px; text-align: right;">3,393</span><span style="width: 70px; text-align: right;">1,673</span><span style="width: 80px; text-align: right;">4,051</span><span style="flex: 2 1 220px; color: #3DDC97;">{{testTotalBf}}</span><span style="width: 90px; text-align: right; color: #3DDC97;">{{testTotalBk}}</span>
+</div>
+</section>
+</div>
+</sc-if>
+
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#8EA2FF","options":["#8EA2FF","#F5B841","#3DDC97","#FF7A59"]},"unitGBP":{"editor":"int","default":10,"min":1,"max":100,"section":"Money"},"$preview":{"width":1440,"height":2100}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { period: 'live', measure: 'b365', day: '10', open: { z: true }, money: false, tab: 'bets', filter: 'all', q: '', more: 30, hover: -1, now: Date.now() }; }
+  componentDidMount() { this.t = setInterval(() => this.setState({ now: Date.now() }), 1000); }
+  componentWillUnmount() { clearInterval(this.t); }
+  renderVals() {
+    const S = this.state, acc = this.props.accent ?? '#8EA2FF', gbp = this.props.unitGBP ?? 10;
+    const green = '#3DDC97', red = '#FF7A7A', muted = '#9BA1AE';
+    const fmt = (u) => { if (u == null) return '—'; const v = S.money ? u * gbp : u; const s = v > 0 ? '+' : v < 0 ? '−' : ''; return s + (S.money ? '£' : '') + Math.abs(v).toFixed(2) + (S.money ? '' : 'u'); };
+    const trapC = { 1: ['#E53935', '#fff'], 2: ['#1E66F5', '#fff'], 3: ['#F4F5F7', '#111'], 4: ['#111', '#fff'], 5: ['#F28C28', '#111'], 6: ['repeating-linear-gradient(90deg,#111 0 5px,#f4f5f7 5px 10px)', '#E53935'] };
+    const trapStyle = (t) => 'display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:7px;font-weight:700;font-size:14px;box-shadow:inset 0 0 0 1px rgba(255,255,255,0.18);background:' + trapC[t][0] + ';color:' + trapC[t][1];
+    // 2026 walk-forward test, cumulative by month (units)
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const series = { bf: [98.2,163.4,309.6,392.2,442.1,514.1,568.6,697.2,751.8,934.7,979.7,990.6], bk: [41.6,55.7,133.5,163.5,155.6,169.3,169.4,204.4,206.8,303.6,295.2,300.4] };
+    const test = S.period === 'test';
+    const opts = test ? ['bf', 'bk'] : ['b365', 'bk'];
+    const measure = opts.includes(S.measure) ? S.measure : opts[0];
+    const live = { b365: [0, -1], bk: [0, -1] };   // running total after each settled live bet
+    const src = test ? series : live;
+    const line = src[measure], ghost = src[opts.find((k) => k !== measure)];
+    const all = line.concat(ghost, [0]); const mx = Math.max(...all), mn = Math.min(...all);
+    const X = (i, n) => n <= 1 ? 300 : (i / (n - 1)) * 600, Y = (v) => 160 - ((v - mn) / ((mx - mn) || 1)) * 150;
+    const path = (a) => a.map((v, i) => (i ? 'L' : 'M') + X(i, a.length).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' ');
+    const linePath = line.length ? path(line) : '', ghostPath = ghost.length ? path(ghost) : '';
+    const areaPath = line.length ? linePath + ' L600 ' + Y(0).toFixed(1) + ' L0 ' + Y(0).toFixed(1) + ' Z' : '';
+    const dots = line.map((v, i) => ({ x: X(i, line.length), y: Y(v), r: S.hover === i ? 5 : 0, fill: acc, hx: X(i, line.length) - 25, hw: 50, hover: () => this.setState({ hover: i }) }));
+    const h = S.hover >= 0 && line[S.hover] != null ? S.hover : line.length - 1;
+    const liveLab = ['Start', 'Zebedee Vienna 13:11']; const tip = h >= 0 ? (test ? months[h] + ' 2026' : liveLab[h]) + ' · ' + fmt(line[h]) + ' running total' : '';
+    const mLabel = { b365: 'bet365 · BOG', bf: 'Betfair SP', bk: 'Bookmaker SP' };
+    const heroValue = test ? fmt(measure === 'bk' ? 300.4 : 990.6) : fmt(line[line.length - 1]);
+    // today's bets (real) and 9 Dec test day (real, bookmaker SP)
+    // [id, time, track, trap, dog, chance, units, first bet365, when, status, units P/L, bookmaker SP, winner]
+    const today = [
+      ['z','13:11','Kinsley · A6 462m',3,'Zebedee Vienna',47,1,'11/4','12:46','lost',-1,'13/8','T4 Unknown Daisy'],
+      ['o','14:48','Dunstall Park · A8 480m',4,'Ohtheresally',49,1,'11/10','12:01','run'],
+      ['h','18:29','Valley · D5 260m',5,'Hawkfield Echo',50,2,'6/4','13:16','run'],
+      ['s','19:04','Valley · D2 260m',5,'Swift Kimberely',44,1,'6/5','12:31','run'],
+      ['t','19:11','Newcastle · OR2 480m',3,'Toddys Time',41,1,'8/11','12:46','run'],
+      ['e','19:56','Monmore · A3 480m',2,'Emers Julie',41,1,'7/2','13:31','run'],
+      ['l','20:01','Newcastle · OR2 480m',3,'Shelookslikefun',45,1,'11/8','12:46','run'],
+      ['g','20:34','Valley · D2 260m',4,'Gizmo Mysterious',51,2,null,'','run']];
+    const dec9 = [
+      ['a','11:38','Harlow',6,'Salems Amaretto',48,1,null,'','won',0.36,'4/11F','T6 Salems Amaretto'],
+      ['b','12:12','Harlow',5,'Moaning Gabriel',43,1,null,'','lost',-1,'11/10F','T3 Very Busy'],
+      ['c','12:20','Kinsley',5,'Sporting Buchan',41,1,null,'','won',3,'3/1','T5 Sporting Buchan'],
+      ['d','14:04','Monmore',1,'Longacres Senna',40,1,null,'','lost',-1,'8/13F','T2 Glavin Wild'],
+      ['f','15:22','Valley',5,'My Little Farmer',45,1,null,'','lost',-1,'5/6F','T3 Baggios Gizmo'],
+      ['i','16:37','Valley',6,'Hawkfield Zoom',47,1,null,'','lost',-1,'4/7F','T4 Comer Sue'],
+      ['j','18:53','Dunstall Park',5,'Magical Eloise',42,1,null,'','lost',-1,'1/2F','T4 Sharkeys Slough'],
+      ['k','19:11','Dunstall Park',1,'Aero Hope',41,1,null,'','won',0.73,'8/11F','T1 Aero Hope'],
+      ['m','20:19','Dunstall Park',2,'Sams Magic',49,1,null,'','won',0.25,'1/4F','T2 Sams Magic'],
+      ['n','20:36','Dunstall Park',4,'Whisky Man',52,2,null,'','lost',-2,'9/4','T5 Droopys Pioneer'],
+      ['q','21:16','Romford',3,'Ballycian Alva',52,2,null,'','won',0.89,'4/9F','T3 Ballycian Alva']];
+    const chip = (on) => 'border:0;padding:8px 14px;border-radius:7px;cursor:pointer;font-weight:' + (on ? 600 : 500) + ';background:' + (on ? '#E8EAF0' : 'transparent') + ';color:' + (on ? '#0A0B0E' : muted);
+    const statusMap = { due: ['Result due', '#F5B841', 'rgba(245,184,65,0.12)'], run: ['To run', muted, '#171A21'], won: ['Won', green, 'rgba(61,220,151,0.12)'], lost: ['Lost', red, 'rgba(255,122,122,0.10)'] };
+    const mk = (a, isToday) => {
+      const [id, time, track, trap, dog, ch, u, price, at, st, pl, sp, winner] = a; const sm = statusMap[st];
+      const open = !!S.open[id];
+      return { time, track, trap, dog, trapStyle: trapStyle(trap), chance: ch, units: u === 2 ? '2u' : '1u', unitsStyle: 'display:inline-block;min-width:34px;padding:4px 8px;border-radius:7px;font-size:12px;font-weight:700;' + (u === 2 ? 'background:rgba(245,184,65,0.16);color:#F5C661;box-shadow:inset 0 0 0 1px rgba(245,184,65,0.45)' : 'background:rgba(142,162,255,0.14);color:#B4C1FF;box-shadow:inset 0 0 0 1px rgba(142,162,255,0.40)'), price: price || '—', priceNote: price ? 'first seen ' + at : (isToday ? 'not priced yet' : 'not tracked'), sp: sp || '—', spNote: sp ? (isToday ? 'bet365 on the day' : 'GBGB official') : (st === 'run' ? 'after the race' : ''),
+        status: sm[0], statusStyle: 'display:inline-block;padding:5px 10px;border-radius:999px;font-size:12px;font-weight:600;color:' + sm[1] + ';background:' + sm[2],
+        pl: pl == null ? '—' : fmt(pl), plColor: pl == null ? '#6E7584' : pl >= 0 ? green : red,
+        barStyle: 'display:block;height:6px;border-radius:3px;width:' + Math.min(100, ch * 1.6) + '%;background:' + (u === 2 ? '#F5B841' : '#8EA2FF'),
+        open, toggle: () => this.setState({ open: Object.assign({}, S.open, { [id]: !open }) }),
+        detail: [{ k: 'bet365 (first price)', v: price ? price + ' at ' + at : (isToday ? 'not priced yet' : 'not tracked on 9 Dec') }, { k: 'Bookmaker SP', v: sp ? sp + (isToday ? ' · provisional' : ' · official') : 'after the race' }, { k: 'Winner', v: winner || 'to run' }, { k: 'Stake', v: S.money ? '£' + (u * gbp) : u + ' unit' + (u > 1 ? 's' : '') }] };
+    };
+    const isToday = S.day === '10';
+    const rows = (isToday ? today : dec9).map((a) => mk(a, isToday));
+    const groups = isToday
+      ? [{ title: 'To run', showTitle: false, rows: rows.filter((r) => r.status === 'To run') }, { title: 'Settled', showTitle: true, rows: rows.filter((r) => r.status === 'Won' || r.status === 'Lost') }]
+      : [{ title: 'Settled · test day, not counted', showTitle: true, rows }];
+    groups.forEach((g) => { g.count = g.rows.length; });
+    // countdown to next bet today
+    const now = new Date(S.now); const nxt = today.filter((a) => a[9] === 'run').find((a) => { const [hh, mm] = a[1].split(':').map(Number); const d = new Date(now); d.setHours(hh, mm, 0, 0); return d > now; }) || today[1];
+    const [nh, nm] = nxt[1].split(':').map(Number); const nd = new Date(now); nd.setHours(nh, nm, 0, 0);
+    let secs = Math.max(0, Math.round((nd - now) / 1000)); const cd = Math.floor(secs / 3600) + 'h ' + String(Math.floor(secs / 60) % 60).padStart(2, '0') + 'm ' + String(secs % 60).padStart(2, '0') + 's';
+
+    const RACES = [["11:03","Sheffield","A5",500,6,"Feora Cora",27,1,6,"Feora Cora",""],["11:09","Nottingham","A3",500,2,"Adamant Storm",28,1,6,"Headford Angela",""],["11:14","Kinsley","D2",268,2,"Setthealarm",22,1,2,"Setthealarm",""],["11:19","Sheffield","A4",500,4,"Mucky Trump",30,1,3,"Emers Lola",""],["11:25","Nottingham","A1",500,1,"Kellies Emerald",31,1,3,"Hardy Bucko",""],["11:30","Kinsley","D5",268,3,"Hazelgrove Petra",24,1,1,"Treamanagh Star",""],["11:36","Sheffield","A6",500,1,"Catunda Trixie",28,1,3,"Ast Milgi Du",""],["11:41","Nottingham","HC",500,5,"Fortanach Elsie",30,1,2,"Ferryforth Mary",""],["11:46","Kinsley","A4",462,3,"Critical Katie",29,1,1,"Crossfield Reba",""],["11:52","Sheffield","A7",500,2,"Fire Lucy",32,1,6,"Drumdoit Belle",""],["11:58","Nottingham","HC",500,5,"Runforlucy",31,1,6,"Vale Bluebell",""],["12:03","Kinsley","D4",268,2,"Grumpy Rupert",24,1,2,"Grumpy Rupert",""],["12:09","Sheffield","HC",500,5,"Bonnet Lily",34,1,1,"Critical Anja",""],["12:14","Nottingham","A6",500,2,"Slipalong Mai",25,1,6,"Noelles Pelo",""],["12:20","Kinsley","D2",268,2,"Norristown Hydro",22,1,1,"Ballymac Alyssa",""],["12:26","Sheffield","D3",280,1,"Dashgrove Hilda",27,1,2,"Oglala Ondo",""],["12:31","Nottingham","A7",500,2,"Swift Herman",29,1,3,"Harwell Blondie",""],["12:37","Kinsley","A5",462,3,"Cotswold Milady",27,1,1,"Scuba Stevie",""],["12:42","Sheffield","HC",500,4,"Gurtnacrehy Rhys",29,1,3,"Gangster Wildcat",""],["12:48","Nottingham","A4",500,6,"Honeyhill Lottie",27,1,3,"Longacres Smoke",""],["12:53","Kinsley","D3",268,5,"Twisted Logic",23,1,4,"Deelish Lucy",""],["12:59","Sheffield","A3",500,1,"Knockbroganexile",27,1,1,"Knockbroganexile",""],["13:06","Nottingham","D1",305,6,"Ayup Sausage",26,1,3,"Charcoal",""],["13:11","Kinsley","A6",462,3,"Zebedee Vienna",47,1,4,"Unknown Daisy",""],["13:16","Sheffield","D2",280,2,"Wake Up Lukasz",24,1,4,"Rewind Tommy",""],["13:21","Nottingham","D4",305,4,"Ballymac Heiress",23,1,3,"Devilgate Lass",""],["13:26","Kinsley","A4",462,6,"Ballyroe Bach",23,1,4,"Southwind Twirl",""],["13:31","Sheffield","D4",280,1,"Chiltern Dreams",24,1,2,"Scarbados Susie",""],["13:36","Nottingham","D3",305,6,"Sunset Years",24,1,null,"",""],["13:41","Kinsley","D4",268,2,"Ballymac Frisby",31,1,null,"",""],["13:46","Sheffield","A2",500,4,"Letter Magic",23,1,null,"",""],["13:52","Nottingham","A4",500,3,"Newinn Rosie",21,1,null,"",""],["13:58","Kinsley","D3",268,5,"Drombeg Dolly",25,1,null,"",""],["14:04","Sheffield","D5",280,1,"Wellfield Kismet",23,1,null,"",""],["14:09","Nottingham","A5",500,4,"Keefill Beth",22,1,null,"",""],["14:14","Kinsley","A7",462,5,"Ferndale Becky",24,1,null,"",""],["14:23","Central Park","D3",277,4,"Autumn Annesley",33,1,null,"",""],["14:29","Dunstall Park","D3",270,3,"Lov De Nitelife",24,1,null,"",""],["14:36","Towcester","A8",0,3,"Runlike Skippy",18,0,null,"",""],["14:41","Central Park","A2",491,6,"Droopys Samara",30,1,null,"",""],["14:48","Dunstall Park","A8",480,4,"Ohtheresally",49,1,null,"",""],["14:54","Towcester","B4",460,1,"Romeo Martin",20,1,null,"",""],["15:01","Central Park","D1",277,3,"Insane Mariela",20,1,null,"",""],["15:07","Dunstall Park","A7",480,1,"Burrows Shadow",27,1,null,"",""],["15:13","Towcester","D5",270,3,"Rockstar Lilly",24,1,null,"",""],["15:19","Central Park","A1",491,1,"Dapper Finn",29,1,null,"",""],["15:26","Dunstall Park","A2",480,6,"Dutch Caboom",33,1,null,"",""],["15:32","Towcester","B4",460,4,"Ruby Blue",20,1,null,"",""],["15:38","Central Park","D2",277,2,"Hinton",20,1,null,"",""],["15:44","Dunstall Park","A4",480,1,"Swift Wag",28,1,null,"",""],["15:51","Towcester","D5",270,1,"Fabulous Maladee",26,1,null,"",""],["15:57","Central Park","A5",491,5,"Coillbhui Glas",25,1,null,"",""],["16:03","Dunstall Park","D4",270,3,"Brosna Wood",27,1,null,"",""],["16:09","Towcester","A7",500,2,"Slippy Debra",37,1,null,"",""],["16:16","Central Park","D2",277,2,"Frenchfort Queen",21,1,null,"",""],["16:22","Dunstall Park","A5",480,5,"Lynnia Rose",24,1,null,"",""],["16:28","Towcester","A3",500,4,"Adamant Finn",29,1,null,"",""],["16:34","Central Park","A3",491,4,"Bombay Boss",28,1,null,"",""],["16:41","Dunstall Park","A6",480,3,"Taffy Tank",29,1,null,"",""],["16:47","Towcester","A7",500,1,"Trapstyle Hope",20,1,null,"",""],["16:53","Central Park","D1",277,4,"King Wilson",30,1,null,"",""],["16:59","Dunstall Park","A3",480,6,"Eyrehill Samson",22,1,null,"",""],["17:06","Towcester","D5",270,5,"Ballycleary Java",27,1,null,"",""],["17:12","Central Park","A4",491,2,"Glenrock Cash",33,1,null,"",""],["17:18","Dunstall Park","D2",270,3,"Swift Helena",23,1,null,"",""],["17:24","Towcester","B2",460,3,"Johnie Oh",21,1,null,"",""],["17:31","Central Park","A1",491,1,"Ballydoyle Boo",34,1,null,"",""],["17:37","Dunstall Park","A4",480,1,"Pharis Pearl",29,1,null,"",""],["17:43","Towcester","D3",270,1,"Elite Jackie",29,1,null,"",""],["17:49","Central Park","A2",491,1,"Devonshire Lad",26,1,null,"",""],["17:56","Dunstall Park","D3",270,2,"Moulton Issy",28,1,null,"",""],["18:02","Towcester","D4",270,2,"Adamant Dawn",24,1,null,"",""],["18:08","Hove","A7",500,2,"Turbine Tilly",32,1,null,"",""],["18:11","Valley","D4",260,1,"Ballymac Kuro",31,1,null,"",""],["18:14","Monmore","A8",480,4,"Aero Avalanche",28,1,null,"",""],["18:26","Hove","A1",500,1,"Beaming Carly",25,1,null,"",""],["18:29","Valley","D5",260,5,"Hawkfield Echo",50,1,null,"",""],["18:31","Monmore","A6",480,6,"Jacktavern Coco",24,1,null,"",""],["18:37","Newcastle","OR2",480,5,"Greenwell Gomez",27,1,null,"",""],["18:42","Hove","A2",500,3,"Gingers Paddy",27,1,null,"",""],["18:46","Valley","A4",460,3,"Baggios Bliss",34,1,null,"",""],["18:48","Monmore","A7",480,2,"Vampire Vic",27,1,null,"",""],["18:53","Newcastle","OR2",480,5,"Epic Titan",26,1,null,"",""],["18:59","Hove","D4",285,3,"Mylane Curly",22,1,null,"",""],["19:04","Valley","D2",260,5,"Swift Kimberely",44,1,null,"",""],["19:06","Monmore","A2",480,6,"Longacres Boycie",21,1,null,"",""],["19:11","Newcastle","OR2",480,3,"Toddys Time",41,1,null,"",""],["19:16","Hove","A4",500,4,"Millionairess",30,1,null,"",""],["19:22","Monmore","D4",264,6,"Titanium Annie",21,1,null,"",""],["19:24","Valley","A3",460,4,"Gwyn Robyn",22,1,null,"",""],["19:27","Newcastle","OR2",480,3,"Howay Miley",33,1,null,"",""],["19:33","Hove","A3",500,5,"Seomra Hachi",31,1,null,"",""],["19:39","Monmore","A6",480,6,"Yama King",33,1,null,"",""],["19:42","Valley","D3",260,1,"Wings Of War",30,1,null,"",""],["19:44","Newcastle","OR2",480,2,"Lady Gambet",31,1,null,"",""],["19:49","Hove","A1",500,4,"Blarney Roy",29,1,null,"",""],["19:56","Monmore","A3",480,2,"Emers Julie",41,1,null,"",""],["19:58","Valley","A5",460,5,"A Touch Of Class",24,1,null,"",""],["20:01","Newcastle","OR2",480,3,"Shelookslikefun",45,1,null,"",""],["20:07","Hove","D3",285,1,"Makeyamindup",27,1,null,"",""],["20:13","Monmore","A1",480,1,"Cashin Lee",37,1,null,"",""],["20:16","Valley","S2",645,5,"Crokers Cian",31,1,null,"",""],["20:19","Newcastle","OR1",480,5,"Darcys Dude",23,1,null,"",""],["20:24","Hove","A8",0,4,"Ferryforth Bonny",19,0,null,"",""],["20:31","Monmore","D4",264,6,"Pay On Time",34,1,null,"",""],["20:34","Valley","D2",260,4,"Gizmo Mysterious",51,1,null,"",""],["20:36","Newcastle","OR1",480,4,"Naochra",30,1,null,"",""],["20:41","Hove","A1",500,3,"Slick Scout",26,1,null,"",""],["20:47","Monmore","S3",630,1,"Dromano Echo",26,0,null,"",""],["20:52","Valley","A6",460,5,"Gavins Cake",31,1,null,"",""],["20:54","Newcastle","OR1",480,2,"Pressure Tie",29,1,null,"",""],["20:59","Hove","A3",500,3,"Cloheena Del Boy",30,1,null,"",""],["21:04","Monmore","D3",264,6,"Lukey Bee",33,1,null,"",""],["21:09","Valley","D4",260,4,"Shelone Nifty",27,1,null,"",""],["21:11","Newcastle","OR1",480,5,"Glengar Yeats",35,1,null,"",""],["21:16","Hove","A3",500,1,"Romantic Oak",32,1,null,"",""],["21:23","Monmore","S2",630,5,"Ballybough Mikey",34,1,null,"",""],["21:28","Newcastle","OR1",480,2,"Slingshot Poppy",33,1,null,"",""],["21:46","Newcastle","OR1",480,1,"Betgoodwin Eddy",38,1,null,"",""]];
+    const q = (S.q || '').toLowerCase();
+    const betSet = { 'Zebedee Vienna': 1, 'Ohtheresally': 1, 'Hawkfield Echo': 2, 'Swift Kimberely': 1, 'Toddys Time': 1, 'Emers Julie': 1, 'Shelookslikefun': 1, 'Gizmo Mysterious': 2 };
+    const rr = RACES.map((a) => { const [t, tr, gr, di, trap, dog, ch, cov, wt, wn] = a; const done = wt != null; const won = done && wt === trap;
+      const st = !cov ? 'skip' : !done ? 'run' : won ? 'won' : 'lost'; return { t, tr, gr, di, trap, dog, ch, cov, wt, wn, st, bet: betSet[dog] }; });
+    const fl = rr.filter((x) => (S.filter === 'all' || (S.filter === 'bets' && x.bet) || (S.filter === 'done' && (x.st === 'won' || x.st === 'lost')) || (S.filter === 'run' && x.st === 'run'))
+      && (!q || x.dog.toLowerCase().includes(q) || x.tr.toLowerCase().includes(q)));
+    const doneN = rr.filter((x) => x.st === 'won' || x.st === 'lost').length, wonN = rr.filter((x) => x.st === 'won').length;
+    const raceRows = fl.slice(0, S.more).map((x) => { const sm = statusMap[x.st === 'skip' ? 'run' : x.st];
+      return { time: x.t, trap: x.trap, trapStyle: trapStyle(x.trap), dog: x.dog + (x.bet ? '  · ' + x.bet + 'u bet' : ''), track: x.tr + ' · ' + x.gr + (x.di ? ' ' + x.di + 'm' : ''),
+        chance: x.st === 'skip' ? '–' : x.ch, barStyle: 'display:block;height:6px;border-radius:3px;width:' + Math.min(100, x.ch * 1.6) + '%;background:' + (x.bet === 2 ? '#F5B841' : x.bet === 1 ? '#8EA2FF' : '#5B6275'),
+        winner: x.wt != null ? 'T' + x.wt + ' ' + x.wn : '—', status: x.st === 'skip' ? 'Skipped' : sm[0], statusStyle: 'display:inline-block;padding:5px 10px;border-radius:999px;font-size:12px;font-weight:600;color:' + (x.st === 'skip' ? '#6E7584' : sm[1]) + ';background:' + sm[2] }; });
+    const TEST = [['January',256,133,300,98.2,41.6],['February',287,153,338,65.2,14.1],['March',327,163,378,146.2,77.8],['April',299,147,349,82.6,30.0],['May',331,162,393,49.9,-7.9],['June',254,124,306,72.0,13.7],['July',328,163,399,54.5,0.1],['August',337,158,418,128.6,35.0],['September',326,150,391,54.6,2.4],['October',352,184,423,182.9,96.8],['November',271,124,324,45.0,-8.4],['December',25,12,32,10.8,5.1]];
+    const testRows = TEST.map(([month, bets, won, st, bf, bk]) => ({ month, bets, won, staked: S.money ? '£' + (st * gbp).toLocaleString('en-GB') : st + 'u', bf: fmt(bf), bk: fmt(bk), bkColor: bk >= 0 ? green : red,
+      barStyle: 'display:inline-block;height:8px;border-radius:4px;background:' + acc + ';width:' + Math.round(bf / 182.9 * 140) + 'px' }));
+    const tabStyle = (on) => 'border:0;padding:8px 14px;border-radius:7px;cursor:pointer;font-weight:' + (on ? 600 : 500) + ';background:' + (on ? '#E8EAF0' : 'transparent') + ';color:' + (on ? '#0A0B0E' : muted);
+    return {
+      lastCheck: '14:01',
+      tabs: [['bets', 'Bets'], ['races', 'All races'], ['how', 'How it works']].map(([k, l]) => ({ label: l, on: S.tab === k, style: tabStyle(S.tab === k), pick: () => this.setState({ tab: k }) })),
+      isBets: S.tab === 'bets', isRaces: S.tab === 'races', isHow: S.tab === 'how',
+      raceSummary: rr.length + ' races · ' + doneN + ' run, model won ' + wonN + ' · 8 bets',
+      q: S.q, setQ: (e) => this.setState({ q: e.target.value, more: 30 }),
+      filters: [['all', 'All'], ['bets', 'Bets only'], ['done', 'Finished'], ['run', 'To run']].map(([k, l]) => ({ label: l, style: 'border:1px solid ' + (S.filter === k ? '#3A3F4C' : '#1E2129') + ';padding:7px 12px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;background:' + (S.filter === k ? '#1A1D24' : 'transparent') + ';color:' + (S.filter === k ? '#E8EAF0' : muted), pick: () => this.setState({ filter: k, more: 30 }) })),
+      raceRows, moreLeft: fl.length > S.more, moreLabel: 'Show more (' + Math.max(0, fl.length - S.more) + ' left)', showMore: () => this.setState({ more: S.more + 30 }),
+      testRows, testTotalBf: fmt(990.6), testTotalBk: fmt(300.4),
+      periods: [['live', 'Live · since 10 Dec'], ['test', '2026 test']].map(([k, l]) => ({ label: l, style: chip(S.period === k), pick: () => this.setState({ period: k, hover: -1 }) })),
+      measures: opts.map((k) => { const dis = false; const on = measure === k; return { label: mLabel[k], disabled: dis, pick: () => this.setState({ measure: k, hover: -1 }),
+        style: 'border:1px solid ' + (on ? acc : '#262A34') + ';padding:7px 12px;border-radius:999px;font-size:13px;font-weight:600;cursor:' + (dis ? 'not-allowed' : 'pointer') + ';background:' + (on ? 'rgba(142,162,255,0.12)' : 'transparent') + ';color:' + (dis ? '#4A505E' : on ? '#E8EAF0' : muted) }; }),
+      heroCaption: test ? 'Profit at ' + mLabel[measure] + ', 2026 walk-forward test' : 'Profit at ' + mLabel[measure] + ' since 10 Dec',
+      heroValue, heroColor: line[line.length - 1] >= 0 ? green : red,
+      heroSub: test ? 'Each month picked by a model that never saw it · every month up' : '1 bet settled: Zebedee Vienna lost at Kinsley 13:11 (SP 13/8, we had 11/4)',
+      stats: test ? [{ label: 'Bets', value: '3,393' }, { label: 'Won', value: '1,673' }, { label: 'Staked', value: S.money ? '£' + (4051 * gbp).toLocaleString('en-GB') : '4,051u' }]
+                  : [{ label: 'Bets', value: '8' }, { label: 'Settled', value: '1' }, { label: 'Staked', value: S.money ? '£' + 10 * gbp : '10u' }],
+      tip, zeroY: Y(0), linePath, ghostPath, areaPath, lineColor: acc, areaFill: 'rgba(142,162,255,0.10)', dots,
+      xLabels: test ? ['Jan', 'Mar', 'May', 'Jul', 'Sep', 'Dec'] : ['Start', '13:11'],
+      countdown: cd, next: { trap: nxt[3], trapStyle: trapStyle(nxt[3]), dog: nxt[4], time: nxt[1], track: nxt[2].split(' · ')[0], units: nxt[6] + ' unit' + (nxt[6] > 1 ? 's' : ''), price: nxt[7] || 'not priced yet' },
+      money: S.money, moneyLabel: S.money ? '£' + gbp + ' a unit · on' : 'Units · off', toggleMoney: () => this.setState({ money: !S.money }),
+      moneyStyle: 'border:1px solid ' + (S.money ? acc : '#262A34') + ';padding:7px 12px;border-radius:999px;font-size:13px;font-weight:600;cursor:pointer;background:' + (S.money ? 'rgba(142,162,255,0.12)' : 'transparent') + ';color:#E8EAF0',
+      dayTitle: isToday ? 'Today’s bets' : 'Wed 9 Dec',
+      dayStats: (isToday
+        ? [['Bets', '8', null], ['Staked', S.money ? '£' + 10 * gbp : '10u', null], ['Settled', '1 of 8', null], ['Won', '0', null], ['P/L at bet365', fmt(-1), -1], ['P/L at SP', fmt(-1), -1]]
+        : [['Bets', '11', null], ['Staked', S.money ? '£' + 13 * gbp : '13u', null], ['Settled', '11 of 11', null], ['Won', '5', null], ['P/L at bet365', '—', null], ['P/L at SP', fmt(-1.77), -1.77]])
+        .map(([label, value, v]) => ({ label, value, color: v == null ? '#E8EAF0' : v >= 0 ? green : red })),
+      days: [['10', 'Today'], ['9', 'Wed 9 Dec']].map(([k, l]) => ({ label: l, style: 'border:1px solid ' + (S.day === k ? '#3A3F4C' : '#1E2129') + ';padding:7px 12px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;background:' + (S.day === k ? '#1A1D24' : 'transparent') + ';color:' + (S.day === k ? '#E8EAF0' : muted), pick: () => this.setState({ day: k }) })),
+      groups };
+  }
+}
+</script>
+</body>
+</html>

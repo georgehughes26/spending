@@ -150,7 +150,7 @@ function Headline({ bets, test, liveStart, period, setPeriod, measure, setMeasur
     }
   }, [bets])
 
-  let points, ghost, xLabels, value, caption, sub, stats
+  let points, ghost, xLabels, value, caption, stats
   if (isTest) {
     const months = test.months ?? []
     // The month figures are each rounded to 0.1, so they can add up to 0.1 off the test's own total: the line
@@ -166,13 +166,12 @@ function Headline({ bets, test, liveStart, period, setPeriod, measure, setMeasur
     ghost = run(other.value)
     xLabels = spread(months.length, (i) => monthName(months[i].month, 'short'))
     value = Number(test[m.value])
-    const up = months.filter((x) => Number(x[m.value]) > 0).length
     caption = `Profit at ${m.label}, 2026 walk-forward test`
-    sub = `Each month picked by a model that never saw it · ${up === months.length ? 'every month up' : `${up} of ${months.length} months up`}`
     stats = [
       ['Bets', count(test.bets)],
       ['Won', count(test.won)],
       ['Staked', stake(test.staked)],
+      ['Returned', stake(Number(test.staked) + value)],
     ]
   } else {
     const key = m.value
@@ -182,19 +181,12 @@ function Headline({ bets, test, liveStart, period, setPeriod, measure, setMeasur
     const t = live.totals[key]
     value = t.n ? t.pl : null
     caption = `Profit at ${m.label} since ${shortDay(liveStart)}`
-    const last = live.settled.at(-1)
-    if (last) {
-      const sp = spText(last)
-      const first = firstPrice(last)
-      const prices = [sp && `SP ${sp}`, first && `we had ${first}`].filter(Boolean).join(', ')
-      sub = `Latest: ${last.dog} ${last.status} at ${last.track} ${raceTime(last)}${prices ? ` (${prices})` : ''}`
-    } else {
-      sub = 'No bets settled yet.'
-    }
+    // Staked and Returned cover the settled bets behind the P/L, so Returned less Staked is the P/L.
     stats = [
       ['Bets', count(bets.length)],
       ['Settled', count(live.settled.length)],
-      ['Staked', stake(bets.reduce((s, b) => s + Number(b.stake), 0))],
+      ['Staked', stake(t.staked)],
+      ['Returned', stake(t.staked + t.pl)],
     ]
   }
 
@@ -220,7 +212,7 @@ function Headline({ bets, test, liveStart, period, setPeriod, measure, setMeasur
         </div>
       </div>
 
-      <div className="mt-6 flex flex-wrap items-end gap-x-7 gap-y-4">
+      <div className="mt-6">
         <div className="min-w-0">
           <div className="text-[13px] text-[#9BA1AE]">{caption}</div>
           <div
@@ -229,9 +221,8 @@ function Headline({ bets, test, liveStart, period, setPeriod, measure, setMeasur
           >
             {pl(value ?? 0)}
           </div>
-          <div className="mt-1.5 text-[13px] text-[#9BA1AE]">{sub}</div>
         </div>
-        <dl className="flex flex-wrap gap-7 pb-1.5">
+        <dl className="mt-5 grid grid-cols-2 gap-x-7 gap-y-4 sm:flex sm:flex-wrap">
           {stats.map(([k, v]) => (
             <div key={k}>
               <dt className="text-xs text-[#9BA1AE]">{k}</dt>
