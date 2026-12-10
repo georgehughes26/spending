@@ -15,7 +15,9 @@ One pass:
      (or from 9:30, or 45 minutes before the next race, if they're late).
   6. Sends changed races to gh_races and changed bets to gh_bets (bets.py: 40%+ is 1 unit, 50%+ is 2),
      and the model's details to gh_model, for the page.
-  7. Saves greyhounds.db back to Storage (gzipped) if anything changed, unless it's grown past 45 MB.
+  7. Writes each finished day of the bet365 log (gh_bet365_ticks) to Storage as bet365/YYYY-MM-DD.csv.gz and
+     removes it from the table (bet365_log.py): the first run after midnight does yesterday. Not in greyhounds.db.
+  8. Saves greyhounds.db back to Storage (gzipped) if anything changed, unless it's grown past 45 MB.
 A step that fails doesn't stop the others; the run then shows as failed.
 The log shows counts only: no dogs, prices or results.
 """
@@ -28,6 +30,7 @@ import traceback
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
+import bet365_log
 import betfair
 import bets
 import db
@@ -372,6 +375,7 @@ def run():
     step("Page", lambda: push_races(con, store))
     step("Bets", lambda: push_bets(con, store))
     step("Telegram", lambda: telegram_posts.run(con, store))
+    step("bet365 log", lambda: bet365_log.run(store))
     if too_big(db.DB_PATH):
         failed.append("Saving (the database is over %d MB)" % db.MAX_MB)  # shown on the page too
     step("Model details", lambda: store.upsert("gh_model", [{"id": 1, "info": model_info(con, failed),

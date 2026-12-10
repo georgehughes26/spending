@@ -12,10 +12,15 @@
 //      up to an hour after the day's last race. The placings (usually 1st and 2nd, with SPs), the favourite and,
 //      when a bet's dog wasn't placed, its own final price, replace the race's rows when they change
 //      (gh_bet365_results), so every bet gets an SP the same day, won or lost.
+//   5. the bet365 log (bet365_log.ts): every UK and Irish runner's price from each of those boards, a row
+//      whenever it changes, and every runner's result, to gh_bet365_ticks. For that, the board is asked for on
+//      every one of those checks until an hour after the day's last race (Irish ones included), whether or not
+//      a bet still needs a price: about 60 requests a day.
 // Secrets (Edge Functions > Secrets): BETFAIR_APP_KEY, BETFAIR_USERNAME, BETFAIR_PASSWORD, GH_CRON_SECRET,
 // MOVIODDS_API_KEY. Logs show counts only: no dogs, prices or keys.
 // Betfair's projected SP isn't checked any more (Dec 2026): the delayed app key never returns one.
 import { createClient } from 'jsr:@supabase/supabase-js@2'
+import { logBoard, norm, utcMs } from './bet365_log.ts'
 
 const API = 'https://api.betfair.com/exchange/betting/rest/v1.0/'
 const LOGIN = 'https://identitysso.betfair.com/api/login'
@@ -27,6 +32,8 @@ const BET365_FROM = '09:00' // bet365's greyhound prices aren't up before this (
 const MATCH_MS = 3 * 60 * 1000 // a MoviOdds race matches one of ours if it starts within 3 minutes of it
 const RESULTS_FOR_MIN = 60 // bet365 results are looked for until this long after the day's last race
 const RESULTS_KEEP_DAYS = 3 // gh_bet365_results rows older than this are removed (the job copies them the same day)
+const LOG_FOR_MIN = 60 // the board is logged on every check until this long after the day's last race
+const PAGE = 1000 // Supabase sends at most this many rows a request
 
 const env = (k: string) => {
   const v = Deno.env.get(k)
@@ -157,10 +164,6 @@ function ukNow(d = new Date()) {
   return { day: `${p.year}-${p.month}-${p.day}`, hhmm: `${p.hour}:${p.minute}`, minute: Number(p.minute) }
 }
 
-// As moviodds.py: 'Trap 3 (Swift Dog)' or 'Swift Dog' -> 'swiftdog'
-const norm = (name: string) => (name ?? '').trim().replace(/^trap\s*\d+\s*\(|\)$/gi, '').toLowerCase().replace(/[^a-z0-9]/g, '')
-const utcMs = (t: string) => Date.parse(/[zZ]$|[+-]\d\d:?\d\d$/.test(t) ? t : t + 'Z')
-
 // Where a race is run, for comparing Betfair's, Racing Post's and MoviOdds' names: 'The Valley' and
 // 'Valley EVE' -> 'valley'. Two places are the same when one starts with the other's first 6 letters.
 const place = (s: string) => norm((s ?? '').replace(/\bEVE\b/gi, '')).replace(/^the/, '')
@@ -290,7 +293,16 @@ async function saveBet365Results(sb: Sb, matches: [string, any][], held: any[], 
   return new Set(write.map((x) => x.race_id)).size
 }
 
-async function saveBet365(sb: Sb, log: string[]) {
+// When the last race on the board logged today starts (Irish ones too, which Betfair's UK list doesn't have), or
+// null. A failure only loses this, so it can't stop the bets' prices.
+async function lastLoggedMs(sb: Sb, day: string) {
+  const { data, error } = await sb.from('gh_bet365_ticks').select('jump_at').eq('day', day).not('jump_at', 'is', null)
+    .order('jump_at', { ascending: false }).limit(1)
+  return error || !data?.length ? null : utcMs(data[0].jump_at)
+}
+
+// `forLog` is filled with the board and what the bet365 log needs, once the board has been asked for.
+async function saveBet365(sb: Sb, log: string[], forLog: any) {
   const key = Deno.env.get('MOVIODDS_API_KEY')
   if (!key) return 'no MOVIODDS_API_KEY secret'
   const now = new Date()
@@ -301,8 +313,8 @@ async function saveBet365(sb: Sb, log: string[]) {
   const { data: betRows, error } = await sb.from('gh_bets').select('race_id, race_dt, track, trap, dog, result').eq('day', uk.day)
   if (error) throw new Error('Reading bets failed')
   const bets = betRows ?? []
+  // No races of ours yet (before the morning's picks) still gets the board, for the log.
   const ours = await todaysRaces(sb, uk.day, bets)
-  if (!ours.length) return 'no races today'
   const ids = (list: any[]) => list.map((b: any) => b.race_id)
 
   // Prices: bets still to run that have none yet.
@@ -324,26 +336,34 @@ async function saveBet365(sb: Sb, log: string[]) {
   const final = new Set(held.filter((h: any) => h.status === 'result_final').map((h: any) => h.race_id))
   let resNeed = started.filter((o: any) => !final.has(o.race_id))
   let tooLate = false
+  const { data: marketRows, error: marketError } = await sb.from('gh_bf_markets').select('market_id, track, race_dt, runners')
+    .gte('race_dt', new Date(now.getTime() - 86400 * 1000).toISOString())
+    .lte('race_dt', new Date(now.getTime() + 86400 * 1000).toISOString())
+  // Needed for the results, as before. For the log alone, it carries on without (and so asks for the board).
+  if (marketError && resNeed.length) throw new Error('Reading races failed')
+  const markets = marketError ? [] : marketRows ?? []
+  const lastRace = lastRaceMs(markets, ours, uk.day, now)
   if (resNeed.length) {
-    const { data: markets, error } = await sb.from('gh_bf_markets').select('market_id, track, race_dt, runners')
-      .gte('race_dt', new Date(now.getTime() - 86400 * 1000).toISOString())
-      .lte('race_dt', new Date(now.getTime() + 86400 * 1000).toISOString())
-    if (error) throw new Error('Reading races failed')
-    if (now.getTime() > lastRaceMs(markets ?? [], ours, uk.day, now) + RESULTS_FOR_MIN * 60 * 1000) {
+    if (now.getTime() > lastRace + RESULTS_FOR_MIN * 60 * 1000) {
       resNeed = []
       tooLate = true
     } else {
-      addBetfairDogs(resNeed, markets ?? [])
+      addBetfairDogs(resNeed, markets)
     }
   }
-  if (!need.length && !resNeed.length) {
-    return tooLate ? 'every bet has a price; results stopped an hour after the last race' : 'every bet has a price and every result is in'
+  // The log takes every board until an hour after the day's last race: the latest of Betfair's, ours and the
+  // board's own from earlier checks. With none known yet, it asks.
+  const logUntil = Math.max(lastRace, (await lastLoggedMs(sb, uk.day)) ?? 0) + LOG_FOR_MIN * 60 * 1000
+  const logging = now.getTime() <= logUntil
+  if (!need.length && !resNeed.length && !logging) {
+    return tooLate ? 'every bet has a price; results and the log stopped an hour after the last race' : 'every bet has a price, every result is in and the log has stopped for the day'
   }
 
   const headers = { 'X-API-Key': key, Accept: 'application/json', 'User-Agent': 'greyhounds/1.0' }
   const r = await fetch(MOVIODDS, { headers })
   if (!r.ok) throw new Error(`MoviOdds failed (${r.status})`)
   const board = await r.json()
+  Object.assign(forLog, { board, ours, markets, day: uk.day, now })
   const all = board?.races ?? []
   const ymd = uk.day.replaceAll('-', '')
   const ukIre = all.filter((x: any) => x.region === '101' && (x.date ?? '') === ymd)
@@ -404,6 +424,31 @@ async function saveBet365(sb: Sb, log: string[]) {
   return line
 }
 
+// The bet365 log for the board saveBet365 got (bet365_log.ts). Its own step, so a failure here can't stop the
+// bets' prices or results.
+async function saveLog(sb: Sb, forLog: any, log: string[]) {
+  if (!forLog.board) return 'no board this check'
+  addBetfairDogs(forLog.ours, forLog.markets)
+  const last: any[] = [] // the last row saved today for each runner
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await sb.from('gh_bet365_ticks_last')
+      .select('mv_race_id, kind, trap, dog, course, jump_at, race_no, race_status, win_frac, win_odds, price_ts, scratched, suspended, fav, pos, sp_frac, sp_odds')
+      .eq('day', forLog.day).order('mv_race_id').order('kind').order('trap').order('dog').range(from, from + PAGE - 1)
+    if (error) throw new Error('Reading the bet365 log failed')
+    last.push(...(data ?? []))
+    if ((data ?? []).length < PAGE) break
+  }
+  const r = logBoard(forLog.board, forLog.ours, last, forLog.day, forLog.now.toISOString(), MATCH_MS)
+  for (let i = 0; i < r.rows.length; i += 500) {
+    const { error } = await sb.from('gh_bet365_ticks')
+      .upsert(r.rows.slice(i, i + 500), { onConflict: 'day,mv_race_id,kind,trap,dog,check_at', ignoreDuplicates: true })
+    if (error) throw new Error('Saving the bet365 log failed')
+  }
+  const line = `${r.races} races on the board, ${r.priced} runners priced, ${r.changes} price changes saved, ${r.results} results saved`
+  log.push(`bet365 log: ${line}`)
+  return line
+}
+
 Deno.serve(async (req) => {
   if (req.headers.get('x-cron-secret') !== env('GH_CRON_SECRET')) return new Response('Not allowed', { status: 401 })
   const sb = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } })
@@ -428,7 +473,9 @@ Deno.serve(async (req) => {
     await part('races', () => saveMarkets(sb))
     await part('results', () => saveResults(sb))
   }
-  await part('bet365', () => saveBet365(sb, log))
+  const forLog: any = {}
+  await part('bet365', () => saveBet365(sb, log, forLog))
+  await part('bet365_log', () => saveLog(sb, forLog, log))
   for (const line of log) console.log(line)
   console.log(`greyhounds-betfair: ${JSON.stringify(out)}`)
   return Response.json(out, { status: failed.length ? 500 : 200 })

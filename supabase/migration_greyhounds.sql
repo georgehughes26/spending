@@ -3,7 +3,8 @@
 --
 -- Who writes what:
 --   gh_bf_markets, gh_bf_results,                    <- the greyhounds-betfair Edge Function (Betfair and
---   gh_bet365, gh_bet365_results                        MoviOdds, from a UK server)
+--   gh_bet365, gh_bet365_results,                       MoviOdds, from a UK server)
+--   gh_bet365_ticks (the bet365 log)
 --   gh_races, gh_bets, gh_model                      <- the GitHub Actions job (model picks, bets, official GBGB results)
 --   gh_telegram                                      <- the same job: what it has posted to the Telegram channel
 --   gh_days                                          <- a view: each day's totals, worked out from gh_races
@@ -58,6 +59,42 @@ create table if not exists public.gh_bet365_results (
   primary key (race_id, trap)
 );
 create index if not exists gh_bet365_results_saved_idx on public.gh_bet365_results(saved_at);
+
+-- The bet365 log (supabase/functions/greyhounds-betfair/bet365_log.ts): every UK and Irish runner's bet365
+-- price from each quarter-hour MoviOdds board, a row only when something about the runner changed, and once a
+-- race has resulted, a result row per runner. Holds today (and yesterday until the job's first run): the job
+-- writes each finished day to Storage as greyhounds/bet365/YYYY-MM-DD.csv.gz and then removes its rows.
+create table if not exists public.gh_bet365_ticks (
+  day          date not null,             -- UK date of the board
+  check_at     timestamptz not null,      -- when the check ran (every row of one check has the same)
+  kind         text not null,             -- price / result
+  mv_race_id   text not null,             -- MoviOdds' race id
+  trap         int not null,
+  dog          text not null default '',
+  race_id      text,                      -- ours (gh_races) when matched: start within 3 minutes and a dog's name
+  course       text,
+  jump_at      timestamptz,               -- advertised start
+  race_no      int,
+  race_status  text,                      -- open / off / suspended / result_interim / result_final ...
+  win_frac     text,                      -- price rows: the price now; result rows: the final price at the off
+  win_odds     numeric,
+  price_ts     text,                      -- when MoviOdds last saw the price change, as it gives it
+  scratched    boolean not null default false,
+  suspended    boolean not null default false,
+  fav          boolean not null default false, -- bet365's favourite
+  pos          int,                       -- result rows: finishing position; empty: unplaced
+  sp_frac      text,                      -- result rows: the placing's SP, or the final price when unplaced
+  sp_odds      numeric,
+  primary key (day, mv_race_id, kind, trap, dog, check_at)
+);
+create index if not exists gh_bet365_ticks_jump_idx on public.gh_bet365_ticks(day, jump_at);
+
+-- The last row saved for each runner, which the next check compares with.
+drop view if exists public.gh_bet365_ticks_last;
+create view public.gh_bet365_ticks_last with (security_invoker = true) as
+  select distinct on (day, mv_race_id, kind, trap, dog) *
+  from public.gh_bet365_ticks
+  order by day, mv_race_id, kind, trap, dog, check_at desc;
 
 -- Same-day result from Betfair: winner(s) and every runner's Betfair Starting Price.
 create table if not exists public.gh_bf_results (
@@ -242,7 +279,7 @@ create table if not exists public.gh_bf_session (
 do $$
 declare t text;
 begin
-  foreach t in array array['gh_bf_markets', 'gh_bf_results', 'gh_bet365', 'gh_bet365_results', 'gh_races', 'gh_bets', 'gh_model', 'gh_bf_session', 'gh_telegram'] loop
+  foreach t in array array['gh_bf_markets', 'gh_bf_results', 'gh_bet365', 'gh_bet365_results', 'gh_bet365_ticks', 'gh_races', 'gh_bets', 'gh_model', 'gh_bf_session', 'gh_telegram'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from public, anon, authenticated', t);
     execute format('grant all on public.%I to service_role', t);
@@ -255,11 +292,15 @@ begin
   end loop;
 end $$;
 -- The view runs as whoever reads it (security_invoker), so gh_races' rule above still applies.
+-- The log's view: server keys only.
+revoke all on public.gh_bet365_ticks_last from public, anon, authenticated;
+grant select on public.gh_bet365_ticks_last to service_role;
 revoke all on public.gh_days from public, anon, authenticated;
 grant select on public.gh_days to authenticated;
 grant select on public.gh_days to service_role;
 
--- Private file storage for the model's working database (greyhounds.db.gz, made by greyhounds/seed.py). Only the server key can use it.
+-- Private file storage for the model's working database (greyhounds.db.gz, made by greyhounds/seed.py) and the
+-- bet365 log's daily files (bet365/YYYY-MM-DD.csv.gz). Only the server key can use it.
 insert into storage.buckets (id, name, public)
 values ('greyhounds', 'greyhounds', false)
 on conflict (id) do nothing;

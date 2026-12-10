@@ -32,12 +32,12 @@ The page also shows how the rule did on 2026 before going live: `model_v4_test.j
 
 | Part | Where | When |
 |---|---|---|
-| Betfair races, runners and same-day results, and bet365 first prices and same-day results | Supabase Edge Function `greyhounds-betfair` (London), started by `supabase/greyhounds_timer.sql` | Every 5 min, 07:01–23:56 UTC. bet365 only at :01, :16, :31 and :46 from 09:00 UK time |
+| Betfair races, runners and same-day results; bet365 first prices, same-day results and the bet365 log | Supabase Edge Function `greyhounds-betfair` (London), started by `supabase/greyhounds_timer.sql` | Every 5 min, 07:01–23:56 UTC. bet365 only at :01, :16, :31 and :46 from 09:00 UK time |
 | Everything else: results, replays, form, picks, bets, the page's data | GitHub Actions workflow `Greyhounds` (`.github/workflows/greyhounds.yml`, runs `job.py`), started by `supabase/greyhounds_job_timer.sql` | Every 15 min on the quarter hour, 07:00–22:45 UTC |
 
-The Edge Function writes to `gh_bf_markets`, `gh_bf_results`, `gh_bet365` (first prices) and `gh_bet365_results` (bet365's same-day results, kept 3 days). It only asks MoviOdds while a bet in `gh_bets` that hasn't run has no price, or one of today's races on the page (`gh_races`, about 120 a day, not just the bets) has run with no final bet365 result and no official one, and it stops looking for results an hour after the day's last race. That's one request to the MoviOdds board a quarter hour at most, so about 60 a day and 1,800 a month even on a long day, inside the free plan's 5,000. The page reads `gh_bet365` directly for bets the job hasn't copied a price to yet, so a price shows within the next page refresh (5 minutes), not after the job's :10 or :40 run. When a race one of the bets is in shows on MoviOdds with no runners, it asks for that race's own card (at most 3 a check), once bet365 has priced another race at that meeting. A result is matched to one of our races by start time (within 3 minutes) and one of our dogs in its trap (the model's pick, Racing Post's, the bet's dog, or any of Betfair's runners for the race), or failing that, a UK or Irish race at the same course. A race two board races could be is left for the next check. The placings bet365 gives (usually 1st and 2nd, with SPs), the favourite (from the runners, so placed or not) and, for a bet's dog that wasn't placed, its final price from the runners (a row with no position) replace the race's rows when they change: about 300 rows a day, removed after 3 days. Without the `MOVIODDS_API_KEY` secret it skips bet365 and does the rest.
+The Edge Function writes to `gh_bf_markets`, `gh_bf_results`, `gh_bet365` (first prices), `gh_bet365_results` (bet365's same-day results, kept 3 days) and `gh_bet365_ticks` (the bet365 log, below). It asks MoviOdds for the board on every quarter-hour check from 09:00 UK time until an hour after the day's last race (the latest of Betfair's UK races, ours, and the board's own from earlier checks, so Irish ones count), for the log. After that it still asks while a bet in `gh_bets` that hasn't run has no price. That's one request to the MoviOdds board a quarter hour, so about 60 a day and under 1,900 a month, inside the free plan's 5,000. The page reads `gh_bet365` directly for bets the job hasn't copied a price to yet, so a price shows within the next page refresh (5 minutes), not after the job's next run. When a race one of the bets is in shows on MoviOdds with no runners, it asks for that race's own card (at most 3 a check), once bet365 has priced another race at that meeting. A result is matched to one of our races by start time (within 3 minutes) and one of our dogs in its trap (the model's pick, Racing Post's, the bet's dog, or any of Betfair's runners for the race), or failing that, a UK or Irish race at the same course. A race two board races could be is left for the next check. The placings bet365 gives (usually 1st and 2nd, with SPs), the favourite (from the runners, so placed or not) and, for a bet's dog that wasn't placed, its final price from the runners (a row with no position) replace the race's rows when they change: about 300 rows a day, removed after 3 days. Without the `MOVIODDS_API_KEY` secret it skips bet365 and does the rest.
 
-The timer runs to 23:56 UTC so that in winter, results can still be looked for an hour after a late last race. The job's last run is 22:40 UTC, so a result saved after that reaches the page at 07:10.
+The timer runs to 23:56 UTC so that in winter, results and the log can still be looked for an hour after a late last race. The job's last run is 22:45 UTC, so a result saved after that reaches the page at 07:00.
 
 The job keeps its SQLite database in the private Supabase Storage bucket `greyhounds`, gzipped as `greyhounds.db.gz`. Between runs it's kept in the Actions cache, so it's only downloaded when it has changed. A run uploads it again only if something changed, the database passes its integrity check, and it's no bigger than 45 MB.
 
@@ -53,9 +53,38 @@ Each run of `job.py`:
 8. **Page**: sends only changed races to `gh_races`.
 9. **Bets**: works out every bet and its units at each price (`bets.py`) and sends only changed ones to `gh_bets`.
 10. **Telegram**: posts the bets and results to the Telegram channel (see Telegram below). Skipped without its secrets.
-11. **Model details**: updates `gh_model` (the model, the bet rule and its 2026 test, and the job's status).
+11. **bet365 log**: writes each finished day of `gh_bet365_ticks` to Storage and removes it from the table (`bet365_log.py`, below). The first run after midnight does yesterday.
+12. **Model details**: updates `gh_model` (the model, the bet rule and its 2026 test, and the job's status).
 
 A step that fails doesn't stop the others. The run then ends with an error naming the step, so it shows red in GitHub. Logs show counts only: no dog names, prices or keys.
+
+## The bet365 log
+
+Every bet365 price for every UK and Irish greyhound race, not just the bets, for testing price-based betting rules later. At each quarter-hour check the Edge Function (`supabase/functions/greyhounds-betfair/bet365_log.ts`) takes the MoviOdds board (region `101`, today's date) and saves a row for each runner only when something about it changed since the last row saved for it. Once a race has resulted (interim, then final), each runner also gets a result row. Rows go to `gh_bet365_ticks` during the day. The job's first run after midnight (`bet365_log.py`) writes the day to the `greyhounds` Storage bucket as **`bet365/YYYY-MM-DD.csv.gz`** and then removes its rows from the table. None of it goes in `greyhounds.db`, so it doesn't count towards the 45 MB limit. If a day's file is already there, its rows and the table's are put together, and the file is only replaced when that gives more rows, so a file never shrinks.
+
+The log line gives counts only: races on the board, runners priced, price changes saved, results saved. A full check is about 1,000 runners; a day's file should be roughly 0.5 to 1.5 MB.
+
+**The file.** Gzipped CSV with a header row, UTF-8, in check order. One row per runner per change: a runner that didn't change at a check has no row for it, so its price at any check is its latest row at or before that check.
+
+| Column | What it is |
+|---|---|
+| `check_at` | When the check ran, UK time (`YYYY-MM-DD HH:MM:SS`). Every row of one check has the same. |
+| `kind` | `price`: the runner as the board showed it at that check. `result`: the race's result for that runner. |
+| `mv_race_id` | MoviOdds' race id. |
+| `race_id` | Ours (`gh_races`, the database's `races`), for joining to our picks and GBGB's results. Matched as the results are: a start within 3 minutes and a dog's name in its trap. Empty when there was no match (every Irish race); a race matched at any check gets it on all its rows. |
+| `course` | As MoviOdds gives it, e.g. `Valley`. |
+| `jump` | The advertised start, UK time (`YYYY-MM-DD HH:MM`). A change (a late start) gives a new row. |
+| `race_no` | The race number at the meeting. |
+| `race_status` | `open`, `suspended`, `off`, `result_interim`, `result_final`, as MoviOdds gives it. A change gives each runner a new row, so the row from when the race went off holds its price at the off. |
+| `trap`, `dog` | Trap number and name (without MoviOdds' `Trap 3 (...)`). A reserve is its own runner. |
+| `win_frac`, `win_odds` | `price` rows: bet365's win price, as shown (`7/4`) and as decimal odds (`2.75`). `result` rows: its final price at the off. Empty when there's no price. |
+| `price_ts` | When MoviOdds last saw that price change, as it gives it (UTC, no zone). A new `price_ts` alone gives a new row. |
+| `scratched`, `suspended` | `1` or `0`. |
+| `fav` | `1` when bet365 marks the dog favourite (on a `result` row, in the runners or the placings). |
+| `pos` | `result` rows: finishing position. Two dogs on `1` is a dead heat. Empty: not placed (bet365 usually only places 1st and 2nd). |
+| `sp_frac`, `sp_odds` | `result` rows: the SP, from the placing when placed, else the dog's final price at the off. Empty for a scratched dog. |
+
+A race that came on the board with no runners has no `price` rows, but gets `result` rows from its placings. To test a rule at a price taken at a time T before the off: for each race, take each runner's latest `price` row with `check_at` at or before T, and settle with the `result` rows (or GBGB's official result through `race_id`).
 
 ## Telegram
 
@@ -138,3 +167,10 @@ python3 job.py run
 That saves its changes to Storage, like a cloud run.
 
 `replay.py`, `report.py` and `bets.py` work as before against `greyhounds.db`. `python3 bets.py` writes the bets to `export/bets.json`.
+
+The bet365 log's tests use a fake board and a fake Supabase, so they need no keys (Node 23.6 or later for the first):
+
+```
+node supabase/functions/greyhounds-betfair/bet365_log.test.ts
+python3 -B greyhounds/test_bet365_log.py
+```
