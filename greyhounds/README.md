@@ -16,6 +16,13 @@ The model (v4.1) picks one dog a race, once a day. That pick is a bet when its w
 
 A loser costs its stake at every price, so only a winner's SP changes the units. The Bets view shows a loser's SP too, or *lost* until it's known. In a dead heat every winner counts, paid its share (1 / the number of winners). A price that's missing leaves that bet out of that price's total.
 
+**Non-runners are void.** A bet on a dog that didn't run gets its stake back (0 units) and is left out of the totals, even when a reserve ran from its trap, win or lose: that's how bookmakers settle a bet taken at an early price on a named dog. Results come by trap, so `db.didnt_run` checks the dog by name (`db.dog_key`: letters and digits, without Betfair's `(res)`):
+
+- **On the day**: another dog finished from our dog's trap (a reserve), in bet365's result or as Betfair's winner. A dog taken out with its trap left empty can't be seen on the day, so it shows as lost until the morning.
+- **The morning after**: GBGB's official result, once it says who ran (`outcomes.ran`, saved by `gbgb.who_ran`: each dog with a position, SP or run time). Our dog isn't one of them: void. GBGB types a result in a few dogs at a time, so this is only read once at least 4 dogs have run and no more than one listed dog has no result (`RAN_MIN`); before that, the day's rule stands.
+
+The same goes for every pick on the All races tab (status `void`, no units). Telegram posts a void bet as "Void" ("Non-runner: stake back"), or a correction if a result already posted turns out to be one. In the research copy's data, a reserve won from our pick's trap once (9 Dec 2026, a test day), and the dog's name matched every other result's.
+
 There's no Betfair SP for the live bets: Betfair's delayed app key never returns a projected SP (none in 43,562 checks on 10 Dec 2026), so the Edge Function stopped asking. The 2026 test below still shows Betfair SP, because those figures come from Betfair's historic files.
 
 The rule is in `bets.py` (`BET_MIN`, `BET_TWO`, `MIN_COVERAGE`). The page's wording uses `BET_RULE` in `src/lib/greyhounds.js`, so change both together. Only live picks from **10 Dec 2026** (`LIVE_START` in `db.py`) are bets.
@@ -45,7 +52,7 @@ Each run of `job.py`:
 
 1. **Betfair data**: copies the markets, runners and results the Edge Function saved into the database.
 2. **Prices**: copies the bet365 first prices (`bet365_prices`, the first one stays) and bet365's same-day results (`bet365_results`, a race's rows replaced when they change). Once GBGB's official result is in, a race's bet365 result isn't copied again and is removed, except for the bets' races, so the database doesn't grow by a result for every race.
-3. **Official results**: GBGB results for past days. Yesterday and today are asked about at most every 30 minutes (one request while yesterday's aren't out, about 20 once they are), older days once a day, and a day is given up on after 10 days.
+3. **Official results**: GBGB results for past days, with who ran in each race (for non-runners, above). Yesterday and today are asked about at most every 30 minutes (one request while yesterday's aren't out, about 20 once they are), older days once a day, and a day is given up on after 10 days. A day settled before who ran was saved is asked about once more for it.
 4. **Betfair results**: settles finished races straight away with Betfair's result and BSP (shown as `BSP 3.45`), until the official result replaces it. bet365's same-day result comes first, for the bets (`bets.py`) and the page's races (`export_dashboard.py`: the model's, Racing Post's and the favourite's picks): a race with no official result is settled by `bet365_results` when there are rows for it (a dog won if its trap is placed 1st, a dead heat if more than one is, at its bet365 SP), else by Betfair's. Both are marked provisional. The favourite is the dog MoviOdds marks `"favourite": true` in the race's runners, which covers an unplaced one (saved with no position, so it lost), or failing that, the placing it marks. None marked leaves the favourite unscored.
 5. **Replays**: makes sure every 2026 replay is loaded (see Replays below). Usually there's nothing to do.
 6. **Form book**: keeps 7 days of GBGB form.
@@ -98,7 +105,8 @@ The All races tab scores every one of the model's picks at 1 unit, not just the 
 - **The day's bets**, once they're picked (by 08:00): for each, time and track, then trap and dog, then win chance and stake, each on a line, and at the end the number of bets and units staked. On a day with picks but no bets, "No bets". A bet picked later in the day (a race that came on later) is posted on its own as an added bet.
 - **Each bet's result**, at the first job run after it's known (the first result on the day, from bet365 or Betfair), so usually 5 to 35 minutes after the race. A winner opens with "OI OIII!" and has a "Won at" line with the odds it was paid at (the bigger of the first bet365 price and the SP); a loser just shows that it lost. Neither names bet365 or Best Odds Guaranteed.
 - **The day's results**, once every bet has one and the day's last race has started: each bet, then today, the month and the total since the first post, each as units staked - units returned - units won or lost (`Today: 10 units staked - 12.50 units returned - +2.50 units`). If a bet never gets a result (a void race), they go out by noon the next day with it marked "no result".
-- **A correction** if GBGB's official result the next morning turns a win into a loss or the other way round. Smaller changes (an official SP beating bet365's under Best Odds Guaranteed) just show in the next totals.
+- **A void bet** (our dog didn't run): "Void", time and track, trap and dog, "Non-runner: stake back". It's marked void in the day's results and left out of the units staked and returned.
+- **A correction** if GBGB's official result the next morning differs from the one posted: a win that was a loss or the other way round, or a dog that didn't run (one taken out with its trap left empty is only known then). Smaller changes (an official SP beating bet365's under Best Odds Guaranteed) just show in the next totals.
 
 Every bet is posted and counted, as on the Bets page. One whose race had already run when it was posted (the job was late) is marked "already run", and its result follows straight after. What has been posted is kept in Supabase (`gh_telegram`, written before each message is sent), so nothing goes out twice. If Telegram says no (a wrong chat, say), nothing is recorded and it's tried again next run, and the step shows as failed. If Telegram can't be reached, the message may have gone, so it isn't sent again.
 
@@ -184,4 +192,10 @@ The pick prices and units tests use a throwaway database (never `greyhounds.db`)
 
 ```
 python3 -B greyhounds/test_pick_prices.py
+```
+
+The non-runner tests use a throwaway database too, and fake GBGB answers:
+
+```
+python3 -B greyhounds/test_non_runners.py
 ```

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { LIVE_START, count, odds, outcome, pickTotals, raceTime, shortDay } from '../../lib/greyhounds'
-import { ChanceBar, Chip, ColumnHeads, Panel, StatusPill, Trap, plColor, useMoney } from './ui'
+import { C, ChanceBar, Chip, ColumnHeads, Panel, StatusPill, Trap, plColor, useMoney } from './ui'
 
 const PAGE = 30
 const FILTERS = [
@@ -11,7 +11,7 @@ const FILTERS = [
 ]
 const TONE = { won: 'won', lost: 'lost' }
 
-// A race's result as a pill: Won / Lost / To run / Result due / Skipped / Not counted.
+// A race's result as a pill: Won / Lost / Void / To run / Result due / Skipped / Not counted.
 function racePill(race, now) {
   const r = outcome(race, now)
   if (r.tone in TONE) return { tone: TONE[r.tone], text: r.label }
@@ -20,7 +20,8 @@ function racePill(race, now) {
   return { tone: 'off', text: r.label }
 }
 
-const finished = (race) => race.status === 'settled'
+// Run and resulted: settled, or void (the pick didn't run, so no units)
+const finished = (race) => race.status === 'settled' || race.status === 'void'
 const twoDp = new Intl.NumberFormat('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 // The pick's first bet365 price ('5/2', else decimal), or null before it has one.
@@ -46,7 +47,8 @@ function PickTotals({ days, error, today }) {
         <h2 className="gh-display text-xl font-semibold">All picks</h2>
         <p className="mt-1 max-w-[70ch] text-[13px] text-[#9BA1AE]">
           1 unit on every pick, not just the bets, paid the same way: its first bet365 price with Best Odds Guaranteed, or
-          the bookmaker SP if it never had a bet365 price{t?.total.atSp ? ` (${count(t.total.atSp)} so far)` : ''}.
+          the bookmaker SP if it never had a bet365 price{t?.total.atSp ? ` (${count(t.total.atSp)} so far)` : ''}. A pick
+          that didn’t run is void and left out.
         </p>
       </div>
       {error && <p className="border-t border-[#1A1D24] px-4 py-5 text-sm text-[#FF7A7A] md:px-6">Couldn't load the totals: {error}.</p>}
@@ -104,9 +106,12 @@ function RaceRow({ race, stake, now }) {
   const pill = racePill(race, now)
   const skipped = race.status === 'skipped'
   const price = firstPrice(race)
-  // settled: its units, or '—' while a winner with no bet365 price waits for its SP
-  const units = finished(race) && race.model_units != null ? Number(race.model_units) : null
+  // settled: its units, or '—' while a winner with no bet365 price waits for its SP; void: 0, the stake back
+  const isVoid = race.status === 'void'
+  const units = isVoid ? 0 : finished(race) && race.model_units != null ? Number(race.model_units) : null
   const unitsText = finished(race) ? pl(units) : ''
+  const unitsColor = isVoid ? C.faint : plColor(units)
+  const unitsTitle = isVoid ? 'Didn’t run: void, the stake back' : units == null ? 'Waiting for its SP' : undefined
   const track = [race.track, [race.grade, race.distance && `${race.distance}m`].filter(Boolean).join(' ')].filter(Boolean).join(' · ')
   return (
     <div className="gh-row flex flex-wrap items-center gap-x-3 gap-y-2.5 border-t border-[#1A1D24] px-4 py-3 md:flex-nowrap md:gap-4 md:px-6">
@@ -124,7 +129,7 @@ function RaceRow({ race, stake, now }) {
       <span className="order-1 flex shrink-0 flex-col items-end gap-1 md:hidden">
         <StatusPill tone={pill.tone}>{pill.text}</StatusPill>
         {unitsText && (
-          <span className="gh-num text-[13px] font-semibold" style={{ color: plColor(units) }} title={units == null ? 'Waiting for its SP' : undefined}>
+          <span className="gh-num text-[13px] font-semibold" style={{ color: unitsColor }} title={unitsTitle}>
             {unitsText}
           </span>
         )}
@@ -151,8 +156,8 @@ function RaceRow({ race, stake, now }) {
       </span>
       <span
         className="gh-num hidden w-[72px] shrink-0 text-right text-[13px] font-semibold md:inline-block"
-        style={{ color: plColor(units) }}
-        title={unitsText && units == null ? 'Waiting for its SP' : undefined}
+        style={{ color: unitsColor }}
+        title={unitsText ? unitsTitle : undefined}
       >
         {unitsText}
       </span>

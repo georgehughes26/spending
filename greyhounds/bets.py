@@ -22,6 +22,9 @@ No Betfair SP (Dec 2026): Betfair's delayed app key never returns a projected or
 Results: GBGB's official one (outcomes) when it's in. Before that, bet365's same-day result (bet365_results),
 else Betfair's; both are marked provisional. A loser costs its stake at any price. A dead heat splits the stake: outcomes keeps only one of the
 winners, so the others are found by their own finishing position (db.dead_heat_winner).
+Non-runners: a bet on a dog that didn't run is void, 0 units (the stake back), even if a reserve ran from its trap
+and won or lost, as bookmakers settle a bet at an early price on a named dog (db.didnt_run). A reserve is seen on
+the day; a dog taken out with its trap left empty only from GBGB's official result the morning after.
 """
 import json
 import os
@@ -79,9 +82,14 @@ def rows(con):
                 bookie_sp = (mine[0]["sp"] or db.sp_decimal(sp_text)) if won else None
                 winner_text = " / ".join("T%s %s" % (p["trap"], p["name"] or "") for p in firsts)
 
+        # A non-runner: void, whatever the dog that ran from its trap did, and no SP of its own.
+        void = settled and db.didnt_run(con, x["race_id"], x["trap"], x["name"])
+        if void:
+            won, share, sp_text, bookie_sp = False, 0.0, "", None
+
         # Our dog's SP even when it lost: GBGB's runs row once official, else bet365's final price on the day.
         my_sp_text, my_sp = (sp_text, bookie_sp) if (won and bookie_sp) else ("", None)
-        if settled and not my_sp:
+        if settled and not my_sp and not void:
             if official:
                 r = con.execute("SELECT sp FROM runs WHERE race_id=? AND trap=?", (x["race_id"], x["trap"])).fetchone()
                 if r and r[0]:
@@ -93,13 +101,17 @@ def rows(con):
 
         b365_pl = None
         if b365 and settled:
-            if won:   # Best Odds Guaranteed: the bigger of the bet365 price and the bookmaker SP, once that is known
+            if void:
+                b365_pl = 0.0
+            elif won:   # Best Odds Guaranteed: the bigger of the bet365 price and the bookmaker SP, once that is known
                 paid = max(b365["price"], bookie_sp or 0)
                 b365_pl = round(stake * ((paid - 1) * share - (1 - share)), 3)
             else:
                 b365_pl = -stake
         if not settled:
             bookie_pl = None
+        elif void:
+            bookie_pl = 0.0
         elif won:
             bookie_pl = round(stake * ((bookie_sp - 1) * share - (1 - share)), 3) if bookie_sp else None
         else:
@@ -108,7 +120,7 @@ def rows(con):
             "race_id": x["race_id"], "date": x["race_dt"][:10], "time": x["race_dt"][11:16], "track": x["track"],
             "grade": x["grade"] or "", "distance": x["distance"], "trap": x["trap"], "dog": x["name"],
             "chance": db.chance_pct(chance), "stake": stake,
-            "status": ("won" if won else "lost") if settled else "pending",
+            "status": ("void" if void else "won" if won else "lost") if settled else "pending",
             "winner": winner_text,
             "result": ("official" if official else "provisional") if settled else "",
             "bookie_sp": round(my_sp, 3) if my_sp else None, "bookie_sp_text": my_sp_text or "",

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { betStatus, bogApplies, count, dayBets, isSettled, odds, priceTotals, raceTime, runningProfit, shortDay } from '../../lib/greyhounds'
+import { betStatus, bogApplies, count, dayBets, isSettled, isVoid, odds, priceTotals, raceTime, runningProfit, shortDay } from '../../lib/greyhounds'
 import { weekday } from '../../lib/health/dates'
 import {
   C,
@@ -35,11 +35,12 @@ const TEST = [
   { value: 'bookie_sp', label: 'Bookmaker SP' },
 ]
 
-// A row's status as a pill: Won / Lost / To run / Result due.
+// A row's status as a pill: Won / Lost / Void / To run / Result due.
 function betPill(bet, now) {
   const label = betStatus(bet, now).label
   if (bet.status === 'won') return { tone: 'won', text: 'Won' }
   if (bet.status === 'lost') return { tone: 'lost', text: 'Lost' }
+  if (isVoid(bet)) return { tone: 'off', text: 'Void' }
   return label === 'Result due' ? { tone: 'due', text: 'Result due' } : { tone: 'run', text: 'To run' }
 }
 
@@ -338,13 +339,14 @@ function BetRow({ bet, now, plKey }) {
   const first = firstPrice(bet)
   const sp = spText(bet)
   const settled = isSettled(bet)
-  const value = settled ? bet[plKey] : null
+  const nonRunner = isVoid(bet)
+  const value = settled ? bet[plKey] : nonRunner ? 0 : null
   const provisional = settled && bet.result !== 'official'
   const id = `gh-bet-${bet.race_id}`
   const cell = 'order-3 md:order-none'
   const detail = [
     ['bet365 (first price)', first ? `${first} at ${bet.b365_at}${bogApplies(bet) ? ' · paid at SP' : ''}` : 'not priced'],
-    ['Bookmaker SP', sp ? `${sp} · ${bet.result === 'official' ? 'official' : 'provisional'}` : settled ? 'to come' : 'after the race'],
+    ['Bookmaker SP', sp ? `${sp} · ${bet.result === 'official' ? 'official' : 'provisional'}` : nonRunner ? 'none: didn’t run' : settled ? 'to come' : 'after the race'],
     ['Winner', bet.winner || (pill.tone === 'due' ? 'result due' : 'to run')],
     ['Stake', on ? stake(bet.stake) : `${bet.stake} unit${Number(bet.stake) === 1 ? '' : 's'}`],
   ]
@@ -380,7 +382,7 @@ function BetRow({ bet, now, plKey }) {
         <span className="hidden w-[90px] shrink-0 text-right md:inline-block">
           <StatusPill tone={pill.tone}>{pill.text}</StatusPill>
         </span>
-        <span className={`${cell} gh-num ml-auto shrink-0 text-right font-semibold md:ml-0 md:w-[76px]`} style={{ color: plColor(value) }}>
+        <span className={`${cell} gh-num ml-auto shrink-0 text-right font-semibold md:ml-0 md:w-[76px]`} style={{ color: nonRunner ? C.faint : plColor(value) }}>
           {pl(value)}
         </span>
       </button>
@@ -394,6 +396,11 @@ function BetRow({ bet, now, plKey }) {
               </div>
             ))}
           </div>
+          {nonRunner && (
+            <p className="mt-2.5 text-xs text-[#9BA1AE]">
+              Void: {bet.dog} didn’t run, so the stake comes back. A reserve running from its trap doesn’t count, win or lose.
+            </p>
+          )}
           {provisional && (
             <p className="mt-2.5 text-xs text-[#9BA1AE]">
               Provisional: the result and SP are bet365’s from the day. GBGB’s official result replaces them the next morning.
@@ -414,7 +421,9 @@ function DayBetsCard({ bets, today, now, plKey, plLabel }) {
   const day = picked && days.includes(picked) ? picked : days.includes(today) ? today : days[0]
   const list = day ? dayBets(bets, day) : []
   const settled = list.filter(isSettled)
-  const toRun = list.filter((b) => !isSettled(b))
+  const voided = list.filter(isVoid)
+  const done = list.filter((b) => isSettled(b) || isVoid(b))
+  const toRun = list.filter((b) => !isSettled(b) && !isVoid(b))
   const sum = (key) => {
     const got = settled.filter((b) => b[key] != null)
     return got.length ? got.reduce((t, b) => t + Math.round(Number(b[key]) * 100), 0) / 100 : null
@@ -456,8 +465,8 @@ function DayBetsCard({ bets, today, now, plKey, plLabel }) {
         <>
           <div className="flex flex-wrap gap-2.5 px-4 pb-4 md:px-6">
             <Tile label="Bets" value={count(list.length)} />
-            <Tile label="Staked" value={stake(list.reduce((s, b) => s + Number(b.stake), 0))} />
-            <Tile label="Settled" value={`${settled.length} of ${list.length}`} />
+            <Tile label="Staked" value={stake(list.filter((b) => !isVoid(b)).reduce((s, b) => s + Number(b.stake), 0))} />
+            <Tile label={voided.length ? `Settled · ${voided.length} void` : 'Settled'} value={`${done.length} of ${list.length}`} />
             <Tile label="Won" value={count(settled.filter((b) => b.status === 'won').length)} />
             <Tile label="P/L at bet365" value={pl(atB365)} color={atB365 == null ? C.faint : plColor(atB365)} />
             <Tile label="P/L at SP" value={pl(atSp)} color={atSp == null ? C.faint : plColor(atSp)} />
@@ -474,12 +483,12 @@ function DayBetsCard({ bets, today, now, plKey, plLabel }) {
             <span className="w-[76px] text-right" title={`At ${plLabel}`}>P/L</span>
           </ColumnHeads>
           {toRun.map((b) => <BetRow key={b.race_id} bet={b} now={now} plKey={plKey} />)}
-          {settled.length > 0 && (
+          {done.length > 0 && (
             <>
               <h3 className="border-t border-[#1A1D24] px-4 pt-[18px] pb-2 text-xs font-semibold tracking-[0.08em] text-[#9BA1AE] uppercase md:px-6">
-                Settled · {settled.length}
+                Settled · {done.length}
               </h3>
-              {settled.map((b) => <BetRow key={b.race_id} bet={b} now={now} plKey={plKey} />)}
+              {done.map((b) => <BetRow key={b.race_id} bet={b} now={now} plKey={plKey} />)}
             </>
           )}
         </>

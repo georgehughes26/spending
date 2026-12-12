@@ -3,6 +3,7 @@
 One request per meeting gives every runner's position, SP, market position,
 sectional, comments and going-adjusted time. A whole day is about 20 requests.
 """
+import json
 import sys
 
 import db
@@ -142,6 +143,16 @@ def collect_day(con, day, quiet=False):
     return n
 
 
+def who_ran(traps):
+    """outcomes.ran for a GBGB result: how many dogs it lists, and the trap and name of each that ran (one with a
+    finishing position, an SP or a run time). A non-runner is listed with none of them, and a reserve that
+    replaced a dog is listed in its place. db.didnt_run reads it."""
+    listed = [t for t in traps if t.get("dogId")]
+    return {"listed": len(listed),
+            "ran": [[db._pos(t.get("trapNumber")), t.get("dogName") or ""] for t in listed
+                    if t.get("resultPosition") is not None or t.get("SP") or t.get("resultRunTime")]}
+
+
 def settle_live(con, day):
     """Settle the day's live picks from GBGB results (no Racing Post requests).
 
@@ -174,17 +185,22 @@ def settle_live(con, day):
                 best = min(cands, key=lambda c: abs((datetime.strptime(c["race_dt"], fmt) - dt).total_seconds()))
                 if abs((datetime.strptime(best["race_dt"], fmt) - dt).total_seconds()) > 120:
                     continue
-                prev = con.execute("SELECT source FROM outcomes WHERE race_id=?", (best["race_id"],)).fetchone()
+                ran = json.dumps(who_ran(runners))
+                prev = con.execute("SELECT source, ran FROM outcomes WHERE race_id=?", (best["race_id"],)).fetchone()
                 if prev and prev["source"] == "gbgb":
-                    continue  # already official; anything else (Betfair, manual) gets replaced
+                    # already official; anything else (Betfair, manual) gets replaced. Who ran is kept up to date:
+                    # results settled before it was saved get it, and GBGB may have typed in more since.
+                    if prev["ran"] != ran:
+                        con.execute("UPDATE outcomes SET ran=? WHERE race_id=?", (ran, best["race_id"]))
+                    continue
                 favs = sorted([t for t in runners if t.get("resultMarketPos") == 1], key=lambda t: db._pos(t.get("trapNumber")))
                 w = winners[0]
                 con.execute("""INSERT OR REPLACE INTO outcomes(race_id, winner_trap, winner_name, winner_sp, winner_fav,
-                                 n_winners, fav_trap, fav_sp, runners, source) VALUES(?,?,?,?,?,?,?,?,?,'gbgb')""",
+                                 n_winners, fav_trap, fav_sp, runners, source, ran) VALUES(?,?,?,?,?,?,?,?,?,'gbgb',?)""",
                             (best["race_id"], db._pos(w.get("trapNumber")), w.get("dogName"), w.get("SP") or "",
                              "F" if w.get("resultMarketPos") == 1 else "", len(winners),
                              db._pos(favs[0].get("trapNumber")) if favs else None,
-                             favs[0].get("SP") if favs else None, len(runners)))
+                             favs[0].get("SP") if favs else None, len(runners), ran))
                 settled += 1
         print("  %-16s done" % track)
     if meets:

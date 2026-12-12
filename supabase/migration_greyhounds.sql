@@ -116,7 +116,7 @@ create table if not exists public.gh_races (
   track        text not null,
   grade        text,
   distance     int,
-  status       text not null,           -- pending / settled / skipped / not counted
+  status       text not null,           -- pending / settled / skipped / not counted / void (the pick didn't run)
   version      text,                    -- model that picked it: v2, v2-wf, v2-holdout
   model_trap   int,
   model_pick   text,
@@ -183,7 +183,7 @@ create table if not exists public.gh_bets (
   dog            text,
   chance         int not null,          -- the model's win chance, %, rounded down (49.96 is 49)
   stake          int not null,          -- units
-  status         text not null,         -- pending / won / lost
+  status         text not null,         -- pending / won / lost / void (the dog didn't run: 0 units, the stake back)
   winner         text,                  -- 'T3 Dog Name'
   result         text,                  -- provisional (Betfair) / official (GBGB)
   b365           numeric,               -- first bet365 price seen, decimal
@@ -275,7 +275,7 @@ create table if not exists public.gh_telegram (
   key        text primary key,          -- bets:<day> / bet:<race_id> (picked later) / result:<race_id> / day:<day> / fix:<race_id>:<status>
   day        date not null,
   race_ids   jsonb not null default '[]', -- the bets it put out (bets: and bet:), so the channel's totals count only those
-  status     text,                       -- result posts: won / lost as posted (an official result that differs gets a correction)
+  status     text,                       -- result posts: won / lost / void as posted (an official result that differs gets a correction)
   units      numeric,                    -- result posts: units won or lost as posted
   sent       boolean not null default false,
   posted_at  timestamptz not null default now()

@@ -73,8 +73,9 @@ KEEP_TRYING_DAYS = 10  # a race with no official result after this long (abandon
 
 
 def settle_gbgb_past(con, throttle=True):
-    """Official results for earlier days that still have live picks without them.
-    With throttle, each day is asked about at most every few hours (see gbgb.due)."""
+    """Official results for earlier days that still have live picks without them, or without who ran (for
+    non-runners: results settled before that was saved). With throttle, each day is asked about at most every
+    few hours (see gbgb.due)."""
     from datetime import date, timedelta
     oldest = (date.today() - timedelta(days=KEEP_TRYING_DAYS)).isoformat()
     days = [r[0] for r in con.execute(
@@ -82,7 +83,7 @@ def settle_gbgb_past(con, throttle=True):
            JOIN races r ON r.race_id = p.race_id
            LEFT JOIN outcomes o ON o.race_id = p.race_id
            WHERE p.mode='live' AND p.source='model' AND substr(r.race_dt,1,10) < ?
-             AND (o.race_id IS NULL OR COALESCE(o.source,'') <> 'gbgb') ORDER BY 1""", (today(),))]
+             AND (o.race_id IS NULL OR COALESCE(o.source,'') <> 'gbgb' OR o.ran IS NULL) ORDER BY 1""", (today(),))]
     total = 0
     for d in days:
         if d >= today() or (throttle and (d < oldest or not gbgb.due(con, d))):

@@ -63,6 +63,9 @@ def rows(con):
         settled = x["winner_trap"] is not None
         skipped = x["coverage"] is not None and x["coverage"] < MIN_COVERAGE
         counted = (x["created"] or "") < (x["race_dt"] or "") and not skipped
+        # the model's dog didn't run: void, so no result or P/L for it (as bets.py), whatever ran from its trap
+        void = settled and counted and db.didnt_run(con, x["race_id"], x["model_trap"], x["model_name"])
+        scored = counted and not void
 
         def res(trap):
             """(won, £1 at SP, its bookmaker SP if it won and that's a real one, its share of a dead heat). A real
@@ -94,8 +97,8 @@ def rows(con):
         def units():
             """1 unit on the model's pick, as the bets are paid (bets.py): a winner at the bigger of its first bet365
             price and its bookmaker SP (Best Odds Guaranteed), or at the SP with no bet365 price; a loser -1.
-            None until it's known (a winner with no bet365 price waits for a real SP)."""
-            if not counted or mw is None:
+            None until it's known (a winner with no bet365 price waits for a real SP), and for a non-runner."""
+            if not scored or mw is None:
                 return None
             if mw != 1:
                 return -1.0
@@ -130,7 +133,7 @@ def rows(con):
         fb = betfair(x["fav_trap"])[1]
 
         def at(price):
-            if not (counted and settled) or price is None:
+            if not (scored and settled) or price is None:
                 return None
             return round(price - 1, 2) if mw == 1 else -1.0
         moved = None
@@ -146,16 +149,17 @@ def rows(con):
             "rp_trap": x["rp_trap"], "rp_pick": x["rp_name"],
             "agree": 1 if x["rp_trap"] == x["model_trap"] else 0,
             "coverage": x["coverage"],
-            "status": ("skipped" if skipped else "not counted" if not counted else ("settled" if settled else "pending")),
+            "status": ("skipped" if skipped else "not counted" if not counted else "void" if void else
+                       ("settled" if settled else "pending")),
             "winner_trap": x["winner_trap"], "winner": x["winner_name"], "winner_sp": x["winner_sp"],
             "fav_trap": x["fav_trap"],
             "result_source": ("provisional (Betfair SP)" if x["result_source"] == "betfair" else
                               "provisional (bet365 SP)" if x["result_source"] == "bet365" else
                               "official" if x["result_source"] == "gbgb" else (x["result_source"] or "")) if settled else "",
-            "model_won": mw if counted else None, "model_pl": mp if counted else None,
+            "model_won": mw if scored else None, "model_pl": mp if scored else None,
             "rp_won": rw, "rp_pl": rpp, "fav_won": fw, "fav_pl": fp,
             "model_open": po, "model_bsp": pb, "price_move": moved, "model_pl_open": at(po),
-            "fav_bsp": fb, "model_pl_bsp": at_bsp(mw, pb) if counted else None, "fav_pl_bsp": at_bsp(fw, fb),
+            "fav_bsp": fb, "model_pl_bsp": at_bsp(mw, pb) if scored else None, "fav_pl_bsp": at_bsp(fw, fb),
             "model_b365": m_b365[0] if m_b365 else None, "model_b365_frac": m_b365[1] if m_b365 else "",
             "model_units": units(),
         })

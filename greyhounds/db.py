@@ -1,5 +1,6 @@
 """SQLite storage plus converters from Racing Post rows to model runs."""
 import gzip
+import json
 import math
 import os
 import re
@@ -217,6 +218,7 @@ def connect():
         add_col("runs", col, typ)            # sectional, beaten distance, weight, trainer (GBGB)
     add_col("races", "trial", "INTEGER")     # 1 = trial (no betting): used as form only
     add_col("races", "hcap", "INTEGER")
+    add_col("outcomes", "ran", "TEXT")       # GBGB: who ran, for non-runners (gbgb.who_ran, didnt_run)
     return con
 
 
@@ -353,6 +355,43 @@ def save_outcomes_light(con, track):
 def norm(name):
     """Dog names compared across sources: lower case, letters and digits only."""
     return re.sub(r"[^a-z0-9]", "", (name or "").lower())
+
+
+# ------------------------------------------------------------ non-runners
+
+# GBGB types a race's result in a few dogs at a time (the first three, then the rest), so a dog with no result
+# may only be waiting for one. Who ran is only read from a result with at least this many dogs that ran, and no
+# more than one listed dog without a result.
+RAN_MIN = 4
+
+
+def dog_key(name):
+    """A dog's name for telling dogs apart across sources: as norm(), without Betfair's ' (res)' on a reserve or
+    bet365's 'Trap 4 (...)' around a name. '' when there's no name to go on (bet365's bare 'Trap 4')."""
+    s = re.sub(r"\s*\(res\)\s*$", "", (name or "").strip(), flags=re.I)
+    s = re.sub(r"^trap\s*\d+\s*\((.*)\)$", r"\1", s, flags=re.I)
+    return "" if re.fullmatch(r"trap\s*\d*", s.strip(), flags=re.I) else norm(s)
+
+
+def didnt_run(con, race_id, trap, name):
+    """Whether the dog picked in this trap was a non-runner. A bet or pick on it is void (stake back), as
+    bookmakers settle a bet taken at an early price on a named dog, even when a reserve runs from its trap.
+      - GBGB's official result, once it says who ran (outcomes.ran, see RAN_MIN): the dog isn't one of them.
+      - Before that: another dog ran from its trap (a reserve), as bet365's result or the winner shows.
+    A dog that's taken out with no reserve, leaving its trap empty, is only known from GBGB's result."""
+    key = dog_key(name)
+    if not key:
+        return False
+    o = con.execute("SELECT winner_trap, winner_name, ran FROM outcomes WHERE race_id=?", (race_id,)).fetchone()
+    if o and o["ran"]:
+        r = json.loads(o["ran"])
+        if len(r["ran"]) >= max(RAN_MIN, r["listed"] - 1):
+            return key not in {dog_key(n) for _, n in r["ran"]}
+    other = lambda n: dog_key(n) not in ("", key)
+    if o and o["winner_trap"] == trap and other(o["winner_name"]):
+        return True
+    return any(other(b["name"]) for b in con.execute("SELECT name FROM bet365_results WHERE race_id=? AND trap=?",
+                                                     (race_id, trap)))
 
 
 RUN_COLS = """ra.race_dt, ra.track_id, ra.distance, ra.grade, ru.trap, ru.pos, ru.adj_time, ru.remarks,

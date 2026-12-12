@@ -1,15 +1,17 @@
 """Posts the bets to a Telegram channel, in units, at bet365 with Best Odds Guaranteed:
 
   - the day's bets, once they're picked (by 08:00), and any bet picked later in the day on its own
-  - each bet's result, once it's known (the first result on the day, from bet365 or Betfair): won at its odds
-    or lost, and the units, without the winner
+  - each bet's result, once it's known (the first result on the day, from bet365 or Betfair): won at its odds,
+    lost, or void (our dog didn't run: the stake back), and the units, without the winner
   - the day's results once they're all in, with the month's and the running total
-  - a correction if GBGB's official result the next morning turns a win into a loss or the other way round
+  - a correction if GBGB's official result the next morning differs from the one posted: a win that was a loss
+    or the other way round, or a dog that didn't run (its trap left empty is only seen then)
 
 Units: a bet's stake is 1 or 2 units (the bet rule in bets.py). A winner is paid at the bigger of the first
 bet365 price and the bookmaker SP, as on the Bets page (pl_b365). A bet that never had a bet365 price is
 paid at the bookmaker SP. Every bet is posted and counted, as on the Bets page; one whose race had already
-run when it was posted (the job was late) is marked "already run". Totals count from the first day posted.
+run when it was posted (the job was late) is marked "already run". A void bet isn't staked, so it's left out of
+the totals. Totals count from the first day posted.
 
 Needs TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID (GitHub secrets; several chats can be given, comma separated).
 Without them it does nothing. What has been posted is kept in Supabase (gh_telegram) before it's sent, so a
@@ -77,7 +79,11 @@ def units(b):
 
 
 def settled(b):
-    return b["status"] in ("won", "lost") and units(b) is not None
+    """Its result is known: won or lost with its units, or void."""
+    return b["status"] == "void" or (b["status"] in ("won", "lost") and units(b) is not None)
+
+
+RESULT_WORD = {"won": "a win", "lost": "a loss", "void": "void (a non-runner)"}  # for a correction
 
 
 def start(b):
@@ -125,16 +131,22 @@ def paid(b):
     return odds(b["b365"], b["b365_frac"])
 
 
-def result_text(b, correction=False):
+def result_text(b, was=None):
     """Each on its own line. A winner: "OI OIII!", time and track, trap and dog, the odds it was paid at, units.
-    A loser: "Lost", time and track, trap and dog, units."""
-    u = units(b)
+    A loser: "Lost", time and track, trap and dog, units. Void: "Void", time and track, trap and dog, "Non-runner:
+    stake back". was: the status posted before, for a correction."""
     won = b["status"] == "won"
-    head = "✅ <b>OI OIII!</b>" if won else "❌ <b>Lost</b>"
-    if correction:
-        head = "<b>Correction for %s</b>: the official result is a %s, not a %s.\n%s" % (
-            short_day(b["date"]), "win" if won else "loss", "loss" if won else "win", head)
+    if b["status"] == "void":
+        head = "↩️ <b>Void</b>"
+    else:
+        head = "✅ <b>OI OIII!</b>" if won else "❌ <b>Lost</b>"
+    if was:
+        head = "<b>Correction for %s</b>: the official result is %s, not %s.\n%s" % (
+            short_day(b["date"]), RESULT_WORD[b["status"]], RESULT_WORD.get(was, was), head)
     lines = [head] + race_lines(b)
+    if b["status"] == "void":
+        return "\n".join(lines + ["Non-runner: stake back"])
+    u = units(b)
     if won:
         price = paid(b)
         lines.append("Won%s%s" % (" at " + price if price else "", " (dead heat, stake split)" if " / " in (b["winner"] or "") else ""))
@@ -148,7 +160,7 @@ def staked(rows):
 def tally(rows):
     """The settled bets' units staked, returned (staked plus profit) and won or lost:
     "10 units staked - 12.50 units returned - +2.50 units"."""
-    s = [b for b in rows if settled(b)]
+    s = [b for b in rows if settled(b) and b["status"] != "void"]
     total = round(sum(units(b) for b in s), 2)
     back = round(staked(s) + total, 2)
     return "%d %s staked - %.2f %s returned - <b>%s %s</b>" % (
@@ -160,7 +172,9 @@ def summary_text(day, rows, posted, now):
     blocks = ["<b>Results for %s</b>" % short_day(day)]
     for b in mine:
         time_track, trap_dog = race_lines(b)
-        if settled(b):
+        if b["status"] == "void":
+            blocks.append("↩️ %s\n%s\nvoid (non-runner)" % (time_track, trap_dog))
+        elif settled(b):
             u = units(b)
             blocks.append("%s %s\n%s\n%s %s" % ("✅" if b["status"] == "won" else "❌", time_track, trap_dog, signed(u), unit_word(u)))
         else:
@@ -265,7 +279,7 @@ def run(con, store, now=None):
             if b and settled(b) and b["result"] == "official" and b["status"] != post["status"]:
                 fix = "fix:%s:%s" % (b["race_id"], b["status"])
                 if fix not in p.posts:
-                    p.post(fix, b["date"], result_text(b, correction=True), "correction", [b["race_id"]], b["status"], units(b))
+                    p.post(fix, b["date"], result_text(b, was=post["status"]), "correction", [b["race_id"]], b["status"], units(b))
                     store.upsert(TABLE, [dict(post, status=b["status"], units=units(b))], "key")
     finally:
         names = {"list": "bets list", "added": "added bet", "result": "result", "day": "day's results", "correction": "correction"}

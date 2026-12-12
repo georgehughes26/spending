@@ -109,6 +109,7 @@ export function dailySeries(days) {
 export function outcome(race, now = Date.now()) {
   if (race.status === 'skipped') return { tone: 'none', label: 'Skipped' }
   if (race.status === 'not counted') return { tone: 'none', label: 'Not counted' }
+  if (race.status === 'void') return { tone: 'none', label: 'Void' }
   if (race.status === 'pending') {
     const started = Date.parse(race.race_dt) <= now
     const today = race.day >= ukDay(now)
@@ -164,6 +165,8 @@ export const PRICES = [
 const hundredths = (v) => Math.round(Number(v) * 100) // added up in hundredths of a unit, so nothing drifts
 const byRaceTime = (a, b) => Date.parse(a.race_dt) - Date.parse(b.race_dt) || a.race_id.localeCompare(b.race_id)
 export const isSettled = (bet) => bet.status === 'won' || bet.status === 'lost'
+// Our dog didn't run: the stake comes back (0 units), so the bet is left out of every total.
+export const isVoid = (bet) => bet.status === 'void'
 
 // Each price's total over the settled bets that have it: { b365: { n, won, staked, pl }, ... }.
 export function priceTotals(bets) {
@@ -215,7 +218,7 @@ export function betDays(bets) {
       day,
       bets: list.length,
       won: list.filter((b) => b.status === 'won').length,
-      staked: list.reduce((s, b) => s + Number(b.stake), 0),
+      staked: list.filter((b) => !isVoid(b)).reduce((s, b) => s + Number(b.stake), 0),
       ...Object.fromEntries(PRICES.map((p) => [p.key, t[p.key].n ? t[p.key].pl : null])),
     }
   })
@@ -243,10 +246,11 @@ export function runningProfit(bets) {
 // One day's bets in race order.
 export const dayBets = (bets, day) => bets.filter((b) => b.day === day).sort(byRaceTime)
 
-// Where a bet stands: Won / Lost / To run / Result due, as a word (never colour alone).
+// Where a bet stands: Won / Lost / Void / To run / Result due, as a word (never colour alone).
 export function betStatus(bet, now = Date.now()) {
   if (bet.status === 'won') return { tone: 'won', label: bet.result === 'provisional' ? 'Won (provisional)' : 'Won' }
   if (bet.status === 'lost') return { tone: 'lost', label: 'Lost' }
+  if (bet.status === 'void') return { tone: 'none', label: 'Void' }
   return { tone: 'none', label: Date.parse(bet.race_dt) > now ? 'To run' : 'Result due' }
 }
 
