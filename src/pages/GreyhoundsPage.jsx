@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useGreyhoundBets, useGreyhoundModel, useGreyhoundRaces } from '../hooks/useGreyhounds'
+import { useGreyhoundBets, useGreyhoundModel, useGreyhoundPickDays, useGreyhoundRaces } from '../hooks/useGreyhounds'
 import { BET_RULE, LIVE_START, shortDay, ukDay } from '../lib/greyhounds'
 import BetsTab from '../components/greyhounds/BetsTab'
 import RacesTab from '../components/greyhounds/RacesTab'
@@ -73,7 +73,7 @@ function LiveDot({ bets, today }) {
 const modelName = (model) => (model?.label || '').match(/^v[\d.]+/)?.[0] ?? model?.label ?? ''
 
 // Everything the page shows, from data it's given: the page below loads it, and it can be shown with any data.
-export function GreyhoundsView({ model, modelError, bets, betsError, races, racesError, today, now, tab, onTab, money, onMoney, onSize }) {
+export function GreyhoundsView({ model, modelError, bets, betsError, races, racesError, pickDays, pickDaysError, today, now, tab, onTab, money, onMoney, onSize }) {
   const liveStart = model?.live_start ?? LIVE_START
   const one = model?.bet_rule?.one_unit ?? BET_RULE.one
   const two = model?.bet_rule?.two_units ?? BET_RULE.two
@@ -117,7 +117,9 @@ export function GreyhoundsView({ model, modelError, bets, betsError, races, race
                 onSize={onSize}
               />
             )}
-            {tab === 'races' && <RacesTab races={races} error={racesError} bets={bets} today={today} now={now} />}
+            {tab === 'races' && (
+              <RacesTab races={races} error={racesError} bets={bets} pickDays={pickDays} pickDaysError={pickDaysError} today={today} now={now} />
+            )}
             {tab === 'how' && <HowTab model={model} />}
           </div>
         </div>
@@ -137,6 +139,7 @@ export default function GreyhoundsPage() {
   // the bets show on the Bets tab, and mark our races on the All races tab
   const { bets, error: betsError } = useGreyhoundBets(tab !== 'how')
   const { races, error: racesError } = useGreyhoundRaces('live', tab === 'races' ? today : null)
+  const { days: pickDays, error: pickDaysError } = useGreyhoundPickDays(tab === 'races')
 
   return (
     <GreyhoundsView
@@ -146,6 +149,8 @@ export default function GreyhoundsPage() {
       betsError={betsError}
       races={races}
       racesError={racesError}
+      pickDays={pickDays}
+      pickDaysError={pickDaysError}
       today={today}
       now={now}
       tab={tab}

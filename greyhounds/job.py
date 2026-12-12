@@ -13,8 +13,10 @@ One pass:
   4. Replays, and tops up the form book.
   5. Picks today's races that haven't started, once yesterday's official results are in
      (or from 8:00, or 45 minutes before the next race, if they're late).
-  6. Sends changed races to gh_races and changed bets to gh_bets (bets.py: 40%+ is 1 unit, 50%+ is 2),
-     and the model's details to gh_model, for the page.
+  6. Gives any pick of a finished day still without a first bet365 price the one from that day's bet365 log
+     (pick_prices.py: the picks before the Edge Function priced them all, and any it missed).
+     Sends changed races to gh_races (with each pick's price and units, export_dashboard.py) and changed bets
+     to gh_bets (bets.py: 40%+ is 1 unit, 50%+ is 2), and the model's details to gh_model, for the page.
   7. Writes each finished day of the bet365 log (gh_bet365_ticks) to Storage as bet365/YYYY-MM-DD.csv.gz and
      removes it from the table (bet365_log.py): the first run after midnight does yesterday. Not in greyhounds.db.
   8. Saves greyhounds.db back to Storage (gzipped) if anything changed, unless it's grown past 45 MB.
@@ -35,6 +37,7 @@ import betfair
 import bets
 import db
 import export_dashboard
+import pick_prices
 import gbgb
 import history
 import model
@@ -223,6 +226,7 @@ def page_row(x):
         "fav_trap": x["fav_trap"],
         "model_won": x["model_won"], "model_pl": x["model_pl"], "model_pl_open": x["model_pl_open"],
         "fav_won": x["fav_won"], "fav_pl": x["fav_pl"], "rp_won": x["rp_won"], "rp_pl": x["rp_pl"],
+        "model_b365": x["model_b365"], "model_b365_frac": x["model_b365_frac"] or None, "model_units": x["model_units"],
     }
 
 
@@ -372,6 +376,7 @@ def run():
     step("Replays", lambda: replay.run(con))
     step("Form book", lambda: history.ensure(con, 7, quiet=True))
     step("Picks", lambda: morning.pick(con, ready=ready_to_pick(con)))
+    step("Pick prices", lambda: pick_prices.run(con, store))
     step("Page", lambda: push_races(con, store))
     step("Bets", lambda: push_bets(con, store))
     step("Telegram", lambda: telegram_posts.run(con, store))

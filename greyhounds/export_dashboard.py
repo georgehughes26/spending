@@ -39,6 +39,9 @@ def rows(con):
     b365 = {}
     for p in con.execute("SELECT race_id, trap, pos, name, sp_frac, sp, fav FROM bet365_results"):
         b365.setdefault(p["race_id"], []).append(dict(p))
+    # each pick's first bet365 price (the Edge Function's, or filled in from the bet365 log: pick_prices.py)
+    first_price = {(p["race_id"], p["trap"]): (p["price"], p["frac"] or "")
+                   for p in con.execute("SELECT race_id, trap, price, frac FROM bet365_prices")}
     for x in con.execute(q, (db.LIVE_START,) + tuple(db.TEST_DAYS)).fetchall():
         x = dict(x)
         firsts = {}
@@ -62,27 +65,42 @@ def rows(con):
         counted = (x["created"] or "") < (x["race_dt"] or "") and not skipped
 
         def res(trap):
+            """(won, £1 at SP, its bookmaker SP if it won and that's a real one, its share of a dead heat). A real
+            SP is bet365's from its placing on the day, or GBGB's once official: never Betfair's, as for the bets."""
             if not settled or trap is None or skipped:
-                return None, None
+                return None, None, None, 0.0
             if firsts:
                 p = firsts.get(trap)
                 if not p:
-                    return 0, -1.0
+                    return 0, -1.0, None, 0.0
                 dec = p["sp"] or db.sp_decimal(p["sp_frac"])
-                return 1, round(dec / len(firsts) - 1, 2) if dec else 0.0
+                return 1, round(dec / len(firsts) - 1, 2) if dec else 0.0, dec, 1.0 / len(firsts)
             sp = x["winner_sp"]
             if trap != x["winner_trap"]:
                 # Dead heat: outcomes keeps only one of the winners, so check this dog's own finishing position.
                 r = db.dead_heat_winner(con, x["race_id"], trap) if (x["n_winners"] or 1) > 1 else None
                 if not r:
-                    return 0, -1.0
+                    return 0, -1.0, None, 0.0
                 sp = r[0]
             dec = db.sp_decimal(sp)
-            return 1, round((dec / (x["n_winners"] or 1)) - 1, 2) if dec else 0.0
+            real = dec if x["result_source"] == "gbgb" else None
+            return 1, round((dec / (x["n_winners"] or 1)) - 1, 2) if dec else 0.0, real, 1.0 / (x["n_winners"] or 1)
 
-        mw, mp = res(x["model_trap"])
-        rw, rpp = res(x["rp_trap"])
-        fw, fp = res(x["fav_trap"]) if x["fav_trap"] is not None else (None, None)
+        mw, mp, m_sp, m_share = res(x["model_trap"])
+        rw, rpp = res(x["rp_trap"])[:2]
+        fw, fp = res(x["fav_trap"])[:2] if x["fav_trap"] is not None else (None, None)
+        m_b365 = first_price.get((x["race_id"], x["model_trap"]))
+
+        def units():
+            """1 unit on the model's pick, as the bets are paid (bets.py): a winner at the bigger of its first bet365
+            price and its bookmaker SP (Best Odds Guaranteed), or at the SP with no bet365 price; a loser -1.
+            None until it's known (a winner with no bet365 price waits for a real SP)."""
+            if not counted or mw is None:
+                return None
+            if mw != 1:
+                return -1.0
+            paid = max(m_b365[0], m_sp or 0) if m_b365 else m_sp
+            return round(paid * m_share - 1, 3) if paid else None
 
         def betfair(trap):
             """A dog's Betfair opening price and Betfair SP, when Betfair had the race. A replayed race has no
@@ -138,6 +156,8 @@ def rows(con):
             "rp_won": rw, "rp_pl": rpp, "fav_won": fw, "fav_pl": fp,
             "model_open": po, "model_bsp": pb, "price_move": moved, "model_pl_open": at(po),
             "fav_bsp": fb, "model_pl_bsp": at_bsp(mw, pb) if counted else None, "fav_pl_bsp": at_bsp(fw, fb),
+            "model_b365": m_b365[0] if m_b365 else None, "model_b365_frac": m_b365[1] if m_b365 else "",
+            "model_units": units(),
         })
     return out
 

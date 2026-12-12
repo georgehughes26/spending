@@ -35,7 +35,7 @@ The page also shows how the rule did on 2026 before going live: `model_v4_test.j
 | Betfair races, runners and same-day results; bet365 first prices, same-day results and the bet365 log | Supabase Edge Function `greyhounds-betfair` (London), started by `supabase/greyhounds_timer.sql` | Every 5 min, 05:01–23:56 UTC. bet365 only at :01, :16, :31 and :46 from 09:00 UK time |
 | Everything else: results, replays, form, picks, bets, the page's data | GitHub Actions workflow `Greyhounds` (`.github/workflows/greyhounds.yml`, runs `job.py`), started by `supabase/greyhounds_job_timer.sql` | Every 15 min on the quarter hour, 06:00–22:45 UTC |
 
-The Edge Function writes to `gh_bf_markets`, `gh_bf_results`, `gh_bet365` (first prices), `gh_bet365_results` (bet365's same-day results, kept 3 days) and `gh_bet365_ticks` (the bet365 log, below). It asks MoviOdds for the board on every quarter-hour check from 09:00 UK time until an hour after the day's last race (the latest of Betfair's UK races, ours, and the board's own from earlier checks, so Irish ones count), for the log. After that it still asks while a bet in `gh_bets` that hasn't run has no price. That's one request to the MoviOdds board a quarter hour, so about 60 a day and under 1,900 a month, inside the free plan's 5,000. The page reads `gh_bet365` directly for bets the job hasn't copied a price to yet, so a price shows within the next page refresh (5 minutes), not after the job's next run. When a race one of the bets is in shows on MoviOdds with no runners, it asks for that race's own card (at most 3 a check), once bet365 has priced another race at that meeting. A result is matched to one of our races by start time (within 3 minutes) and one of our dogs in its trap (the model's pick, Racing Post's, the bet's dog, or any of Betfair's runners for the race), or failing that, a UK or Irish race at the same course. A race two board races could be is left for the next check. The placings bet365 gives (usually 1st and 2nd, with SPs), the favourite (from the runners, so placed or not) and, for a bet's dog that wasn't placed (a row with no position) or was placed below 1st with no SP (bet365 adds a 3rd without one), its final price from the runners replace the race's rows when they change: about 300 rows a day, removed after 3 days. Without the `MOVIODDS_API_KEY` secret it skips bet365 and does the rest.
+The Edge Function writes to `gh_bf_markets`, `gh_bf_results`, `gh_bet365` (the first bet365 price of every one of the model's picks, so every bet too), `gh_bet365_results` (bet365's same-day results, kept 3 days) and `gh_bet365_ticks` (the bet365 log, below). It asks MoviOdds for the board on every quarter-hour check from 09:00 UK time until an hour after the day's last race (the latest of Betfair's UK races, ours, and the board's own from earlier checks, so Irish ones count), for the log. After that it still asks while a pick (`gh_races`) or bet (`gh_bets`) that hasn't run has no price. That's one request to the MoviOdds board a quarter hour, so about 60 a day and under 1,900 a month, inside the free plan's 5,000. The page reads `gh_bet365` directly for bets the job hasn't copied a price to yet, so a price shows within the next page refresh (5 minutes), not after the job's next run. When a race one of the bets is in shows on MoviOdds with no runners, it asks for that race's own card (at most 3 a check), once bet365 has priced another race at that meeting. Only the bets get cards, so pricing every pick costs no extra requests. A result is matched to one of our races by start time (within 3 minutes) and one of our dogs in its trap (the model's pick, Racing Post's, the bet's dog, or any of Betfair's runners for the race), or failing that, a UK or Irish race at the same course. A race two board races could be is left for the next check. The placings bet365 gives (usually 1st and 2nd, with SPs), the favourite (from the runners, so placed or not) and, for a bet's dog that wasn't placed (a row with no position) or was placed below 1st with no SP (bet365 adds a 3rd without one), its final price from the runners replace the race's rows when they change: about 300 rows a day, removed after 3 days. Without the `MOVIODDS_API_KEY` secret it skips bet365 and does the rest.
 
 The timer runs to 23:56 UTC so that in winter, results and the log can still be looked for an hour after a late last race. The job's last run is 22:45 UTC, so a result saved after that reaches the page at 06:00. The Edge Function starts at 05:01 so Betfair's list of the day's races is fresh for the job's first run.
 
@@ -50,11 +50,12 @@ Each run of `job.py`:
 5. **Replays**: makes sure every 2026 replay is loaded (see Replays below). Usually there's nothing to do.
 6. **Form book**: keeps 7 days of GBGB form.
 7. **Picks**: picks every race today that hasn't started, with model v4.1 (`model_v4.py`, `model_v4.json`). If v4 fails it falls back to v3, then v2. It waits for yesterday's official results unless it's past 08:00 UK time or a race is less than 45 minutes away, so it picks at the first run after they're in (from 06:00), or at 08:00. Races where fewer than half the dogs have form are skipped.
-8. **Page**: sends only changed races to `gh_races`.
-9. **Bets**: works out every bet and its units at each price (`bets.py`) and sends only changed ones to `gh_bets`.
-10. **Telegram**: posts the bets and results to the Telegram channel (see Telegram below). Skipped without its secrets.
-11. **bet365 log**: writes each finished day of `gh_bet365_ticks` to Storage and removes it from the table (`bet365_log.py`, below). The first run after midnight does yesterday.
-12. **Model details**: updates `gh_model` (the model, the bet rule and its 2026 test, and the job's status).
+8. **Pick prices**: gives any pick of a finished day that has no first bet365 price the one from that day's bet365 log file (`pick_prices.py`), once the file is written: the picks from before the Edge Function priced them all (the first days of live tracking), and any a failed check missed. It takes the price the Edge Function would have: the dog's price at the first check after the pick was made, or its first one after that, before the off. Bets are never changed here. Each day is done once.
+9. **Page**: sends only changed races to `gh_races`, with each pick's first bet365 price and its units (below).
+10. **Bets**: works out every bet and its units at each price (`bets.py`) and sends only changed ones to `gh_bets`.
+11. **Telegram**: posts the bets and results to the Telegram channel (see Telegram below). Skipped without its secrets.
+12. **bet365 log**: writes each finished day of `gh_bet365_ticks` to Storage and removes it from the table (`bet365_log.py`, below). The first run after midnight does yesterday.
+13. **Model details**: updates `gh_model` (the model, the bet rule and its 2026 test, and the job's status).
 
 A step that fails doesn't stop the others. The run then ends with an error naming the step, so it shows red in GitHub. Logs show counts only: no dog names, prices or keys.
 
@@ -85,6 +86,10 @@ The log line gives counts only: races on the board, runners priced, price change
 | `sp_frac`, `sp_odds` | `result` rows: bet365's SP, only ever from the dog's placing (usually just 1st and 2nd). Empty when there's none: a dog that wasn't placed, a 3rd bet365 adds without one, a scratched dog. Never a stand-in. Every runner's official SP is in GBGB's results, through `race_id`. |
 
 A race that came on the board with no runners has no `price` rows, but gets `result` rows from its placings. To test a rule at a price taken at a time T before the off: for each race, take each runner's latest `price` row with `check_at` at or before T, and settle with the `result` rows (or GBGB's official result and SPs through `race_id`).
+
+## All picks
+
+The All races tab scores every one of the model's picks at 1 unit, not just the bets, paid the way the bets are: a winner at the bigger of its first bet365 price and its bookmaker SP (Best Odds Guaranteed), or at the SP if it never had a bet365 price; a loser is −1 unit. The SP is only ever a real one, as for the bets (bet365's from its placing on the day, then GBGB's): a winner on Betfair's same-day result is paid at its bet365 price until then, and one with no bet365 price shows no units until its SP is in. A pick made after its race started (not counted) or skipped for lack of form has no units. Each race in `gh_races` has `model_b365`, `model_b365_frac` and `model_units`; `gh_days` adds them up a day at a time (`units_n`, `units_wins`, `units_pl`, and `units_b365_n`, the ones with a bet365 price), and the tab shows today, the month and the total since 10 Dec from it. On 10 Dec only the bets had bet365 prices (the log began that evening), so most of that day's picks count at SP.
 
 ## Telegram
 
@@ -173,4 +178,10 @@ The bet365 log's tests use a fake board and a fake Supabase, so they need no key
 ```
 node supabase/functions/greyhounds-betfair/bet365_log.test.ts
 python3 -B greyhounds/test_bet365_log.py
+```
+
+The pick prices and units tests use a throwaway database (never `greyhounds.db`) and a fake Supabase:
+
+```
+python3 -B greyhounds/test_pick_prices.py
 ```

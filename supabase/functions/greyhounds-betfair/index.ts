@@ -4,9 +4,10 @@
 //   1. saves the Betfair list of UK greyhound races and runners (today and early tomorrow)
 //   2. saves same-day results: winner(s) and every runner's Betfair Starting Price (when Betfair gives it)
 //   3. bet365 prices from MoviOdds: from 09:00 UK, on the first run of each quarter hour (MoviOdds updates
-//      every 15 minutes), and only while one of today's bets that hasn't started has no price. The first
-//      price seen is kept and never changed (gh_bet365). A race that comes on the board with no runners
-//      gets its own card instead (at most 3 a check), once bet365 has priced another race at that meeting.
+//      every 15 minutes), for each of today's bets and each of the model's other picks (gh_races) that hasn't
+//      started and has no price yet. The first price seen is kept and never changed (gh_bet365). A bet's race
+//      that comes on the board with no runners gets its own card instead (at most 3 a check), once bet365 has
+//      priced another race at that meeting. Only the bets get cards, so the picks cost no extra requests.
 //   4. bet365's same-day results from MoviOdds, on the same checks, for every one of today's races on the
 //      page (not just the bets): while one has started without a final bet365 result or an official one, for
 //      up to an hour after the day's last race. The placings (usually 1st and 2nd, with SPs), the favourite and,
@@ -189,7 +190,7 @@ async function todaysRaces(sb: Sb, day: string, bets: any[]) {
   if (error) throw new Error('Reading races failed')
   const ours = new Map<string, any>()
   const race = (x: any) => {
-    if (!ours.has(x.race_id)) ours.set(x.race_id, { race_id: x.race_id, race_dt: x.race_dt, track: x.track ?? '', official: false, dogs: new Set<string>() })
+    if (!ours.has(x.race_id)) ours.set(x.race_id, { race_id: x.race_id, race_dt: x.race_dt, track: x.track ?? '', official: false, dogs: new Set<string>(), pick: null })
     return ours.get(x.race_id)
   }
   const dog = (o: any, trap: unknown, name: string) => {
@@ -198,6 +199,8 @@ async function todaysRaces(sb: Sb, day: string, bets: any[]) {
   for (const r of data ?? []) {
     const o = race(r)
     o.official ||= r.result_source === 'official'
+    // the model's pick, for its first bet365 price
+    if (r.model_trap !== null && r.model_trap !== undefined && norm(r.model_pick ?? '')) o.pick = { trap: Number(r.model_trap), dog: r.model_pick }
     dog(o, r.model_trap, r.model_pick)
     dog(o, r.rp_trap, r.rp_pick)
   }
@@ -321,11 +324,23 @@ async function saveBet365(sb: Sb, log: string[], forLog: any) {
   const ours = await todaysRaces(sb, uk.day, bets)
   const ids = (list: any[]) => list.map((b: any) => b.race_id)
 
-  // Prices: bets still to run that have none yet.
+  // Prices: bets and the model's other picks still to run that have none yet. `need` is the bets among them,
+  // the only ones a race card is asked for.
   const toCome = bets.filter((b: any) => utcMs(b.race_dt) > now.getTime())
-  const { data: have } = toCome.length ? await sb.from('gh_bet365').select('race_id, trap').in('race_id', ids(toCome)) : { data: [] }
-  const got = new Set((have ?? []).map((h: any) => `${h.race_id} ${h.trap}`))
-  const need = toCome.filter((b: any) => !got.has(`${b.race_id} ${b.trap}`))
+  const picks = ours.filter((o: any) => o.pick && utcMs(o.race_dt) > now.getTime())
+    .map((o: any) => ({ race_id: o.race_id, race_dt: o.race_dt, track: o.track, trap: o.pick.trap, dog: o.pick.dog }))
+  const at = (b: any) => `${b.race_id} ${Number(b.trap)}`
+  const wanted = new Map<string, any>()
+  for (const b of [...toCome, ...picks]) if (!wanted.has(at(b))) wanted.set(at(b), b)
+  const wantedIds = [...new Set([...wanted.values()].map((b: any) => b.race_id))]
+  const got = new Set<string>()
+  for (let i = 0; i < wantedIds.length; i += 100) {
+    // A failed read only means asking again for prices already held: the first one saved is kept anyway.
+    const { data: have } = await sb.from('gh_bet365').select('race_id, trap').in('race_id', wantedIds.slice(i, i + 100))
+    for (const h of have ?? []) got.add(at(h))
+  }
+  const priceNeed = [...wanted.values()].filter((b: any) => !got.has(at(b)))
+  const need = toCome.filter((b: any) => !got.has(at(b)))
 
   // Results: today's races that have started with no official result and no final bet365 result yet, until
   // an hour after the day's last race.
@@ -359,8 +374,8 @@ async function saveBet365(sb: Sb, log: string[], forLog: any) {
   // board's own from earlier checks. With none known yet, it asks.
   const logUntil = Math.max(lastRace, (await lastLoggedMs(sb, uk.day)) ?? 0) + LOG_FOR_MIN * 60 * 1000
   const logging = now.getTime() <= logUntil
-  if (!need.length && !resNeed.length && !logging) {
-    return tooLate ? 'every bet has a price; results and the log stopped an hour after the last race' : 'every bet has a price, every result is in and the log has stopped for the day'
+  if (!priceNeed.length && !resNeed.length && !logging) {
+    return tooLate ? 'every pick has a price; results and the log stopped an hour after the last race' : 'every pick has a price, every result is in and the log has stopped for the day'
   }
 
   const headers = { 'X-API-Key': key, Accept: 'application/json', 'User-Agent': 'greyhounds/1.0' }
@@ -401,15 +416,15 @@ async function saveBet365(sb: Sb, log: string[], forLog: any) {
   }
 
   const rows = []
-  for (const b of need) {
-    const t0 = Date.parse(b.race_dt)
+  for (const b of priceNeed) {
+    const t0 = utcMs(b.race_dt)
     for (const race of open) {
       if (Math.abs(utcMs(race.jump_utc) - t0) > MATCH_MS) continue
-      const hit = (race.runners ?? []).find((x: any) => Number(x.number) === b.trap && norm(x.name) === norm(b.dog))
+      const hit = (race.runners ?? []).find((x: any) => Number(x.number) === Number(b.trap) && norm(x.name) === norm(b.dog))
       if (!hit) continue
       const price = Number(hit.win_odds)
       if (hit.win_odds && !hit.scratched && price > 1) {
-        rows.push({ race_id: b.race_id, trap: b.trap, price, frac: hit.win_frac ?? '', seen_at: now.toISOString() })
+        rows.push({ race_id: b.race_id, trap: Number(b.trap), price, frac: hit.win_frac ?? '', seen_at: now.toISOString() })
       }
       break
     }
@@ -421,7 +436,7 @@ async function saveBet365(sb: Sb, log: string[], forLog: any) {
   }
   const matches = matchResults(all, resNeed)
   const saved = await saveBet365Results(sb, matches, held, bets, now)
-  const line = `${priced.length} of ${ukIre.length} UK/IRE races priced; ${need.length} bets needed a price, ${rows.length} found` +
+  const line = `${priced.length} of ${ukIre.length} UK/IRE races priced; ${priceNeed.length} picks needed a price (${need.length} of them bets), ${rows.length} found` +
     (cards ? ` (${cards} race card${cards === 1 ? '' : 's'} asked for)` : '') +
     `; ${resNeed.length} races needed a result, ${matches.length} found, ${saved} new or changed`
   log.push(`MoviOdds: ${line}`)

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
-import { count, outcome, raceTime } from '../../lib/greyhounds'
-import { ChanceBar, Chip, ColumnHeads, Panel, StatusPill, Trap } from './ui'
+import { LIVE_START, count, odds, outcome, pickTotals, raceTime, shortDay } from '../../lib/greyhounds'
+import { ChanceBar, Chip, ColumnHeads, Panel, StatusPill, Trap, plColor, useMoney } from './ui'
 
 const PAGE = 30
 const FILTERS = [
@@ -21,10 +21,92 @@ function racePill(race, now) {
 }
 
 const finished = (race) => race.status === 'settled'
+const twoDp = new Intl.NumberFormat('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+// The pick's first bet365 price ('5/2', else decimal), or null before it has one.
+const firstPrice = (race) => (race.model_b365 == null ? null : race.model_b365_frac || odds(race.model_b365))
+
+// Every pick at 1 unit, paid like the bets: today, this month and since live tracking began.
+function PickTotals({ days, error, today }) {
+  const { on, size, pl } = useMoney()
+  const money = (u) => (on ? `£${twoDp.format(u * size)}` : `${twoDp.format(u)}u`)
+  const t = days ? pickTotals(days, today) : null
+  const month = new Date(`${today}T12:00:00Z`).toLocaleString('en-GB', { month: 'long', timeZone: 'UTC' })
+  const lines = t
+    ? [
+        { label: 'Today', ...t.today },
+        { label: month, ...t.month },
+        { label: `Since ${shortDay(LIVE_START)}`, ...t.total },
+      ]
+    : []
+  const num = 'gh-num px-2 py-2.5 text-right text-[#C9CEDA]'
+  return (
+    <Panel className="mb-5 py-2">
+      <div className="px-4 py-3.5 md:px-6">
+        <h2 className="gh-display text-xl font-semibold">All picks</h2>
+        <p className="mt-1 max-w-[70ch] text-[13px] text-[#9BA1AE]">
+          1 unit on every pick, not just the bets, paid the same way: its first bet365 price with Best Odds Guaranteed, or
+          the bookmaker SP if it never had a bet365 price{t?.total.atSp ? ` (${count(t.total.atSp)} so far)` : ''}.
+        </p>
+      </div>
+      {error && <p className="border-t border-[#1A1D24] px-4 py-5 text-sm text-[#FF7A7A] md:px-6">Couldn't load the totals: {error}.</p>}
+      {!error && !days && <p className="border-t border-[#1A1D24] px-4 py-5 text-sm text-[#9BA1AE] md:px-6">Loading the totals…</p>}
+      {t && (
+        // phones: each period on its own line, the counts under it
+        <ul className="border-t border-[#1A1D24] text-[13px] sm:hidden">
+          {lines.map((l) => (
+            <li key={l.label} className="flex items-start justify-between gap-3 border-t border-[#1A1D24] px-4 py-3 first:border-t-0">
+              <span className="min-w-0">
+                <span className="block font-semibold">{l.label}</span>
+                <span className="mt-0.5 block text-xs text-[#9BA1AE]">
+                  {count(l.n)} settled · {count(l.won)} won{l.n ? ` · ${money(l.returned)} returned` : ''}
+                </span>
+              </span>
+              <span className="gh-num shrink-0 font-semibold" style={{ color: plColor(l.n ? l.pl : null) }}>{l.n ? pl(l.pl) : '—'}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {t && (
+        <table className="hidden w-full border-t border-[#1A1D24] text-[13px] sm:table">
+          <thead>
+            <tr className="text-xs text-[#6E7584]">
+              <th scope="col" className="px-4 py-2 text-left font-semibold md:px-6"><span className="sr-only">When</span></th>
+              <th scope="col" className="px-2 py-2 text-right font-semibold">Settled</th>
+              <th scope="col" className="px-2 py-2 text-right font-semibold">Won</th>
+              <th scope="col" className="px-2 py-2 text-right font-semibold">Staked</th>
+              <th scope="col" className="px-2 py-2 text-right font-semibold">Returned</th>
+              <th scope="col" className="py-2 pr-4 pl-2 text-right font-semibold md:pr-6">P/L</th>
+            </tr>
+          </thead>
+          <tbody>
+            {lines.map((l) => (
+              <tr key={l.label} className="border-t border-[#1A1D24]">
+                <th scope="row" className="px-4 py-2.5 text-left font-semibold whitespace-nowrap md:px-6">{l.label}</th>
+                <td className={num}>{count(l.n)}</td>
+                <td className={num}>{count(l.won)}</td>
+                <td className={num}>{l.n ? money(l.n) : '—'}</td>
+                <td className={num}>{l.n ? money(l.returned) : '—'}</td>
+                <td className="gh-num py-2.5 pr-4 pl-2 text-right font-semibold whitespace-nowrap md:pr-6" style={{ color: plColor(l.n ? l.pl : null) }}>
+                  {l.n ? pl(l.pl) : '—'}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </Panel>
+  )
+}
 
 function RaceRow({ race, stake, now }) {
+  const { pl } = useMoney()
   const pill = racePill(race, now)
   const skipped = race.status === 'skipped'
+  const price = firstPrice(race)
+  // settled: its units, or '—' while a winner with no bet365 price waits for its SP
+  const units = finished(race) && race.model_units != null ? Number(race.model_units) : null
+  const unitsText = finished(race) ? pl(units) : ''
   const track = [race.track, [race.grade, race.distance && `${race.distance}m`].filter(Boolean).join(' ')].filter(Boolean).join(' · ')
   return (
     <div className="gh-row flex flex-wrap items-center gap-x-3 gap-y-2.5 border-t border-[#1A1D24] px-4 py-3 md:flex-nowrap md:gap-4 md:px-6">
@@ -39,8 +121,13 @@ function RaceRow({ race, stake, now }) {
           <span className="mt-0.5 block truncate text-xs text-[#9BA1AE]">{track}</span>
         </span>
       </span>
-      <span className="order-1 shrink-0 md:hidden">
+      <span className="order-1 flex shrink-0 flex-col items-end gap-1 md:hidden">
         <StatusPill tone={pill.tone}>{pill.text}</StatusPill>
+        {unitsText && (
+          <span className="gh-num text-[13px] font-semibold" style={{ color: plColor(units) }} title={units == null ? 'Waiting for its SP' : undefined}>
+            {unitsText}
+          </span>
+        )}
       </span>
       <span className="order-2 h-0 basis-full md:hidden" aria-hidden="true" />
       <ChanceBar
@@ -48,6 +135,13 @@ function RaceRow({ race, stake, now }) {
         stake={stake ?? 0}
         className="order-3 w-[96px] shrink-0 md:order-none md:w-[120px]"
       />
+      <span
+        className={`order-3 shrink-0 text-[13px] md:order-none md:inline-block md:w-[64px] md:text-right ${price ? '' : 'hidden'}`}
+        title="First bet365 price"
+      >
+        <span className="text-xs text-[#6E7584] md:sr-only">bet365 </span>
+        <span className={`gh-num font-semibold ${price ? 'text-[#E8EAF0]' : 'text-[#6E7584]'}`}>{price ?? '—'}</span>
+      </span>
       <span className="order-3 min-w-0 flex-1 truncate text-[#C9CEDA] md:order-none md:basis-[180px]">
         <span className="text-xs text-[#6E7584] md:hidden">Winner </span>
         {race.winner_trap ? `T${race.winner_trap} ${race.winner ?? ''}` : '—'}
@@ -55,12 +149,20 @@ function RaceRow({ race, stake, now }) {
       <span className="hidden w-[110px] shrink-0 text-right md:inline-block">
         <StatusPill tone={pill.tone}>{pill.text}</StatusPill>
       </span>
+      <span
+        className="gh-num hidden w-[72px] shrink-0 text-right text-[13px] font-semibold md:inline-block"
+        style={{ color: plColor(units) }}
+        title={unitsText && units == null ? 'Waiting for its SP' : undefined}
+      >
+        {unitsText}
+      </span>
     </div>
   )
 }
 
-// Every race the model picked today. races is today's live gh_races (null while loading); bets gives our stakes.
-export default function RacesTab({ races, error, bets, today, now }) {
+// Every race the model picked today, after the totals for every pick. races is today's live gh_races (null while
+// loading); bets gives our stakes; pickDays is gh_days' live days, for the totals.
+export default function RacesTab({ races, error, bets, pickDays, pickDaysError, today, now }) {
   const [filter, setFilter] = useState('all')
   const [q, setQ] = useState('')
   const [shown, setShown] = useState(PAGE)
@@ -79,69 +181,74 @@ export default function RacesTab({ races, error, bets, today, now }) {
   const summary = `${count(list.length)} races · ${count(run)} run, model won ${count(won)} · ${count(stakes.size)} bet${stakes.size === 1 ? '' : 's'}`
 
   return (
-    <Panel className="py-2">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3.5 md:px-6">
-        <h2 className="gh-display text-xl font-semibold">All races today</h2>
-        {races && list.length > 0 && <span className="text-[13px] text-[#9BA1AE]">{summary}</span>}
-        <label className="flex w-full items-center gap-2 text-[13px] text-[#9BA1AE] sm:ml-auto sm:w-auto">
-          Search
-          <input
-            type="search"
-            value={q}
-            onChange={(e) => {
-              setQ(e.target.value)
-              setShown(PAGE)
-            }}
-            placeholder="Dog or track"
-            className="min-h-9 w-full min-w-0 rounded-lg border border-[#262A34] bg-[#0A0B0E] px-2.5 text-[13px] text-[#E8EAF0] outline-none focus:border-[#8EA2FF] sm:w-44"
-          />
-        </label>
-      </div>
-      <div className="flex flex-wrap gap-1.5 px-4 pb-3 md:px-6" role="group" aria-label="Show">
-        {FILTERS.map((f) => (
-          <Chip
-            key={f.value}
-            on={filter === f.value}
-            onClick={() => {
-              setFilter(f.value)
-              setShown(PAGE)
-            }}
-          >
-            {f.label}
-          </Chip>
-        ))}
-      </div>
+    <>
+      <PickTotals days={pickDays} error={pickDaysError} today={today} />
+      <Panel className="py-2">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3.5 md:px-6">
+          <h2 className="gh-display text-xl font-semibold">All races today</h2>
+          {races && list.length > 0 && <span className="text-[13px] text-[#9BA1AE]">{summary}</span>}
+          <label className="flex w-full items-center gap-2 text-[13px] text-[#9BA1AE] sm:ml-auto sm:w-auto">
+            Search
+            <input
+              type="search"
+              value={q}
+              onChange={(e) => {
+                setQ(e.target.value)
+                setShown(PAGE)
+              }}
+              placeholder="Dog or track"
+              className="min-h-9 w-full min-w-0 rounded-lg border border-[#262A34] bg-[#0A0B0E] px-2.5 text-[13px] text-[#E8EAF0] outline-none focus:border-[#8EA2FF] sm:w-44"
+            />
+          </label>
+        </div>
+        <div className="flex flex-wrap gap-1.5 px-4 pb-3 md:px-6" role="group" aria-label="Show">
+          {FILTERS.map((f) => (
+            <Chip
+              key={f.value}
+              on={filter === f.value}
+              onClick={() => {
+                setFilter(f.value)
+                setShown(PAGE)
+              }}
+            >
+              {f.label}
+            </Chip>
+          ))}
+        </div>
 
-      {error && <p className="border-t border-[#1A1D24] px-4 py-5 text-sm text-[#FF7A7A] md:px-6">Couldn't load today's races: {error}.</p>}
-      {!error && !races && <p className="border-t border-[#1A1D24] px-4 py-5 text-sm text-[#9BA1AE] md:px-6">Loading today's races…</p>}
-      {!error && races && list.length === 0 && (
-        <p className="border-t border-[#1A1D24] px-4 py-5 text-sm text-[#9BA1AE] md:px-6">No races picked yet today. The picks come from about 9am.</p>
-      )}
+        {error && <p className="border-t border-[#1A1D24] px-4 py-5 text-sm text-[#FF7A7A] md:px-6">Couldn't load today's races: {error}.</p>}
+        {!error && !races && <p className="border-t border-[#1A1D24] px-4 py-5 text-sm text-[#9BA1AE] md:px-6">Loading today's races…</p>}
+        {!error && races && list.length === 0 && (
+          <p className="border-t border-[#1A1D24] px-4 py-5 text-sm text-[#9BA1AE] md:px-6">No races picked yet today. The picks come from about 9am.</p>
+        )}
 
-      {list.length > 0 && (
-        <>
-          <ColumnHeads>
-            <span className="w-12">Time</span>
-            <span className="flex-1">Model’s pick</span>
-            <span className="w-[120px]">Chance</span>
-            <span className="flex-1 basis-[180px]">Winner</span>
-            <span className="w-[110px] text-right">Result</span>
-          </ColumnHeads>
-          {matching.slice(0, shown).map((r) => <RaceRow key={r.race_id} race={r} stake={stakes.get(r.race_id)} now={now} />)}
-          {matching.length === 0 && <p className="border-t border-[#1A1D24] px-4 py-5 text-sm text-[#9BA1AE] md:px-6">No races match.</p>}
-          {matching.length > shown && (
-            <div className="border-t border-[#1A1D24] px-4 py-3.5 md:px-6">
-              <button
-                type="button"
-                onClick={() => setShown(shown + PAGE)}
-                className="min-h-9 cursor-pointer rounded-lg border border-[#262A34] px-3.5 text-[13px] font-semibold text-[#E8EAF0] hover:bg-[#171A21]"
-              >
-                Show more ({count(matching.length - shown)} left)
-              </button>
-            </div>
-          )}
-        </>
-      )}
-    </Panel>
+        {list.length > 0 && (
+          <>
+            <ColumnHeads>
+              <span className="w-12">Time</span>
+              <span className="flex-1">Model’s pick</span>
+              <span className="w-[120px]">Chance</span>
+              <span className="w-[64px] text-right">bet365</span>
+              <span className="flex-1 basis-[180px]">Winner</span>
+              <span className="w-[110px] text-right">Result</span>
+              <span className="w-[72px] text-right">Units</span>
+            </ColumnHeads>
+            {matching.slice(0, shown).map((r) => <RaceRow key={r.race_id} race={r} stake={stakes.get(r.race_id)} now={now} />)}
+            {matching.length === 0 && <p className="border-t border-[#1A1D24] px-4 py-5 text-sm text-[#9BA1AE] md:px-6">No races match.</p>}
+            {matching.length > shown && (
+              <div className="border-t border-[#1A1D24] px-4 py-3.5 md:px-6">
+                <button
+                  type="button"
+                  onClick={() => setShown(shown + PAGE)}
+                  className="min-h-9 cursor-pointer rounded-lg border border-[#262A34] px-3.5 text-[13px] font-semibold text-[#E8EAF0] hover:bg-[#171A21]"
+                >
+                  Show more ({count(matching.length - shown)} left)
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </Panel>
+    </>
   )
 }

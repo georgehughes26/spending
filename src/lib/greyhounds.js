@@ -183,6 +183,28 @@ export function priceTotals(bets) {
   )
 }
 
+// Every pick at 1 unit, as the bets are paid (gh_races.model_units, added up a day at a time in gh_days): today,
+// this month and since live tracking began. n is the picks settled (so the units staked), atSp the ones of those
+// paid at the bookmaker SP because they never had a bet365 price.
+export function pickTotals(days, today) {
+  const add = (list) => {
+    const n = list.reduce((t, d) => t + (Number(d.units_n) || 0), 0)
+    const pl = list.reduce((t, d) => t + hundredths(d.units_pl ?? 0), 0) / 100
+    return {
+      n,
+      won: list.reduce((t, d) => t + (Number(d.units_wins) || 0), 0),
+      pl,
+      returned: n + pl,
+      atSp: n - list.reduce((t, d) => t + (Number(d.units_b365_n) || 0), 0),
+    }
+  }
+  return {
+    today: add(days.filter((d) => d.day === today)),
+    month: add(days.filter((d) => d.day.slice(0, 7) === today.slice(0, 7))),
+    total: add(days),
+  }
+}
+
 // One row a day, newest first: bets, won, units staked and units at each price (null before any has settled).
 export function betDays(bets) {
   const days = [...new Set(bets.map((b) => b.day))].sort().reverse()

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
-import { ukClock, ukDay } from '../lib/greyhounds'
+import { LIVE_START, ukClock, ukDay } from '../lib/greyhounds'
 
 // The job updates the tables every half hour, so the page reloads every 5
 // minutes and when you come back to it.
@@ -58,6 +58,27 @@ export function useGreyhoundRaces(kind, day) {
   const got = day ? byDay[`${kind} ${day}`] : null
   // races is null until the day has loaded
   return { races: got?.rows ?? null, error: got?.error ?? null }
+}
+
+// Each live day's totals for every pick at 1 unit (gh_days' units_ columns), oldest first, for the All races
+// view's totals. One row a day, so one request. Only loads while `enabled`.
+export function useGreyhoundPickDays(enabled) {
+  const [state, setState] = useState({ rows: null, error: null })
+  const load = useCallback(async () => {
+    if (!enabled) return
+    try {
+      const rows = await read(
+        supabase.from('gh_days').select('day,units_n,units_wins,units_pl,units_b365_n')
+          .eq('kind', 'live').eq('test', false).gte('day', LIVE_START).order('day'),
+      )
+      setState({ rows, error: null })
+    } catch (err) {
+      setState((s) => ({ rows: s.rows, error: err.message }))
+    }
+  }, [enabled])
+  useReload(load)
+  // days is null until they've loaded
+  return { days: enabled ? state.rows : null, error: enabled ? state.error : null }
 }
 
 const PAGE = 1000

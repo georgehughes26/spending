@@ -30,7 +30,8 @@ drop table if exists public.gh_bf_prices;
 -- Betfair's projected SP is no longer kept (Dec 2026): the delayed app key never returns one.
 drop table if exists public.gh_bf_sp;
 
--- The first bet365 price seen for each bet (from MoviOdds). Inserted once, never changed.
+-- The first bet365 price seen for each of the model's picks, and so each bet (from MoviOdds). Inserted once,
+-- never changed. (At first only the bets' were saved: the job fills the other picks in from the bet365 log.)
 create table if not exists public.gh_bet365 (
   race_id  text not null,
   trap     int not null,
@@ -143,6 +144,10 @@ create table if not exists public.gh_races (
   fav_pl       numeric,
   rp_won       int,
   rp_pl        numeric,
+  model_b365   numeric,                 -- the model pick's first bet365 price, decimal (as for the bets)
+  model_b365_frac text,
+  model_units  numeric,                 -- 1 unit on the pick, as the bets are paid: first bet365 price with Best
+                                        -- Odds Guaranteed, or bookmaker SP without one. Empty until it's known
   updated_at   timestamptz not null default now()
 );
 -- For a gh_races table made by an earlier copy of this file.
@@ -158,7 +163,10 @@ alter table public.gh_races
   add column if not exists model_pl_bsp numeric,
   add column if not exists fav_pl_bsp numeric,
   add column if not exists rp_won int,
-  add column if not exists rp_pl numeric;
+  add column if not exists rp_pl numeric,
+  add column if not exists model_b365 numeric,
+  add column if not exists model_b365_frac text,
+  add column if not exists model_units numeric;
 create index if not exists gh_races_day_idx on public.gh_races(day);
 create index if not exists gh_races_kind_day_idx on public.gh_races(kind, day);
 
@@ -245,7 +253,12 @@ select kind, test, day,
   count(fav_pl_bsp) filter (where model_won is not null and result_source = 'official')::int as fav_bsp_n,
   coalesce(sum(fav_won) filter (where fav_pl_bsp is not null and model_won is not null and result_source = 'official'), 0)::int as fav_bsp_wins,
   coalesce(sum(fav_pl_bsp) filter (where model_won is not null and result_source = 'official'), 0) as fav_bsp_pl,
-  coalesce(sum(fav_pl) filter (where fav_pl_bsp is not null and model_won is not null and result_source = 'official'), 0) as fav_bsp_sp_pl
+  coalesce(sum(fav_pl) filter (where fav_pl_bsp is not null and model_won is not null and result_source = 'official'), 0) as fav_bsp_sp_pl,
+  -- every pick at 1 unit, as the bets are paid (model_units): the All races view's totals
+  count(model_units)::int                                    as units_n,
+  coalesce(sum(model_won) filter (where model_units is not null), 0)::int as units_wins,
+  coalesce(sum(model_units), 0)                              as units_pl,
+  count(model_units) filter (where model_b365 is not null)::int as units_b365_n
 from public.gh_races
 group by kind, test, day;
 
