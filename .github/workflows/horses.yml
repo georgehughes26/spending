@@ -1,0 +1,44 @@
+name: Horses results
+
+# The horses price log's morning job: yesterday's positions and SPs (Sporting Life) and Betfair's daily price
+# files, into horse_results. See horses/results.py. The prices themselves are logged by the horses Edge
+# Function (supabase/functions/horses), not here.
+on:
+  schedule:
+    # About 07:10 and 09:40 UTC (GitHub can start these late). The second picks up anything not out at 07:10.
+    - cron: '10 7 * * *'
+    - cron: '40 9 * * *'
+  workflow_dispatch:
+    inputs:
+      day:
+        description: 'One day to fetch again (YYYY-MM-DD). Empty: yesterday and any unfinished day.'
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: horses
+  cancel-in-progress: false
+
+jobs:
+  results:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      TZ: Europe/London
+      DAY: ${{ inputs.day }}
+    steps:
+      # Fixed to an exact version, so a hacked update can't reach the secrets.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.13'
+      # Sporting Life refuses plain requests; curl_cffi looks like a browser. A fixed version.
+      - run: python -m pip install --disable-pip-version-check curl_cffi==0.17.0
+      - run: |
+          if [ -n "$DAY" ]; then python horses/results.py --day "$DAY"; else python horses/results.py; fi

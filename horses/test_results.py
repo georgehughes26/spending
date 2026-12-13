@@ -1,0 +1,174 @@
+"""Tests for results.py, offline: a fake Supabase, and real saved pages and files from ~/horses (read only):
+Sporting Life's results page for 6 Dec 2026 and its Huntingdon 15:00 race, and Betfair's daily files for the day.
+
+    python3 -B horses/test_results.py
+"""
+import csv
+import gzip
+import json
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import results  # noqa: E402
+import supa  # noqa: E402
+
+H = os.path.expanduser("~/horses")
+DAY_PAGE = os.path.join(H, "samples/sportinglife_results_2026-12-06.html")
+RACE_PAGE = os.path.join(H, "samples/sportinglife_race_951949.html")
+WIN = os.path.join(H, "raw/betfair/dwbfpricesukwin_07122026.csv")
+PLACE = os.path.join(H, "raw/betfair/dwbfpricesukplace_07122026.csv")
+
+fails = 0
+
+
+def check(what, ok, detail=""):
+    global fails
+    print(("ok   " if ok else "FAIL ") + what + ("" if ok else " %r" % (detail,)))
+    if not ok:
+        fails += 1
+
+
+for f in (DAY_PAGE, RACE_PAGE, WIN, PLACE):
+    if not os.path.exists(f):
+        sys.exit("missing %s" % f)
+
+
+def read(path):
+    with open(path, "rb") as f:
+        return f.read()
+
+
+# ---- our race: Huntingdon 15:00 on 6 Dec, as the Edge Function would have saved it from Betfair
+def rows(path):
+    with open(path, newline="") as f:
+        return [{k.lower(): v for k, v in r.items()} for r in csv.DictReader(f)]
+
+
+win = [r for r in rows(WIN) if r["menu_hint"].startswith("Hunt") and r["event_dt"] == "06-12-2026 15:00"]
+plc = [r for r in rows(PLACE) if r["menu_hint"].startswith("Hunt") and r["event_dt"] == "06-12-2026 15:00"]
+assert win and plc, "Huntingdon 15:00 not in the files"
+RACE = "1." + win[0]["event_id"]
+
+
+class FakeStore(supa.Store):
+    def __init__(self):
+        self.t = {"horse_races": [], "horse_runners": [], "horse_results": []}
+        self.files = {}
+
+    def get_all(self, table, params, order):
+        out = list(self.t[table])
+        for k, v in (params.items() if isinstance(params, dict) else params):
+            if k in ("select", "order", "limit", "offset"):
+                continue
+            op, _, val = v.partition(".")
+            if op == "eq":
+                out = [r for r in out if str(r.get(k)) == val]
+            elif op == "gte":
+                out = [r for r in out if str(r.get(k)) >= val]
+            elif op == "in":
+                vals = [x.strip('"') for x in val.strip("()").split(",")]
+                out = [r for r in out if str(r.get(k)) in vals]
+        return [dict(r) for r in out]
+
+    def upsert(self, table, rows, on_conflict):
+        if rows:
+            keys = {tuple(sorted(r)) for r in rows}
+            assert len(keys) == 1, "PostgREST needs every row in a batch to have the same keys"
+        keys = on_conflict.split(",")
+        for r in rows:
+            hit = next((x for x in self.t[table] if all(x.get(k) == r[k] for k in keys)), None)
+            if hit:
+                hit.update(r)
+            else:
+                self.t[table].append(dict(r))
+
+    def _call(self, method, path, params=None, body=None, headers=None, ok=()):
+        assert method == "PATCH" and path == "/rest/v1/horse_races", (method, path)
+        (k, v), = params.items()
+        op, _, val = v.partition(".")
+        vals = [val] if op == "eq" else [x.strip('"') for x in val.strip("()").split(",")]
+        for r in self.t["horse_races"]:
+            if r[k] in vals:
+                r.update(body)
+        return 204, {}, b""
+
+    def upload(self, bucket, name, path, content_type="application/octet-stream"):
+        self.files[(bucket, name)] = read(path)
+
+
+store = FakeStore()
+store.t["horse_races"] = [
+    {"race_id": RACE, "day": "2026-12-06", "off_at": "2026-12-06T15:00:00+00:00", "course": "Huntingdon", "place_market_id": "1." + plc[0]["event_id"],
+     "field_at_off": None, "sl_done_at": None, "file_done_at": None},
+    # a race Sporting Life has no page for in the samples: stays to come
+    {"race_id": "1.999", "day": "2026-12-06", "off_at": "2026-12-06T15:35:00+00:00", "course": "Huntingdon", "place_market_id": None,
+     "field_at_off": 4, "sl_done_at": None, "file_done_at": None},
+]
+store.t["horse_runners"] = [{"race_id": RACE, "selection_id": r["selection_id"], "horse": r["selection_name"], "cloth": None} for r in win]
+store.t["horse_runners"].append({"race_id": RACE, "selection_id": "777", "horse": "Not In Race", "cloth": None})
+
+calls = []
+
+
+class FakeWeb:
+    def __init__(self, *a, **k):
+        pass
+
+    def get(self, url, tries=3):
+        calls.append(url)
+        if url.endswith("/racing/results/2026-12-06"):
+            return 200, read(DAY_PAGE)
+        if "/951949/" in url:
+            return 200, read(RACE_PAGE)
+        if url.endswith("dwbfpricesukwin07122026.csv"):
+            return 200, read(WIN)
+        if url.endswith("dwbfpricesukplace07122026.csv"):
+            return 200, read(PLACE)
+        return 404, b""
+
+
+results.Web = FakeWeb
+supa._store = store
+sys.argv = ["results.py", "--day", "2026-12-06"]
+out = results.main()
+check("the run worked", out == 0, out)
+
+res = {r["selection_id"]: r for r in store.t["horse_results"] if r["race_id"] == RACE}
+race = json.loads(re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', read(RACE_PAGE).decode(), re.S).group(1))["props"]["pageProps"]["race"]
+winner = next(y for y in race["rides"] if y["finish_position"] == 1)
+wsel = next(r["selection_id"] for r in win if results.norm(r["selection_name"]) == results.norm(winner["horse"]["name"]))
+w = res[wsel]
+check("winner: position, SP, favourite, comment", w["pos"] == 1 and w["pos_text"] == "1" and w["sp_frac"] == winner["betting"]["current_odds"] and
+      abs(w["sp"] - results.frac_to_dec(winner["betting"]["current_odds"])) < 1e-9 and w["fav"] is True and w["comment"], w)
+check("every ride matched by name", sum(1 for r in res.values() if r.get("sl_at")) == len(race["rides"]), len(res))
+check("a horse not in the race: no Sporting Life row", "777" not in res or not res["777"].get("sl_at"))
+fw = next(r for r in win if r["selection_id"] == wsel)
+check("Betfair file: BSP, morning WAP, won", w["bf_file_bsp"] == float(fw["bsp"]) and w["morningwap"] == float(fw["morningwap"]) and w["bf_won"] is True, w)
+placed = [r["selection_id"] for r in plc if r["win_lose"] == "1"]
+check("Betfair place file: placed and place BSP", placed and all(res[s]["bf_placed"] is True and res[s]["bf_file_place_bsp"] for s in placed), placed)
+r0 = store.t["horse_races"][0]
+check("race done: Sporting Life and files", r0["sl_done_at"] and r0["file_done_at"] and r0["sl_race_id"] == "951949" and r0["sl_class"] and r0["field_at_off"] == 6, r0)
+check("race without a Sporting Life page: still to come", store.t["horse_races"][1]["sl_done_at"] is None and store.t["horse_races"][1]["file_done_at"], store.t["horse_races"][1])
+names = sorted(n for _, n in store.files)
+check("raw files kept", names == ["betfair/dwbfpricesukplace_07122026.csv", "betfair/dwbfpricesukwin_07122026.csv",
+                                  "raw_sl/days/2026-12-06.json", "raw_sl/races/2026/2026-12-06_951949.json.gz"], names)
+check("the saved race JSON reads back", json.loads(gzip.decompress(store.files[("horses", "raw_sl/races/2026/2026-12-06_951949.json.gz")]))["race_summary"]["time"] == "15:00")
+
+# ---- again: only what's missing is asked for
+calls.clear()
+results.main()
+check("second run: Sporting Life only (files done), the finished race not fetched again",
+      not any("betfair" in c for c in calls) and not any("/951949/" in c for c in calls) and any("results/2026-12-06" in c for c in calls), calls)
+
+# ---- pieces
+check("pos codes", results.ride_row("r", {"selection_id": "1", "horse": "x"}, {"ride_status": "RUNNER", "finish_position": 0, "casualty": {"reason": "PulledUp"}, "betting": {"current_odds": "9/1"}}, "t")["pos_text"] == "PU")
+nr = results.ride_row("r", {"selection_id": "1", "horse": "x"}, {"ride_status": "NONRUNNER", "finish_position": 0, "casualty": {}, "betting": {"current_odds": "9/1"}}, "t")
+check("non-runner: NR, no SP", nr["pos_text"] == "NR" and nr["sp"] is None and nr["pos"] is None, nr)
+check("SP text", results.frac_to_dec("Evs") == 2.0 and results.frac_to_dec("5/2F") == 3.5 and results.frac_to_dec("") is None)
+check("norm", results.norm("Cobbler's Lad (IRE)") == "cobblerslad")
+
+print("\n%d FAILED" % fails if fails else "\nall passed")
+sys.exit(1 if fails else 0)
