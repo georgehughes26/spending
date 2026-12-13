@@ -98,6 +98,9 @@ class FakeStore(supa.Store):
     def upload(self, bucket, name, path, content_type="application/octet-stream"):
         self.files[(bucket, name)] = read(path)
 
+    def file_version(self, bucket, name):
+        return "v1" if (bucket, name) in self.files else None
+
 
 store = FakeStore()
 store.t["horse_races"] = [
@@ -155,6 +158,8 @@ check("race without a Sporting Life page: still to come", store.t["horse_races"]
 names = sorted(n for _, n in store.files)
 check("raw files kept", names == ["betfair/dwbfpricesukplace_07122026.csv", "betfair/dwbfpricesukwin_07122026.csv",
                                   "raw_sl/days/2026-12-06.json", "raw_sl/races/2026/2026-12-06_951949.json.gz"], names)
+others = [c for c in calls if re.search(r"/racing/results/2026-12-06/[^/]+/\d+/", c) and "/951949/" not in c]
+check("the day's other GB jumps races asked for too (for the model's history)", len(others) >= 1, len(others))
 check("the saved race JSON reads back", json.loads(gzip.decompress(store.files[("horses", "raw_sl/races/2026/2026-12-06_951949.json.gz")]))["race_summary"]["time"] == "15:00")
 
 # ---- again: only what's missing is asked for

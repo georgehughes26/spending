@@ -1,15 +1,17 @@
-# Horses: bet365 price log (Phase 1)
+# Horses: bet365 price log (Phase 1) and the model's picks (Phase 2)
 
-Phase 1 of `~/horses/HORSES_SPEC.md`: logs bet365 and Betfair prices for every runner in every GB jumps race
-(chases, hurdles, bumpers), from today, so there's real bet365 price history before the model (Phase 2) starts
-picking. Paper only: nothing is bet.
+From `~/horses/HORSES_SPEC.md`. Phase 1 logs bet365 and Betfair prices for every runner in every GB jumps race
+(chases, hurdles, bumpers). Phase 2 picks each-way bets at 09:30 and 11:00 with the research model and settles
+them at bet365 with Best Odds Guaranteed. Paper only: nothing is bet.
 
 ## What runs
 
 | Part | Where | When |
 |---|---|---|
 | `supabase/functions/horses` | Supabase Edge Function (London), started by `supabase/horses_timer.sql` | every minute, 06:00–21:59 UTC |
-| `horses/results.py` | GitHub Actions, `.github/workflows/horses.yml` | about 07:10 and 09:40 UTC |
+| `horses/results.py`, then `history.py` and `settle.py` | GitHub Actions, `.github/workflows/horses.yml` | about 07:10 and 09:40 UTC |
+| `horses/picks.py` | GitHub Actions, `.github/workflows/horses-picks.yml`, started by `supabase/horses_picks_timer.sql` | 09:33 and 11:03 UK time |
+| `horses/train_models.py` | GitHub Actions, `.github/workflows/horses-train.yml` | 03:20 UTC on the 1st of each month, or by hand |
 
 **The Edge Function**, each minute:
 - **Race list, every 30 minutes:** saves Betfair's list of today's GB jumps races and runners (`horse_races`, `horse_runners`). From 19:00 UK it saves tomorrow's too.
@@ -21,9 +23,67 @@ picking. Paper only: nothing is bet.
   Snapshots that fall in the same minute share one request.
 - **Results, every 5 minutes:** Betfair's same-day results for finished races (winner, placed, non-runners, BSPs) go to `horse_results`.
 
-**The morning job** adds Sporting Life's positions (or PU, F, UR, NR), SPs and comments, plus Betfair's daily
-files (BSP for win and place, `morningwap`). It keeps the raw files in Storage (bucket `horses`) for Phase 2's
-daily refresh. It retries any day still missing something, up to 5 days back.
+**The morning job** has three steps:
+1. `results.py` adds Sporting Life's positions (or PU, F, UR, NR), SPs and comments, plus Betfair's daily files (BSP for win and place, `morningwap`). It keeps the raw files in Storage (bucket `horses`), including the results of GB jumps races Betfair didn't list. It retries any day still missing something, up to 5 days back.
+2. `history.py` adds yesterday to the model's history in Storage (`model/history`): the same parsing as the research code, from those raw files. A day is redone each morning until all its races and Betfair's file are in.
+3. `settle.py` settles every pick whose result is in.
+
+**The picks**, at 09:33 and 11:03 UK:
+1. Wait for the 09:30 or 11:00 snapshot. If it failed twice, use the half hour before.
+2. Read Sporting Life's card for each race, and the going from its racecards page. Race pages leave the going empty until the result.
+3. Add today's runners to the history, build the features, and score with the saved models. Nothing is trained here.
+4. Save the picks to `horse_bets`, every scored runner to `horse_scores`, and the run itself to `horse_pick_runs`.
+
+Each pick time is made once. Run the workflow by hand with "again" ticked to replace one.
+
+**The monthly retrain** trains on all the history and saves the models to Storage (`model/current`, with a copy in
+`model/archive/<last day>`). It checks the new models score sensibly before replacing the old ones.
+
+## The model and the rule
+
+The research model, unchanged (`horses/model/`, copied from `~/horses/live/`; `score.py` splits `live_ew.py` into
+train and score):
+- **Win model:** LightGBM starting from the Betfair market (`init_score` = logit of its chance); 3 seeds; normalised per race.
+- **Place model:** placed under bet365's standard terms, starting from the market's Harville place chance; 2 seeds.
+- **Place chance:** `ppa` = (place model + calibrated Harville on the win model) / 2.
+- **Betfair price:** the snapshot's last traded price, or the mid of best back and lay when there's none or it's more than 25% outside them (below back ÷ 1.25 or above lay × 1.25). A race with any runner unpriced is skipped.
+- **Terms:** bet365's standard terms for the runners at the pick time (`lab.ew_terms`). Enhanced terms are logged, not used.
+- **Value:** `ev = p(P−1) − (1−p) + ppa(P−1)·frac − (1−ppa)`, with `P` bet365's actual win price at the snapshot.
+- **Pick rule:** ev above 0, Betfair price 2.0–12.0, the race has each-way terms, and bet365 has a price (not scratched or suspended). More than one pick in a race is allowed, and so is a day with none.
+- **Stake:** 2u each-way if ev is over 0.2, else 1u each-way.
+- **Confidence out of 10:** one point for each 0.05 of ev, so the 2u picks score 5 and up, and ev of 0.45 or more scores 10. In the research backtest the return per bet rose with ev:
+
+  | ev | bets | return per bet |
+  |---|---|---|
+  | 0.15–0.2 | 208 | 0.20u |
+  | 0.2–0.3 | 222 | 0.30u |
+  | 0.3–0.5 | 90 | 0.65u |
+  | 0.5–1 | 12 | 1.69u |
+
+**Settlement** (`settle.py`), bet365 with Best Odds Guaranteed:
+- **Price:** the better of the price taken and the bookmakers' SP.
+- **Win half:** (price − 1) × stake if it won, else −stake.
+- **Place half:** (price − 1) × fraction × stake if it placed, else −stake.
+- **Places:** the standard terms for the field at the off.
+- **Dead heats:** the share of the stake the dead heat covers is paid at full odds and the rest is lost.
+- **Rule 4:** ignored, but flagged when a runner came out after the pick.
+- **Void:** a pick that didn't run, or an abandoned race.
+- **4 or fewer ran:** settled win only, and noted.
+- **Comparisons:** the same bet at bookmakers' SP (`pl_sp`), and the win half at Betfair SP less 5% (`pl_bsp_win`).
+
+## Storage (bucket `horses`)
+
+| Path | What | Size |
+|---|---|---|
+| `raw_sl/`, `betfair/` | the morning job's raw files | about 0.3 MB a day, 100 MB a year |
+| `model/history/` | `races.parquet`, `runners_bf.parquet`, `days.json` | about 31 MB, growing about 4 MB a year |
+| `model/current/`, `model/archive/<day>/` | the models: 5 LightGBM `.txt` files and `meta.json` | a few MB each month |
+
+The jobs keep their copy of `model/history` and `model/current` in GitHub's cache (`horses/stored.py`, as the
+greyhound job does with its database). Each run asks Storage whether a file has changed, which is a small request,
+and downloads it only if it has. The morning job puts its new history straight into the cache, so the picks
+normally download nothing. Without this, the picks alone would download about 2 GB a month, against the free
+plan's 5 GB.
 
 ## MoviOdds quota
 
@@ -41,7 +101,7 @@ Each horse snapshot is one request for the whole board, which carries each-way t
 The horse function stops itself at 90 requests a day or 2,600 a month (`DAY_MAX`, `MONTH_MAX` in `index.ts`). It
 counts its own requests in `horse_snapshots`.
 
-## Setup (once)
+## Setup for the price log (once, done 13 Dec)
 
 1. SQL Editor: run `supabase/migration_horses.sql`.
 2. Deploy: `npx supabase functions deploy horses --project-ref zvundupkryxvjwjghirn --no-verify-jwt --use-api`.
@@ -56,15 +116,55 @@ counts its own requests in `horse_snapshots`.
 
 Watch it: `select * from horse_snapshots order by id desc limit 20;`. Stop it: `select cron.unschedule('horses');`.
 
+## Setup for the picks (once)
+
+1. SQL Editor: run `supabase/migration_horses_picks.sql`.
+2. Storage → bucket `horses`: make a folder `model`, inside it `history`, and upload the three seed files from
+   `horses/work/seed/` on the Mac: `races.parquet`, `runners_bf.parquet`, `days.json`. They're built from the
+   research data up to 12 Dec and are under Storage's 50 MB file limit. To build them again:
+   ```
+   cd horses/model
+   HORSES_DB=../work/db python build_db.py && HORSES_DB=../work/db python build_bf.py
+   HORSES_DB=../work/db python make_seed.py 2026-12-12 ../work/seed
+   ```
+3. Push. Then GitHub → Actions → "Horses train" → Run workflow. It takes a few minutes and saves the models.
+4. Try it without saving anything: Actions → "Horses picks" → Run workflow with label `1100`, today's date and
+   "Dry run" ticked. It scores today's races at the 11:00 prices and logs the counts.
+5. SQL Editor: run `supabase/horses_picks_timer.sql` to start the picks at 09:33 and 11:03.
+
+Watch them: `select * from horse_pick_runs order by made_at desc;` and `select * from horse_bets order by day desc, off_at;`.
+Stop them: `select cron.unschedule('horses-picks');`.
+
 ## Tests
 
 ```
 node supabase/functions/horses/plan.test.ts     # snapshot times, matching, rows (no packages)
 node supabase/functions/horses/index.test.ts    # a whole day against fake Supabase, Betfair and MoviOdds
 python3 -B horses/test_results.py               # the morning job, on saved pages and files from ~/horses (read only)
+python3 -B horses/test_model.py                 # picks, settling and history; with pandas installed, the data parts too
 ```
 
+The model needs pandas, pyarrow, numpy and lightgbm (`horses/requirements.txt`). On the Mac, LightGBM also needs
+`libomp`. These checks reproduce the research picks:
+
+```
+cd horses/model
+HORSES_DB=<db> python live_ew.py 2026-12-12                  # the research reference: trains, scores the day
+HORSES_DB=<db> python check_live.py 2026-12-12 <models>      # the live path and the picks job on the same day
+```
+
+`check_live.py` replays a past day through the picks code. Its cards are the day's results with the results taken
+out. Betfair's morning price stands in for the snapshot, and bet365's price is live_ew's estimate. It then runs
+`picks.main()` against a fake Supabase and settles the bets.
+
 ## Notes
+
+- **The check against the research (13 Dec):**
+  - `live_ew.py` gives the spec's picks: 11 Dec, Turbocharged and Eastern Fire (both 2nd); 12 Dec, Cobbler's Lad (2nd).
+  - `score.py`, trained, saved, reloaded and scored, gives exactly live_ew's numbers on both days.
+  - So does the live path in `check_live.py`: cards without results, the snapshot price in place of morningwap, and features built with today's runners added. It also runs `picks.main()` and settles: 11 Dec −0.68u and −0.65u (as live_ew), 12 Dec +1.25u (Cobbler's Lad at 2u each-way, confidence 10).
+- **One fix to the research features:** `features.py` sorted the winning times for the speed standards with an unstable sort. Same-day races came out in an arbitrary order that changed as the data grew. Adding one day to the history changed 11,169 of 253,620 past speed figures, by up to 55 lbs. With daily rebuilds they would never settle, and they'd differ between training and scoring. A stable sort fixes it (0 changes). The spec's reference picks are the same with the fix.
+- **Going:** Sporting Life's race pages show no going until the result. The racecards page (`/racing/racecards/<day>`) has it for every race, so the picks take it from there. `horse_pick_runs.going_found` counts the races that got it.
 
 - **bet365.com or .com.au:** the check on 13 Dec compared the two boards:
   - MoviOdds' default board (bet365.com.au) priced 169 of today's 172 runners in all 19 races; the 3 it didn't were non-runners.

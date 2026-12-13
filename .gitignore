@@ -42,3 +42,6 @@ greyhounds/betfair_config.json
 greyhounds/betfair_session.json
 greyhounds/moviodds_config.json
 greyhounds/logs/
+
+# Horses model: local data and the seed files to upload (never in git)
+horses/work/

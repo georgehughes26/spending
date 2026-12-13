@@ -8,8 +8,8 @@ For each day's races in horse_races (saved by the horses Edge Function), it adds
     The race's full name, class and going go on horse_races.
   * Betfair's free daily price files (the file dated D+1 holds day D): BSP for the win and place markets,
     morningwap (the average price matched before 11am, the model's input) and who won and placed.
-It also keeps the raw files in Storage (bucket 'horses': raw_sl/..., betfair/...) for the model's daily data
-refresh in Phase 2. Betfair's file rows match our races by market and selection id, else by date, name and the
+It also keeps the raw files in Storage (bucket 'horses': raw_sl/..., betfair/...) for the model's history
+(horses/history.py), including the results of GB jumps races Betfair didn't list. Betfair's file rows match our races by market and selection id, else by date, name and the
 nearest off time within 75 minutes; Sporting Life's by course and off time, then horse name (then saddlecloth).
 
 Run by .github/workflows/horses.yml at about 07:10 and 09:40 UTC. Safe to run again: a day is only fetched
@@ -30,7 +30,7 @@ import time
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "greyhounds"))
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "greyhounds"))  # after ours: it has a history.py and settle.py too
 import supa  # noqa: E402  (the greyhound job's Supabase helper)
 
 UK = ZoneInfo("Europe/London")
@@ -295,6 +295,17 @@ def sporting_life(store, web, day, races, runners, now):
             patch["field_at_off"] = field
         patch_race(store, race_id, patch)
         done += 1
+    # The model's history wants every GB jumps race, so keep the results of races Betfair didn't list too.
+    mine = {x["race_id"] for x in matched.values()} | {r.get("sl_race_id") for r in races.values()}
+    for x in sl:
+        name = "raw_sl/races/%s/%s_%s.json.gz" % (day.year, day.isoformat(), x["race_id"])
+        if x["race_id"] in mine or x["abandoned"] or store.file_version(BUCKET, name) is not None:
+            continue
+        status, content = web.get(SL + x["href"])
+        nd = next_data(content) if status == 200 else None
+        race = ((nd or {}).get("props", {}).get("pageProps", {}) or {}).get("race")
+        if race and resulted(race):
+            save_file(store, name, gzip.compress(json.dumps(race, separators=(",", ":")).encode()), "application/gzip")
     return done, len(todo) - done
 
 
@@ -315,7 +326,7 @@ def save_file(store, name, content, content_type):
 
 def day_races(store, day):
     races = store.get_all("horse_races", {"day": "eq." + day.isoformat(),
-                                          "select": "race_id,day,off_at,course,place_market_id,field_at_off,sl_done_at,file_done_at"}, "race_id")
+                                          "select": "race_id,day,off_at,course,place_market_id,field_at_off,sl_race_id,sl_done_at,file_done_at"}, "race_id")
     races = {r["race_id"]: r for r in races}
     runners = []
     ids = list(races)
