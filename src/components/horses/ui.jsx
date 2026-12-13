@@ -1,0 +1,162 @@
+import { useState } from 'react'
+import { C, useMoney } from '../greyhounds/ui'
+
+// The Horses page uses the Greyhounds page's pieces and look (../greyhounds/ui.jsx, greyhounds.css). These are
+// the few a horse needs that a dog doesn't.
+
+// The saddle-cloth number, in the square a dog's trap sits in.
+export function Cloth({ cloth, size = 28 }) {
+  if (!cloth) return <span className="inline-block shrink-0" style={{ width: size }} aria-hidden="true" />
+  return (
+    <span
+      role="img"
+      aria-label={`Number ${cloth}`}
+      className="gh-num inline-flex shrink-0 items-center justify-center rounded-[7px] bg-[#1A1D24] text-sm font-bold text-[#E8EAF0] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.10)]"
+      style={{ width: size, height: size }}
+    >
+      {cloth}
+    </span>
+  )
+}
+
+// '1u e/w' (periwinkle) or '2u e/w' (amber), as the dogs' 1u and 2u.
+export function EwPill({ stake }) {
+  const two = Number(stake) >= 2
+  return (
+    <span
+      title={`${Number(stake)}u each-way: ${Number(stake)}u win and ${Number(stake)}u place`}
+      className={`gh-num inline-block rounded-[7px] px-2 py-1 text-center text-xs font-bold whitespace-nowrap ${
+        two
+          ? 'bg-[rgb(245_184_65/0.16)] text-[#F5C661] shadow-[inset_0_0_0_1px_rgb(245_184_65/0.45)]'
+          : 'bg-[rgb(142_162_255/0.14)] text-[#B4C1FF] shadow-[inset_0_0_0_1px_rgb(142_162_255/0.40)]'
+      }`}
+    >
+      {Number(stake)}u e/w
+    </span>
+  )
+}
+
+// Confidence out of 10: the dogs' thin chance bar, filled a tenth a point, coloured by stake.
+export function ConfidenceBar({ value, stake, className = 'w-[120px]' }) {
+  if (value == null) {
+    return (
+      <span className={`flex items-center justify-end ${className}`}>
+        <span className="gh-num text-[13px] text-[#6E7584]">–</span>
+      </span>
+    )
+  }
+  const fill = stake >= 2 ? C.amber : C.accent
+  return (
+    <span className={`flex items-center gap-2.5 ${className}`} title={`Confidence ${value} out of 10`}>
+      <span className="h-1.5 flex-1 overflow-hidden rounded-[3px] bg-[#1E2129]" aria-hidden="true">
+        <span className="block h-1.5 rounded-[3px]" style={{ width: `${Math.min(10, value) * 10}%`, background: fill }} />
+      </span>
+      <span className="gh-num w-[22px] text-right text-[13px] font-semibold text-[#C9CEDA]">{value}</span>
+    </span>
+  )
+}
+
+// A pick's bet365 price through the day as a small line: higher is a bigger price. The snapshots it was picked at
+// are dots. points: [{ v, mark }].
+export function Sparkline({ points, width = 64, height = 20, label }) {
+  if (points.length < 2) return <span className="inline-block shrink-0" style={{ width }} aria-hidden="true" />
+  const vs = points.map((p) => p.v)
+  const mx = Math.max(...vs)
+  const mn = Math.min(...vs)
+  const X = (i) => 2 + (i / (points.length - 1)) * (width - 4)
+  const Y = (v) => height - 3 - ((v - mn) / (mx - mn || 1)) * (height - 6)
+  const d = points.map((p, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(p.v).toFixed(1)}`).join(' ')
+  return (
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="shrink-0" role="img" aria-label={label}>
+      <path d={d} fill="none" stroke={C.muted} strokeWidth="1.5" strokeLinejoin="round" />
+      {points.map((p, i) => (p.mark ? <circle key={i} cx={X(i)} cy={Y(p.v)} r="2.5" fill={C.accent} /> : null))}
+    </svg>
+  )
+}
+
+const W = 600
+const H = 170
+
+// The dogs' running-profit chart: the chosen line bold periwinkle with a light fill, the others thinner, a dashed
+// zero line, and the point under the pointer named above it. lines: [{ name, values, color }], the first the main
+// one; labels name each point.
+export function LineChart({ lines, labels, xLabels, label, fill = true }) {
+  const { pl } = useMoney()
+  const [hover, setHover] = useState(null)
+  const main = lines[0]
+  const n = main.values.length
+  const vals = [...lines.flatMap((l) => l.values.filter((v) => v != null)), 0]
+  const mx = Math.max(...vals)
+  const mn = Math.min(...vals)
+  const X = (i) => (n <= 1 ? W / 2 : (i / (n - 1)) * W)
+  const Y = (v) => 160 - ((v - mn) / (mx - mn || 1)) * 150
+  const path = (a) => a.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join(' ')
+  const line = path(main.values)
+  const area = fill && n > 1 ? `${line} L${W} ${Y(0).toFixed(1)} L0 ${Y(0).toFixed(1)} Z` : ''
+  const h = hover != null && hover < n ? hover : n - 1
+  const at = main.values[h]
+  const others = lines.slice(1).filter((l) => l.values[h] != null)
+
+  const pick = (e) => {
+    const r = e.currentTarget.getBoundingClientRect()
+    if (n > 1 && r.width > 0) setHover(Math.max(0, Math.min(n - 1, Math.round(((e.clientX - r.left) / r.width) * (n - 1)))))
+  }
+
+  return (
+    <div className="mt-5">
+      <div className="gh-num h-[22px] truncate text-[13px] text-[#C9CEDA]" aria-live="polite">
+        {at != null && (
+          <>
+            {labels[h]} · {lines.length > 1 && main.name ? `${main.name} ` : ''}
+            {pl(at)}
+            {others.map((o) => ` · ${o.name} ${pl(o.values[h])}`).join('')}
+          </>
+        )}
+      </div>
+      <div className="relative h-[190px]">
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          preserveAspectRatio="none"
+          className="block h-full w-full touch-pan-y"
+          role="img"
+          aria-label={label}
+          onPointerMove={pick}
+          onPointerDown={pick}
+          onPointerLeave={() => setHover(null)}
+        >
+          <line x1="0" x2={W} y1={Y(0)} y2={Y(0)} stroke="#2A2E38" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
+          {area && <path d={area} fill="rgb(142 162 255 / 0.10)" />}
+          {n > 1 &&
+            lines.slice(1).map((l) => (
+              <path key={l.name} d={path(l.values.map((v) => v ?? 0))} fill="none" stroke={l.color ?? '#3A3F4C'} strokeWidth="2" vectorEffect="non-scaling-stroke" />
+            ))}
+          {n > 1 && <path d={line} fill="none" stroke={main.color ?? C.accent} strokeWidth="2.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />}
+        </svg>
+        {at != null && (
+          <span
+            className="pointer-events-none absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#111318]"
+            style={{ left: `${(X(h) / W) * 100}%`, top: `${(Y(at) / H) * 100}%`, background: main.color ?? C.accent }}
+            aria-hidden="true"
+          />
+        )}
+      </div>
+      <div className="mt-2 flex justify-between text-xs text-[#6E7584]">
+        {xLabels.map((x, i) => <span key={i}>{x}</span>)}
+      </div>
+    </div>
+  )
+}
+
+// A small key for a chart with more than one line.
+export function Legend({ items }) {
+  return (
+    <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-[#9BA1AE]">
+      {items.map((it) => (
+        <span key={it.name} className="flex items-center gap-1.5">
+          <span className="h-[3px] w-4 rounded-full" style={{ background: it.color }} aria-hidden="true" />
+          {it.name}
+        </span>
+      ))}
+    </div>
+  )
+}

@@ -10,6 +10,7 @@ import ResalePage from './pages/ResalePage'
 import HealthPage from './pages/HealthPage'
 import BetsPage from './pages/BetsPage'
 import GreyhoundsPage from './pages/GreyhoundsPage'
+import HorsesPage from './pages/HorsesPage'
 import { PageTransition, tapScale } from './components/motion'
 
 const iconProps = { viewBox: '0 0 20 20', className: 'h-5 w-5 shrink-0', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round' }
@@ -53,6 +54,13 @@ const icons = {
       <circle cx="12" cy="5.2" r="1.5" />
       <circle cx="15.4" cy="9" r="1.5" />
       <path d="M10 10.2c-2.5 0-4.4 2.6-4.4 4.4 0 1.3 1 2 2.2 2 .9 0 1.4-.4 2.2-.4s1.3.4 2.2.4c1.2 0 2.2-.7 2.2-2 0-1.8-1.9-4.4-4.4-4.4z" />
+    </svg>
+  ),
+  horses: (
+    <svg {...iconProps}>
+      <path d="M5.2 3.5C4 5.2 3.5 7.4 3.5 10a6.5 6.5 0 0 0 13 0c0-2.6-.5-4.8-1.7-6.5" />
+      <path d="M8.2 3.5C7.6 5.3 7.3 7.5 7.3 10a2.7 2.7 0 0 0 5.4 0c0-2.5-.3-4.7-.9-6.5" />
+      <path d="M5.2 3.5h3M11.8 3.5h3" />
     </svg>
   ),
   signOut: (
@@ -149,6 +157,11 @@ function Shell({ children }) {
           {icons.greyhounds} Greyhounds
         </NavLink>
       )}
+      {user?.running_access && (
+        <NavLink to="/horses" className={navItemClass}>
+          {icons.horses} Horses
+        </NavLink>
+      )}
     </>
   )
 
@@ -220,6 +233,12 @@ function Shell({ children }) {
           <NavLink to="/greyhounds" className={mobileTabItemClass}>
             {icons.greyhounds}
             Dogs
+          </NavLink>
+        )}
+        {user?.running_access && (
+          <NavLink to="/horses" className={mobileTabItemClass}>
+            {icons.horses}
+            Horses
           </NavLink>
         )}
       </nav>
@@ -309,6 +328,16 @@ function AppRoutes() {
             <PageTransition>
               <RequirePersonalAccess>
                 <Shell><GreyhoundsPage /></Shell>
+              </RequirePersonalAccess>
+            </PageTransition>
+          }
+        />
+        <Route
+          path="/horses"
+          element={
+            <PageTransition>
+              <RequirePersonalAccess>
+                <Shell><HorsesPage /></Shell>
               </RequirePersonalAccess>
             </PageTransition>
           }

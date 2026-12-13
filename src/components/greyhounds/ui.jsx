@@ -114,6 +114,7 @@ export function StakePill({ stake }) {
 const PILLS = {
   won: 'bg-[rgb(61_220_151/0.12)] text-[#3DDC97]',
   lost: 'bg-[rgb(255_122_122/0.10)] text-[#FF7A7A]',
+  placed: 'bg-[rgb(142_162_255/0.12)] text-[#B4C1FF]', // horses: the place part paid
   due: 'bg-[rgb(245_184_65/0.12)] text-[#F5B841]',
   run: 'bg-[#171A21] text-[#9BA1AE]',
   off: 'bg-[#171A21] text-[#6E7584]',
