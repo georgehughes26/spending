@@ -77,7 +77,7 @@ export const isDone = (bet) => bet.settled_at != null
 export const byOff = (a, b) =>
   Date.parse(a.off_at) - Date.parse(b.off_at) || a.race_id.localeCompare(b.race_id) || a.pick_time.localeCompare(b.pick_time)
 
-// Won / Placed / Lost / Void once settled (the next morning, with Sporting Life's result and SP). Before that,
+// Won / Placed / Lost / Void once settled (about half an hour after the race, with Sporting Life's result and SP). Before that,
 // Betfair's result from the day, marked provisional; else To run / Result due. Always a word, never colour alone.
 // live: the pick's horse_results row, if read.
 export function betStatus(bet, now = Date.now(), live = null) {

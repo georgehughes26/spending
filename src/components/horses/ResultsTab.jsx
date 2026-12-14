@@ -225,7 +225,7 @@ export default function ResultsTab({ bets, error, start }) {
       <Panel className="p-[22px]">
         <h2 className="gh-display text-xl font-semibold">No results yet</h2>
         <p className="mt-1.5 max-w-[65ch] text-[13px] text-[#9BA1AE]">
-          A bet is settled the morning after its race, once Sporting Life’s result and the SP are in. The results build up here from then.
+          A bet is settled about half an hour after its race, once Sporting Life’s result and the SP are in. The results build up here from then.
         </p>
       </Panel>
     )

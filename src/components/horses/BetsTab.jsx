@@ -318,7 +318,7 @@ function BetRow({ bet, extra, now, plKey }) {
     ['Jockey · trainer', [runner?.jockey, runner?.trainer].filter(Boolean).join(' · ') || '—'],
   ]
   const notes = [
-    pill.provisional && 'Provisional: Betfair’s result from the day. The bet is settled the next morning with Sporting Life’s result and the SP.',
+    pill.provisional && 'Provisional: Betfair’s result. The bet settles within about half an hour, with Sporting Life’s result and the SP.',
     voided && `Void: ${bet.settle_note === 'abandoned' ? 'the race was abandoned' : `${bet.horse} didn’t run`}, so the stake comes back.`,
     bet.rule4 && 'A runner came out after the pick, so bet365 would take a Rule 4 deduction. It isn’t taken off here.',
     bet.dead_heat && 'Dead heat: the part of the stake for the shared place is paid in full, the rest lost.',

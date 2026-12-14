@@ -9,9 +9,13 @@ them at bet365 with Best Odds Guaranteed. Paper only: nothing is bet.
 | Part | Where | When |
 |---|---|---|
 | `supabase/functions/horses` | Supabase Edge Function (London), started by `supabase/horses_timer.sql` | every minute, 06:00–21:59 UTC |
-| `horses/results.py`, then `history.py` and `settle.py` | GitHub Actions, `.github/workflows/horses.yml` | about 07:10 and 09:40 UTC |
-| `horses/picks.py` | GitHub Actions, `.github/workflows/horses-picks.yml`, started by `supabase/horses_picks_timer.sql` | 09:33 and 11:03 UK time |
+| `horses/results.py`, then `history.py` and `settle.py` | GitHub Actions, `.github/workflows/horses.yml` | 07:10 and 09:40 UTC |
+| `horses/results.py --today`, then `settle.py` | the same workflow, with "today" ticked | every 30 minutes, 12:10 to 21:40 UTC |
+| `horses/picks.py` | GitHub Actions, `.github/workflows/horses-picks.yml` | 09:33 and 11:03 UK time |
 | `horses/train_models.py` | GitHub Actions, `.github/workflows/horses-train.yml` | 03:20 UTC on the 1st of each month, or by hand |
+
+The GitHub jobs are started by pg_cron (`supabase/horses_jobs_timer.sql`), as the greyhound and Garmin jobs are.
+GitHub's own timer skips most runs in this repo.
 
 **The Edge Function**, each minute:
 - **Race list, every 30 minutes:** saves Betfair's list of today's GB jumps races and runners (`horse_races`, `horse_runners`). From 19:00 UK it saves tomorrow's too.
@@ -27,6 +31,11 @@ them at bet365 with Best Odds Guaranteed. Paper only: nothing is bet.
 1. `results.py` adds Sporting Life's positions (or PU, F, UR, NR), SPs and comments, plus Betfair's daily files (BSP for win and place, `morningwap`). It keeps the raw files in Storage (bucket `horses`), including the results of GB jumps races Betfair didn't list. It retries any day still missing something, up to 5 days back.
 2. `history.py` adds yesterday to the model's history in Storage (`model/history`): the same parsing as the research code, from those raw files. A day is redone each morning until all its races and Betfair's file are in.
 3. `settle.py` settles every pick whose result is in.
+
+**During the day**, every 30 minutes, the same workflow with "today" fetches Sporting Life's results for today's
+races that went off at least 10 minutes ago, then settles. So a pick settles within about half an hour of its race,
+with Sporting Life's result and SP and Betfair's BSP from the Edge Function. Betfair's daily files and the model's
+history wait for the next morning.
 
 **The picks**, at 09:33 and 11:03 UK:
 1. Wait for the 09:30 or 11:00 snapshot. If it failed twice, use the half hour before.
@@ -130,10 +139,11 @@ Watch it: `select * from horse_snapshots order by id desc limit 20;`. Stop it: `
 3. Push. Then GitHub → Actions → "Horses train" → Run workflow. It takes a few minutes and saves the models.
 4. Try it without saving anything: Actions → "Horses picks" → Run workflow with label `1100`, today's date and
    "Dry run" ticked. It scores today's races at the 11:00 prices and logs the counts.
-5. SQL Editor: run `supabase/horses_picks_timer.sql` to start the picks at 09:33 and 11:03.
+5. Push, then SQL Editor: run `supabase/horses_jobs_timer.sql`. It starts the picks at 09:33 and 11:03, the
+   results in the morning and every 30 minutes through the day, and the monthly retrain.
 
 Watch them: `select * from horse_pick_runs order by made_at desc;` and `select * from horse_bets order by day desc, off_at;`.
-Stop them: `select cron.unschedule('horses-picks');`.
+Stop them: `select cron.unschedule('horses-picks');` (or `horses-results`, `horses-results-today`, `horses-train`).
 
 ## Tests
 

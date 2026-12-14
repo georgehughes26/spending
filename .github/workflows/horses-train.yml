@@ -1,11 +1,9 @@
 name: Horses train
 
 # The horses model's monthly retrain on all the history to date: see horses/train_models.py. The models go to
-# Storage (horses/model/current) for the picks. Runs early on the 1st of each month, or by hand (the first time,
-# after uploading the seed).
+# Storage (horses/model/current) for the picks. Started by pg_cron at 03:20 UTC on the 1st of each month
+# (supabase/horses_jobs_timer.sql), not GitHub's own timer, which skips most runs in this repo. Or by hand.
 on:
-  schedule:
-    - cron: '20 3 1 * *'
   workflow_dispatch:
 
 permissions:

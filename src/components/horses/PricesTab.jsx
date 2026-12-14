@@ -27,7 +27,7 @@ function BestTimeCard({ bets, extras }) {
       </div>
       {data.rows.length === 0 ? (
         <p className="border-t border-[#1A1D24] px-4 py-5 text-sm text-[#9BA1AE] md:px-6">
-          This builds up as the picks settle, the morning after their races.
+          This builds up as the picks settle, about half an hour after their races.
         </p>
       ) : (
         <div role="table" aria-label="Each snapshot's price against the price taken">

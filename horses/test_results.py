@@ -168,6 +168,52 @@ results.main()
 check("second run: Sporting Life only (files done), the finished race not fetched again",
       not any("betfair" in c for c in calls) and not any("/951949/" in c for c in calls) and any("results/2026-12-06" in c for c in calls), calls)
 
+# ---- --today: the same day, as if it were the day itself. Only races that went off 10+ minutes ago are looked for,
+# Betfair's files aren't (they're out the next morning), nor the day's other races; then the pick settles.
+from datetime import datetime as _dt, timezone as _tz  # noqa: E402
+import settle  # noqa: E402
+
+
+class At(_dt):
+    t = None
+
+    @classmethod
+    def now(cls, tz=None):
+        return cls.t if tz is None else cls.t.astimezone(tz)
+
+
+results.datetime = At
+store = FakeStore()
+store.t["horse_races"] = [
+    {"race_id": RACE, "day": "2026-12-06", "off_at": "2026-12-06T15:00:00+00:00", "course": "Huntingdon", "place_market_id": "1." + plc[0]["event_id"],
+     "field_at_off": None, "sl_done_at": None, "file_done_at": None},
+    {"race_id": "1.999", "day": "2026-12-06", "off_at": "2026-12-06T15:35:00+00:00", "course": "Huntingdon", "place_market_id": None,
+     "field_at_off": 4, "sl_done_at": None, "file_done_at": None},
+]
+store.t["horse_runners"] = [{"race_id": RACE, "selection_id": r["selection_id"], "horse": r["selection_name"], "cloth": None} for r in win]
+supa._store = store
+sys.argv = ["results.py", "--today"]
+
+At.t = _dt(2026, 12, 6, 14, 55, tzinfo=_tz.utc)
+calls.clear()
+out = results.main()
+check("today, before any race is over: nothing asked for", out == 0 and calls == [], calls)
+
+At.t = _dt(2026, 12, 6, 15, 20, tzinfo=_tz.utc)
+calls.clear()
+out = results.main()
+race_calls = [c for c in calls if re.search(r"/racing/results/2026-12-06/[^/]+/\d+/", c)]
+check("today, 15:20: the day's page and the 15:00 only", out == 0 and len(race_calls) == 1 and "/951949/" in race_calls[0]
+      and not any("betfair" in c for c in calls), calls)
+r0, r1 = store.t["horse_races"]
+check("today: the 15:00 done, the 15:35 not looked for, no Betfair files", r0["sl_done_at"] and r0["field_at_off"] == 6
+      and r1["sl_done_at"] is None and not r0["file_done_at"] and not any(n.startswith("betfair/") for _, n in store.files), (r0, r1))
+res = [r for r in store.t["horse_results"] if r["race_id"] == RACE]
+bet = {"selection_id": wsel, "stake": 1, "b365_price": 3.0, "handicap": False, "field_at_pick": 6}
+s = settle.settle(bet, r0, res)
+check("today: the pick on the winner settles with units", s and s["result"] == "won" and s["sp"] and s["pl_bog"] > 0
+      and s["pl_sp"] is not None, s)
+
 # ---- pieces
 check("pos codes", results.ride_row("r", {"selection_id": "1", "horse": "x"}, {"ride_status": "RUNNER", "finish_position": 0, "casualty": {"reason": "PulledUp"}, "betting": {"current_odds": "9/1"}}, "t")["pos_text"] == "PU")
 nr = results.ride_row("r", {"selection_id": "1", "horse": "x"}, {"ride_status": "NONRUNNER", "finish_position": 0, "casualty": {}, "betting": {"current_odds": "9/1"}}, "t")

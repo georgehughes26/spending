@@ -1,7 +1,7 @@
 name: Horses picks
 
 # The horses model's each-way picks at 09:30 and 11:00 UK time: see horses/picks.py. Started by pg_cron a few
-# minutes after each price snapshot (supabase/horses_picks_timer.sql), or by hand. Paper only.
+# minutes after each price snapshot (supabase/horses_jobs_timer.sql), or by hand. Paper only.
 on:
   workflow_dispatch:
     inputs:

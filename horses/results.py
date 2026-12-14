@@ -2,6 +2,7 @@
 
     python horses/results.py                 # yesterday, and any of the 5 days before still missing something
     python horses/results.py --day 2026-12-13
+    python horses/results.py --today         # today's races that are over, so the picks settle soon after
 
 For each day's races in horse_races (saved by the horses Edge Function), it adds to horse_results:
   * Sporting Life: finishing position (or PU, F, UR, NR ...), bookmakers' SP, favourite, the in-running comment.
@@ -12,8 +13,10 @@ It also keeps the raw files in Storage (bucket 'horses': raw_sl/..., betfair/...
 (horses/history.py), including the results of GB jumps races Betfair didn't list. Betfair's file rows match our races by market and selection id, else by date, name and the
 nearest off time within 75 minutes; Sporting Life's by course and off time, then horse name (then saddlecloth).
 
-Run by .github/workflows/horses.yml at about 07:10 and 09:40 UTC. Safe to run again: a day is only fetched
-until it's complete. Needs SUPABASE_URL and SUPABASE_SECRET_KEY, and curl_cffi (Sporting Life refuses plain
+Run by .github/workflows/horses.yml, started by pg_cron (supabase/horses_jobs_timer.sql): at 07:10 and 09:40 UTC
+for the days before, and every 30 minutes from 12:10 to 21:40 UTC with --today. Betfair's files for a day are only
+out the next morning, so --today does Sporting Life alone. Safe to run again: a day is only fetched until it's
+complete. Needs SUPABASE_URL and SUPABASE_SECRET_KEY, and curl_cffi (Sporting Life refuses plain
 requests). Logs show counts only: the run logs are public.
 """
 import argparse
@@ -39,6 +42,7 @@ BF = "https://promo.betfair.com/betfairsp/prices/dwbfprices{kind}{d}.csv"
 BUCKET = "horses"
 LOOK_BACK_DAYS = 5
 MATCH_MIN = 10        # a Sporting Life race is ours if it's at the same course within this many minutes
+OVER_MIN = 10         # --today: a race is looked for this many minutes after its off
 BF_NAME_MIN = 75      # Betfair file rows matched by name: within this many minutes of the off
 GB = {"England", "Scotland", "Wales"}
 JUMPS = re.compile(r"hurdle|chase|national hunt|\bnh\b|bumper|n\.?h\.? flat|steeplechase", re.I)
@@ -256,8 +260,17 @@ def ride_row(race_id, x, y, stamp):
             "comment": y.get("ride_description"), "sl_at": stamp}
 
 
-def sporting_life(store, web, day, races, runners, now):
-    """Positions and SPs for the day's races. Returns (races done, races still to come)."""
+def waiting(races, now, today):
+    """The races still without Sporting Life's result; with `today`, only those that went off OVER_MIN ago."""
+    out = {k: r for k, r in races.items() if not r.get("sl_done_at")}
+    if today:
+        out = {k: r for k, r in out.items() if utc(r["off_at"]) <= now - timedelta(minutes=OVER_MIN)}
+    return out
+
+
+def sporting_life(store, web, day, races, runners, now, today=False):
+    """Positions and SPs for the day's races. Returns (races done, races still to come).
+    today: only the races that are over, and not the other GB jumps races (the morning run keeps those)."""
     status, content = web.get("%s/racing/results/%s" % (SL, day.isoformat()))
     if status != 200:
         raise RuntimeError("Sporting Life's results page said %s" % status)
@@ -265,7 +278,7 @@ def sporting_life(store, web, day, races, runners, now):
     if sl is None:
         raise RuntimeError("Sporting Life's results page had no data")
     save_file(store, "raw_sl/days/%s.json" % day.isoformat(), json.dumps(sl).encode(), "application/json")
-    todo = {k: r for k, r in races.items() if not r.get("sl_done_at")}
+    todo = waiting(races, now, today)
     matched = match_races(sl, todo)
     stamp = now.isoformat()
     done = 0
@@ -295,6 +308,8 @@ def sporting_life(store, web, day, races, runners, now):
             patch["field_at_off"] = field
         patch_race(store, race_id, patch)
         done += 1
+    if today:
+        return done, len(todo) - done
     # The model's history wants every GB jumps race, so keep the results of races Betfair didn't list too.
     mine = {x["race_id"] for x in matched.values()} | {r.get("sl_race_id") for r in races.values()}
     for x in sl:
@@ -346,15 +361,16 @@ def days_to_do(store, today):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--day", help="YYYY-MM-DD (default: yesterday and any unfinished day of the last %d)" % LOOK_BACK_DAYS)
+    ap.add_argument("--today", action="store_true", help="today's races that are over (Sporting Life only)")
     args = ap.parse_args()
     store = supa.store()
     now = datetime.now(timezone.utc)
     today = now.astimezone(UK).date()
-    days = [date.fromisoformat(args.day)] if args.day else days_to_do(store, today)
+    days = [today] if args.today else [date.fromisoformat(args.day)] if args.day else days_to_do(store, today)
     if not days:
         print("Nothing to do: every day with races has its results.")
         return 0
-    web = Web()
+    web = None
     failed = 0
     for day in days:
         races, runners = day_races(store, day)
@@ -362,14 +378,18 @@ def main():
             print("%s: no races of ours" % day)
             continue
         line = ["%s: %d races, %d runners" % (day, len(races), len(runners))]
-        if any(not r.get("sl_done_at") for r in races.values()):
+        if args.today and not waiting(races, now, True):
+            line.append("no race over and waiting for its result")
+        elif waiting(races, now, False):
+            web = web or Web()
             try:
-                done, left = sporting_life(store, web, day, races, runners, now)
+                done, left = sporting_life(store, web, day, races, runners, now, args.today)
                 line.append("Sporting Life %d in, %d to come" % (done, left))
             except Exception as e:
                 failed += 1
                 line.append("Sporting Life failed (%s)" % (e if isinstance(e, (RuntimeError, supa.Failed)) else type(e).__name__))
-        if any(not r.get("file_done_at") for r in races.values()):
+        if not args.today and any(not r.get("file_done_at") for r in races.values()):
+            web = web or Web()
             try:
                 n, ok = betfair_files(store, web, day, races, runners, now)
                 line.append("Betfair files: %d runners" % n if ok else "Betfair files not out yet")
