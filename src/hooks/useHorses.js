@@ -23,8 +23,8 @@ async function readAll(make) {
 }
 
 // Runners' cloth numbers and silks (and with `more`, other columns), for these races and selections. The silk
-// column comes with supabase/migration_horses_silks.sql: until that's run, the runners come without it.
-let silkColumn = true
+// column comes with supabase/migration_horses_silks.sql: until that's run, the runners come without it. Asked
+// again on every load, so the silks appear at the next refresh once it has been run.
 async function readRunners(ids, sels, more = '') {
   const query = (cols) =>
     readAll(() => {
@@ -33,15 +33,12 @@ async function readRunners(ids, sels, more = '') {
       return q.order('race_id').order('selection_id')
     })
   const base = `race_id, selection_id, cloth${more}`
-  if (silkColumn) {
-    try {
-      return await query(`${base}, silk`)
-    } catch (err) {
-      if (!/silk/i.test(err.message)) throw err
-      silkColumn = false
-    }
+  try {
+    return await query(`${base}, silk`)
+  } catch (err) {
+    if (!/silk/i.test(err.message)) throw err
+    return query(base)
   }
-  return query(base)
 }
 
 function useReload(load) {

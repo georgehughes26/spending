@@ -3,3 +3,6 @@
 -- picks for the day's carded races and by the results jobs for every race resulted. Run once in the SQL Editor,
 -- before pushing the code that reads it. Safe to run again.
 alter table public.horse_runners add column if not exists silk text;
+
+-- Tell the API (PostgREST) about the new column now, so the page and the jobs can read and write it straight away.
+notify pgrst, 'reload schema';
