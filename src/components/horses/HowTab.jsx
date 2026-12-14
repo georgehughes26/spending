@@ -23,7 +23,8 @@ function Backtest() {
         <p className="mt-1.5 max-w-[72ch] text-[13px] text-[#9BA1AE]">
           A walk-forward test from September 2020 to December 2026: each day picked by a model trained only on the races before it. There was no
           real bet365 price history, so it used an estimated early price with Best Odds Guaranteed. The live bets are the real test of that
-          price, which is why every snapshot is logged.
+          price, which is why every snapshot is logged. Each finished day is then replayed at every snapshot, as if the picks had been made
+          then, for the “Best pick time” table on the Prices tab.
         </p>
       </div>
       <div className="flex flex-wrap gap-2.5 px-4 pb-4 md:px-6">

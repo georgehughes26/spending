@@ -2,7 +2,21 @@
 (~/horses/REPLAY_SPEC.md). Paper only: it reads saved prices and files, and asks MoviOdds, Betfair and Sporting Life
 nothing.
 
+    python horses/replay.py                              # each finished day from 14 Dec not yet replayed, then settle
+    python horses/replay.py --day 2026-12-14 [--again]   # one day (--again: replace it)
     python horses/replay.py --check [--day 2026-12-14]   # the 09:30 replay against the live 09:30 picks; saves nothing
+
+For each snapshot logged for a day ('eve', '0801', '0830' ... 'T-10'), every runner is scored from that snapshot's
+prices and the live bet rule applied. Each pick goes in horse_replay (never horse_bets), settled at that snapshot's
+bet365 price with BOG by settle.settle, as the live bets are; each snapshot's counts and skipped races go in
+horse_replay_runs. Rules:
+  * a race already off by the snapshot has no picks at it;
+  * T-10 is per race: each race is scored at its own 10-minutes-before prices (in one frame, as a run then would);
+  * before the snapshot the live run used, our runners the 09:30 card calls non-runners are left to that snapshot's
+    prices (Betfair removed or bet365 scratched), as the card then couldn't have known.
+A day is replayed once all its races have their result (or two days on). Its 09:30 replay is checked against the
+live 09:30 picks every time (section 4 of the spec), and horse_replay_days says whether it passed: the page counts
+only the days that did.
 
 Everything but the prices is what the live 09:30 run read. horses/picks.py saves it to Storage
 (inputs/<day>_0930.json.gz): Sporting Life's cards and going as they were at 09:30, the history's races and the
@@ -22,13 +36,14 @@ Run by .github/workflows/horses-replay.yml. Needs SUPABASE_URL and SUPABASE_SECR
 Logs show counts only: the run logs are public.
 """
 import argparse
+import copy
 import gzip
 import json
 import sys
 import tempfile
 import time
 from collections import Counter
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -47,6 +62,42 @@ OUT = ("NONRUNNER", "WITHDRAWN")
 
 
 # ---- pure pieces (tested in horses/test_replay.py)
+
+def label_rank(label):
+    """Snapshots in time order: the night before, the half hours, then 10 minutes before each off."""
+    return -1 if label == "eve" else 9999 if label == "T-10" else int(label) if label.isdigit() else 9998
+
+
+def day_ready(races, now, today, day):
+    """A day can be replayed once every race is over and has its result (or was abandoned), or two days on."""
+    if day >= today + timedelta(days=1):
+        return False
+    if day <= today - timedelta(days=2):
+        return True
+    return all(res.utc(r["off_at"]) <= now and (r.get("sl_done_at") or "abandon" in (r.get("result_note") or "").lower())
+               for r in races.values())
+
+
+def replay_rows(day, label, te, races, prices, results, model_through, stamp):
+    """The scored runners' picks -> horse_replay rows, settled where the result is in (settle.settle, as the live
+    bets). Every row has every settlement column, so a batch has the same keys."""
+    out = []
+    for _, r in te[te.pick.astype(bool)].iterrows():
+        race = races[r.our_race]
+        price = prices.get((r.our_race, r.selection_id)) or {}
+        row = dict(day=day.isoformat(), label=label, race_id=r.our_race, selection_id=r.selection_id,
+                   horse=price.get("horse") or r.horse, course=race.get("course"), off_at=race.get("off_at"),
+                   race_type=str(r.rtype), handicap=bool(r.handicap), taken_at=price.get("taken_at"),
+                   field_at_pick=int(r.field), places=int(r.places), ew_frac=float(r.ewfrac),
+                   bf_price=picks.num_or_none(r.mwap, 3), b365_price=float(r.b365), b365_frac=price.get("b365_frac"),
+                   p=picks.num_or_none(r.p, 5), ppa=picks.num_or_none(r.ppa, 5), ev=picks.num_or_none(r.ev, 4),
+                   confidence=int(r.confidence), stake=int(r.stake), model_through=model_through, replayed_at=stamp)
+        bet = dict(selection_id=r.selection_id, stake=int(r.stake), b365_price=float(r.b365), handicap=bool(r.handicap),
+                   field_at_pick=int(r.field))
+        s = settle.settle(bet, race, results.get(r.our_race, []))
+        row.update({c: (s or {}).get(c) for c in settle.COLUMNS}, settled_at=stamp if s else None)
+        out.append(row)
+    return out
 
 def card_from_result(race):
     """A Sporting Life results page's race -> (the card as it was before the off, (going code, going)): the result,
@@ -206,25 +257,30 @@ def history_files(store):
     return pd.read_parquet(hist[0]), pd.read_parquet(hist[1])
 
 
-def settled(te, races, results):
-    """The scored runners' picks -> {key: dict(b365_price, stake, pl_bog, pl_sp, pl_bsp_win)}, settled as live bets."""
-    out = {}
-    for _, r in te[te.pick.astype(bool)].iterrows():
-        bet = dict(selection_id=r.selection_id, stake=int(r.stake), b365_price=float(r.b365), handicap=bool(r.handicap),
-                   field_at_pick=int(r.field))
-        s = settle.settle(bet, races[r.our_race], results.get(r.our_race, [])) or {}
-        out[(r.our_race, r.selection_id)] = dict(b365_price=float(r.b365), stake=int(r.stake), pl_bog=s.get("pl_bog"),
-                                                  pl_sp=s.get("pl_sp"), pl_bsp_win=s.get("pl_bsp_win"))
-    return out
+def live_run(store, day):
+    run = store.get("horse_pick_runs", {"day": "eq." + day.isoformat(), "pick_time": "eq." + LIVE,
+                                        "select": "made_at,price_label,model_through,races_scored,picks,skipped"})
+    return run[0] if run and run[0].get("price_label") else None
+
+
+def check_label(store, day, te, rows):
+    """The replay at the live run's snapshot against the live 09:30 picks and scores: compare()'s counts."""
+    key = lambda r: (r["race_id"], r["selection_id"])
+    live_bets = {key(b): b for b in store.get_all("horse_bets", {"day": "eq." + day.isoformat(), "pick_time": "eq." + LIVE,
+                                                                 "select": "race_id,selection_id,b365_price,stake,pl_bog,pl_sp,pl_bsp_win"},
+                                                  "race_id,selection_id")}
+    live_scores = {key(s): s for s in store.get_all("horse_scores", {"day": "eq." + day.isoformat(), "pick_time": "eq." + LIVE,
+                                                                     "select": "race_id,selection_id,p,ev"}, "race_id,selection_id")}
+    replay_scores = {(r.our_race, r.selection_id): dict(p=picks.num_or_none(r.p, 5), ev=picks.num_or_none(r.ev, 4))
+                     for _, r in te.iterrows()}
+    return compare(live_bets, {key(r): r for r in rows}, live_scores, replay_scores)
 
 
 def check(store, day):
-    run = store.get("horse_pick_runs", {"day": "eq." + day.isoformat(), "pick_time": "eq." + LIVE,
-                                        "select": "made_at,price_label,model_through,races_scored,picks,skipped"})
-    if not run or not run[0].get("price_label"):
+    run = live_run(store, day)
+    if not run:
         print("%s: no live %s run with prices to check against." % (day, LIVE))
         return 1
-    run = run[0]
     t0 = time.time()
     races, ours, results, by_label = load_day(store, day)
     R_all, U_all = history_files(store)
@@ -236,16 +292,8 @@ def check(store, day):
     t1 = time.time()
     te = picks.score_races(day, priced, inp["cards"], inp["going"], ours, prices, R_hist, U_hist, models, skip)
     t2 = time.time()
-
-    key = lambda r: (r["race_id"], r["selection_id"])
-    live_bets = {key(b): b for b in store.get_all("horse_bets", {"day": "eq." + day.isoformat(), "pick_time": "eq." + LIVE,
-                                                                 "select": "race_id,selection_id,b365_price,stake,pl_bog,pl_sp,pl_bsp_win"},
-                                                  "race_id,selection_id")}
-    live_scores = {key(s): s for s in store.get_all("horse_scores", {"day": "eq." + day.isoformat(), "pick_time": "eq." + LIVE,
-                                                                     "select": "race_id,selection_id,p,ev"}, "race_id,selection_id")}
-    replay_scores = {(r.our_race, r.selection_id): dict(p=picks.num_or_none(r.p, 5), ev=picks.num_or_none(r.ev, 4))
-                     for _, r in te.iterrows()}
-    c = compare(live_bets, settled(te, races, results), live_scores, replay_scores)
+    rows = replay_rows(day, run["price_label"], te, races, prices, results, inp["model_through"], None)
+    c = check_label(store, day, te, rows)
     why = Counter(skip.values())
     print("Check %s %s: prices from %s; models to %s; history to %s (%d races); inputs %s%s." % (
         day, LIVE, run["price_label"], inp["model_through"], max(R_hist.date), len(R_hist), inp["source"],
@@ -262,21 +310,107 @@ def check(store, day):
     return 0 if c["picks_same"] else 1
 
 
+def replay_day(store, day, R_all, U_all):
+    """Every snapshot of one day, saved: horse_replay, horse_replay_runs and the day's row with its check."""
+    stamp = datetime.now(timezone.utc).isoformat()
+    for t in ("horse_replay", "horse_replay_runs"):
+        store.delete(t, day="eq." + day.isoformat())
+    run = live_run(store, day)
+    if not run:
+        store.upsert("horse_replay_days", [dict(day=day.isoformat(), replayed_at=stamp, snapshots=0, picks=0,
+                                                note="no live 09:30 run to take the cards from")], "day")
+        print("%s: no live 09:30 run, so nothing to replay from." % day)
+        return 0
+    t0 = time.time()
+    races, ours, results, by_label = load_day(store, day)
+    inp = day_inputs(store, day, run, races, ours, R_all)
+    R_hist, U_hist = picks.history_before(R_all, U_all, day, inp["keep"])
+    models = load_models(store, inp["model_through"])
+    live_label = run["price_label"]
+    early = copy.deepcopy(inp["cards"])
+    if inp["source"].startswith("saved"):
+        runners_back_in(early, ours)
+    all_rows, runs, c = [], [], None
+    for label in sorted(by_label, key=label_rank):
+        prices = by_label[label]
+        priced, skip = priced_at(prices, races)
+        cards = early if label_rank(label) < label_rank(live_label) else inp["cards"]
+        te = picks.score_races(day, priced, cards, inp["going"], ours, prices, R_hist, U_hist, models, skip)
+        rows = replay_rows(day, label, te, races, prices, results, inp["model_through"], stamp)
+        if label == live_label:
+            c = check_label(store, day, te, rows)
+        why = Counter(skip.values())
+        runs.append(dict(day=day.isoformat(), label=label, taken_at=min(p["taken_at"] for p in prices.values()),
+                         races=len({r for r, _ in prices}), races_off=why.pop("off by the snapshot", 0),
+                         races_scored=int(te.our_race.nunique()), runners_scored=int(len(te)), picks=len(rows),
+                         skipped=dict(why), replayed_at=stamp))
+        all_rows += rows
+        print("  %s: %d races, %d off, %d scored (%d runners); %d picks" % (
+            label, runs[-1]["races"], runs[-1]["races_off"], runs[-1]["races_scored"], runs[-1]["runners_scored"], len(rows)))
+    for i in range(0, len(all_rows), 500):
+        store.upsert("horse_replay", all_rows[i:i + 500], "day,label,race_id,selection_id")
+    store.upsert("horse_replay_runs", runs, "day,label")
+    passed = bool(c and c["picks_same"])
+    store.upsert("horse_replay_days", [dict(
+        day=day.isoformat(), replayed_at=stamp, inputs=inp["source"], model_through=inp["model_through"],
+        history_through=str(max(R_hist.date)) if len(R_hist) else None, live_label=live_label, snapshots=len(runs),
+        picks=len(all_rows), check_passed=passed, check_counts=c,
+        note=None if c else "no %s snapshot to check against the live picks" % live_label)], "day")
+    print("%s: %d snapshots, %d picks; inputs %s. 09:30 against the live picks: %s. [%.0fs]" % (
+        day, len(runs), len(all_rows), inp["source"],
+        "the same" if passed else "DIFFERENT (%s)" % ", ".join("%s %s" % (k, v) for k, v in (c or {}).items() if k != "picks_same"),
+        time.time() - t0))
+    return 0 if passed else 1
+
+
+def days_to_do(store, now):
+    """Days from FIRST_DAY with races, ready (day_ready) and not yet replayed."""
+    today = now.astimezone(res.UK).date()
+    done = {r["day"] for r in store.get_all("horse_replay_days", {"select": "day"}, "day")}
+    by_day = {}
+    for r in store.get_all("horse_races", {"day": "gte." + FIRST_DAY.isoformat(),
+                                           "select": "race_id,day,off_at,sl_done_at,result_note"}, "race_id"):
+        by_day.setdefault(r["day"], {})[r["race_id"]] = r
+    return [date.fromisoformat(d) for d in sorted(by_day)
+            if d not in done and day_ready(by_day[d], now, today, date.fromisoformat(d))]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true", help="the %s replay against the live %s picks; saves nothing" % (LIVE, LIVE))
-    ap.add_argument("--day", help="YYYY-MM-DD (default %s)" % FIRST_DAY)
+    ap.add_argument("--day", help="YYYY-MM-DD: just this day (with --check, default %s)" % FIRST_DAY)
+    ap.add_argument("--again", action="store_true", help="replay the day again even if it's done")
     args = ap.parse_args()
-    day = date.fromisoformat(args.day) if args.day else FIRST_DAY
-    if not args.check:
-        print("Only --check so far: the replay of every snapshot comes once the check passes.")
-        return 1
-    return check(supa.store(), day)
+    store = supa.store()
+    if args.check:
+        return check(store, date.fromisoformat(args.day) if args.day else FIRST_DAY)
+    now = datetime.now(timezone.utc)
+    if args.day:
+        day = date.fromisoformat(args.day)
+        done = store.get("horse_replay_days", {"day": "eq." + day.isoformat(), "select": "day"})
+        days = [day] if args.again or not done else []
+        if not days:
+            print("%s: already replayed (tick 'again' to replace it)." % day)
+    else:
+        days = days_to_do(store, now)
+    failed = 0
+    if days:
+        R_all, U_all = history_files(store)
+        for day in days:
+            failed += replay_day(store, day, R_all, U_all)
+    else:
+        print("No day to replay.")
+    done, waiting = settle.settle_table(store, "horse_replay")
+    print("Replay picks settled: %d; %d waiting for their result." % (done, waiting))
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":
     try:
         rc = main()
+    except supa.Failed as e:
+        print("%s. If a horse_replay table is missing, run supabase/migration_horses_replay.sql." % e)
+        rc = 1
     finally:
         stored.report()
     sys.exit(rc)

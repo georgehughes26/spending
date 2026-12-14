@@ -3,6 +3,8 @@
     python horses/settle.py            # every unsettled pick whose race has its Sporting Life result
     python horses/settle.py --again    # settle every pick again (after a rule change)
 
+The live picks (horse_bets) and the replay's picks (horse_replay, horses/replay.py) are settled the same way.
+
 bet365 with Best Odds Guaranteed: the price is the better of the price taken and the bookmakers' SP.
   win half    (price - 1) x stake if it won, else -stake
   place half  (price - 1) x fraction x stake if it placed, else -stake
@@ -24,7 +26,10 @@ sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "
 import supa  # noqa: E402
 
 COMMISSION = 0.05
-KEY = "day,pick_time,race_id,selection_id"
+TABLES = {"horse_bets": "day,pick_time,race_id,selection_id", "horse_replay": "day,label,race_id,selection_id"}
+# Every settlement column, so a batch of rows has the same keys whether settled, void or waiting.
+COLUMNS = ("result", "pos", "pos_text", "field_at_off", "places_at_off", "frac_at_off", "sp", "bsp", "price_bog",
+           "pl_bog", "pl_sp", "pl_bsp_win", "rule4", "dead_heat", "settle_note")
 
 
 def ew_terms(field, handicap):
@@ -95,18 +100,15 @@ def settle(bet, race, rows):
     )
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--again", action="store_true", help="settle every pick again")
-    args = ap.parse_args()
-    store = supa.store()
-    params = {"select": "day,pick_time,race_id,selection_id,stake,b365_price,handicap,field_at_pick"}
-    if not args.again:
+def settle_table(store, table, again=False):
+    """Settles a table's picks whose result is in. -> (settled, waiting)."""
+    key = TABLES[table]
+    params = {"select": key + ",stake,b365_price,handicap,field_at_pick"}
+    if not again:
         params["settled_at"] = "is.null"
-    bets = store.get_all("horse_bets", params, KEY)
+    bets = store.get_all(table, params, key)
     if not bets:
-        print("Nothing to settle.")
-        return 0
+        return 0, 0
     ids = sorted({b["race_id"] for b in bets})
     races, results = {}, {}
     for i in range(0, len(ids), 50):
@@ -123,10 +125,26 @@ def main():
         if s is None:
             waiting += 1
             continue
-        store._call("PATCH", "/rest/v1/horse_bets",
-                    {k: "eq." + str(b[k]) for k in KEY.split(",")}, dict(s, settled_at=stamp), {"Prefer": "return=minimal"})
+        store._call("PATCH", "/rest/v1/" + table,
+                    {k: "eq." + str(b[k]) for k in key.split(",")}, dict(s, settled_at=stamp), {"Prefer": "return=minimal"})
         done += 1
-    print("Settled %d picks; %d waiting for their result." % (done, waiting))
+    return done, waiting
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--again", action="store_true", help="settle every pick again")
+    args = ap.parse_args()
+    store = supa.store()
+    for table in TABLES:
+        try:
+            done, waiting = settle_table(store, table, args.again)
+        except supa.Failed:
+            if table != "horse_replay":
+                raise
+            print("horse_replay isn't there yet (supabase/migration_horses_replay.sql), so no replay picks settled.")
+            continue
+        print("%s: settled %d; %d waiting for their result." % (table, done, waiting))
     return 0
 
 

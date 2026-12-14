@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useHorseBets, useHorseExtras, useHorsePickRuns, useHorseSnapshot } from '../hooks/useHorses'
+import { useHorseBets, useHorseExtras, useHorsePickRuns, useHorseReplay, useHorseSnapshot } from '../hooks/useHorses'
 import { RULE, shortDay, ukClock, ukDay } from '../lib/horses'
 import BetsTab from '../components/horses/BetsTab'
 import ResultsTab from '../components/horses/ResultsTab'
@@ -73,7 +73,7 @@ function LiveDot({ snapshot, today }) {
 }
 
 // Everything the page shows, from data it's given: the page below loads it, and it can be shown with any data.
-export function HorsesView({ bets, betsError, extras, extrasError, runs, runsError, snapshot, today, now, tab, onTab, money, onMoney, onSize }) {
+export function HorsesView({ bets, betsError, extras, extrasError, runs, runsError, replay, snapshot, today, now, tab, onTab, money, onMoney, onSize }) {
   const start = bets?.length ? bets.reduce((d, b) => (b.day < d ? b.day : d), bets[0].day) : null
   const modelThrough = runs?.find((r) => r.model_through)?.model_through ?? null
 
@@ -104,7 +104,7 @@ export function HorsesView({ bets, betsError, extras, extrasError, runs, runsErr
               <BetsTab bets={bets} error={betsError} extras={extras} runs={runs} today={today} now={now} start={start} onMoney={onMoney} onSize={onSize} />
             )}
             {tab === 'results' && <ResultsTab bets={bets} error={betsError} start={start} />}
-            {tab === 'prices' && <PricesTab bets={bets} error={betsError} extras={extras} extrasError={extrasError} today={today} />}
+            {tab === 'prices' && <PricesTab bets={bets} error={betsError} extras={extras} extrasError={extrasError} replay={replay} today={today} />}
             {tab === 'how' && <HowTab runs={runs} runsError={runsError} modelThrough={modelThrough} />}
           </div>
         </div>
@@ -124,6 +124,7 @@ export default function HorsesPage() {
   const { bets, error: betsError } = useHorseBets(true)
   const { extras, error: extrasError } = useHorseExtras(bets, tab === 'bets' || tab === 'prices')
   const { runs, error: runsError } = useHorsePickRuns(true)
+  const replay = useHorseReplay(tab === 'prices')
   const snapshot = useHorseSnapshot()
 
   return (
@@ -134,6 +135,7 @@ export default function HorsesPage() {
       extrasError={extrasError}
       runs={runs}
       runsError={runsError}
+      replay={replay}
       snapshot={snapshot}
       today={today}
       now={now}

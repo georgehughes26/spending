@@ -155,3 +155,34 @@ export function useHorseSnapshot() {
   useReload(load)
   return state
 }
+
+// The replay (horses/replay.py): every snapshot of each day scored as the 09:30 picks are, its picks settled, and
+// each day's check that its 09:30 replay made the live 09:30 picks. rows carry pick_time = label, for byOff.
+export function useHorseReplay(enabled) {
+  const [state, setState] = useState({ days: null, rows: null, runs: null, error: null })
+  const load = useCallback(async () => {
+    if (!enabled) return
+    try {
+      const [days, rows, runs] = await Promise.all([
+        read(supabase.from('horse_replay_days').select('day, check_passed, inputs, snapshots, picks, note').order('day')),
+        readAll(() =>
+          supabase
+            .from('horse_replay')
+            .select('day, label, race_id, selection_id, horse, course, off_at, stake, ev, confidence, b365_price, b365_frac, result, pos_text, field_at_off, settled_at, pl_bog, pl_sp, pl_bsp_win')
+            .order('day')
+            .order('label')
+            .order('race_id')
+            .order('selection_id'),
+        ),
+        readAll(() =>
+          supabase.from('horse_replay_runs').select('day, label, races, races_off, races_scored, runners_scored, picks, skipped').order('day').order('label'),
+        ),
+      ])
+      setState({ days, rows: rows.map((r) => ({ ...r, pick_time: r.label })), runs, error: null })
+    } catch (err) {
+      setState((s) => ({ ...s, error: err.message }))
+    }
+  }, [enabled])
+  useReload(load)
+  return state
+}

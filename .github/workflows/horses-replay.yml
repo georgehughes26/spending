@@ -1,14 +1,23 @@
 name: Horses replay
 
 # The horses replay (~/horses/REPLAY_SPEC.md): each price snapshot of a day scored as the live 09:30 picks would have
-# been. For now, the check only: the 09:30 replay against the live 09:30 picks, saving nothing (horses/replay.py
-# --check). The run fails if any pick differs. Started by hand. Paper only.
+# been, saved to horse_replay and settled (horses/replay.py). Each finished day from 14 Dec not yet replayed, and each
+# day's 09:30 replay checked against the live 09:30 picks. Started by pg_cron at 10:20 and 22:20 UTC
+# (supabase/horses_jobs_timer.sql), or by hand. Reads saved prices only. Paper only.
 on:
   workflow_dispatch:
     inputs:
       day:
-        description: 'Day to check (YYYY-MM-DD). Empty: 2026-12-14.'
+        description: 'One day (YYYY-MM-DD). Empty: every finished day not yet replayed (with "check only": 2026-12-14).'
         required: false
+      again:
+        description: 'Replay that day again, replacing it'
+        type: boolean
+        default: false
+      check:
+        description: 'Check only: the 09:30 replay against the live 09:30 picks, saving nothing'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -20,12 +29,14 @@ concurrency:
 jobs:
   replay:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
       TZ: Europe/London
       DAY: ${{ inputs.day }}
+      AGAIN: ${{ inputs.again }}
+      CHECK: ${{ inputs.check }}
     steps:
       # Fixed to an exact version, so a hacked update can't reach the secrets.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -46,8 +57,10 @@ jobs:
           restore-keys: horses-stored-
       - id: job
         run: |
-          args=(--check)
+          args=()
+          [ "$CHECK" = "true" ] && args+=(--check)
           [ -n "$DAY" ] && args+=(--day "$DAY")
+          [ "$AGAIN" = "true" ] && args+=(--again)
           python horses/replay.py "${args[@]}"
       - if: ${{ !cancelled() && steps.job.outputs.stored == 'changed' }}
         uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5

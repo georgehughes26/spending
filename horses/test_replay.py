@@ -4,6 +4,8 @@
 """
 import os
 import sys
+from collections import Counter
+from datetime import date
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -138,8 +140,15 @@ if pd is not None:
 
     def fake_score(day, priced, cards, going, ours, prices, R_hist, U_hist, models, skip):
         seen.update(priced=priced, cards=set(cards), going=going, history=len(R_hist))
-        return pd.DataFrame({"our_race": "1.1", "selection_id": sels, "pick": [s == "12" for s in sels], "b365": 5.0,
-                             "stake": 1, "handicap": 0, "field": 6, "p": 1 / 6, "ev": [0.05 if s == "12" else -0.3 for s in sels]})
+        seen.setdefault("labels", []).append(sorted({p["label"] for p in prices.values()}))
+        # 13 is a pick at 08:01 only: the 08:01 prices make it value
+        early = all(p["label"] == "0801" for p in prices.values())
+        pick = [s == "12" or (early and s == "13") for s in sels]
+        return pd.DataFrame({"our_race": [r for r in priced for _ in sels] or [], "selection_id": sels * len(priced),
+                             "horse": ["H%s" % s for s in sels] * len(priced), "pick": pick * len(priced), "b365": 5.0,
+                             "stake": 1, "handicap": 0, "field": 6, "places": 2, "ewfrac": 0.25, "rtype": "HURDLE",
+                             "mwap": 4.9, "p": 1 / 6, "ppa": 0.33, "confidence": 2,
+                             "ev": [0.05 if s == "12" else -0.3 for s in sels] * len(priced)})
 
     man = Path(tempfile.mkdtemp()) / "days.json"
     man.write_text(json.dumps({"seed_through": "2026-12-12", "days": {"2026-12-13": {"at": "2026-12-14T15:27:00+00:00"}}}))
@@ -176,6 +185,63 @@ if pd is not None:
           got["cards"] == {"1.1": live_card} and got["going"] == {"951949": ("GS", "Good to Soft")} and
           got["keep"] == ("2026-12-12", [3]) and got["model_through"] == "2026-12-12", got)
     check("saved inputs: the card's own non-runners kept (they're what 09:30 knew)", got["cards"]["1.1"]["rides"][0]["ride_status"] == "NONRUNNER")
+
+    # ---- a whole day replayed: every snapshot, saved and settled, with the day's check
+    T["horse_bets"][0]["pl_bog"] = 0.0
+    snaps = [("eve", "2026-12-13T20:00:04+00:00"), ("0801", "2026-12-14T08:01:03+00:00"), ("0930", "2026-12-14T09:30:05+00:00"),
+             ("1100", "2026-12-14T11:00:04+00:00"), ("1330", "2026-12-14T13:30:02+00:00"), ("T-10", "2026-12-14T12:50:03+00:00")]
+    base = [p for p in T["horse_prices"] if p["label"] == "0930"]
+    T["horse_prices"] = [dict(p, label=lab, taken_at=ts) for lab, ts in snaps for p in base]
+    T["horse_replay_days"] = []
+    saved = {}
+
+    class Save(Fake):
+        def delete(self, table, **params):
+            saved.setdefault("deleted", []).append(table)
+
+        def upsert(self, table, rows, on_conflict):
+            assert len({tuple(sorted(r)) for r in rows}) <= 1, "PostgREST needs every row in a batch to have the same keys"
+            saved.setdefault(table, []).extend(rows)
+
+    seen.clear()
+    with redirect_stdout(io.StringIO()) as buf:
+        rc = replay.replay_day(Save(), DAY, R, pd.DataFrame({"race_id": [1, 2, 3]}))
+    rows, runs, days = saved.get("horse_replay", []), saved.get("horse_replay_runs", []), saved.get("horse_replay_days", [])
+    by = Counter((r["label"], r["selection_id"]) for r in rows)
+    check("day: every snapshot in time order, the night before first and T-10 last",
+          [r["label"] for r in runs] == ["eve", "0801", "0930", "1100", "1330", "T-10"], [r["label"] for r in runs])
+    check("day: a pick per snapshot, the extra 08:01 one, none after the off",
+          by == Counter({(lab, "12"): 1 for lab in ("eve", "0801", "0930", "1100", "T-10")} | {("0801", "13"): 1}), by)
+    check("day: the race off by 13:30 counted as off, not scored", runs[4]["races_off"] == 1 and runs[4]["races_scored"] == 0, runs[4])
+    r12 = next(r for r in rows if r["label"] == "0930")
+    r13 = next(r for r in rows if r["selection_id"] == "13")
+    check("day: settled as the live bets (2nd of 6 placed at 5.0: 0u; 3rd lost: -2u)",
+          r12["result"] == "placed" and r12["pl_bog"] == 0.0 and r12["settled_at"] and r13["result"] == "lost" and r13["pl_bog"] == -2.0, (r12, r13))
+    check("day: the check passed and was saved with its counts", rc == 0 and days and days[0]["check_passed"] is True and
+          days[0]["inputs"] == "saved by the live run" and days[0]["snapshots"] == 6 and days[0]["picks"] == 6 and
+          days[0]["check_counts"]["picks_same"], days)
+    check("day: never writes horse_bets", "horse_bets" not in saved and set(saved["deleted"]) == {"horse_replay", "horse_replay_runs"}, list(saved))
+    check("day: the log has counts only", "H12" not in buf.getvalue() and "5.0" not in buf.getvalue(), buf.getvalue())
+
+    T["horse_bets"][0]["b365_price"] = 4.5
+    saved.clear()
+    with redirect_stdout(io.StringIO()):
+        rc = replay.replay_day(Save(), DAY, R, pd.DataFrame({"race_id": [1, 2, 3]}))
+    check("day: a 09:30 replay that differs from the live picks is saved as failed", rc == 1 and saved["horse_replay_days"][0]["check_passed"] is False)
+
+# ---- which days and when
+check("snapshots in time order", sorted(["T-10", "1100", "eve", "0801", "0930"], key=replay.label_rank) == ["eve", "0801", "0930", "1100", "T-10"])
+if pd is not None:
+    from datetime import datetime, timezone
+    now = datetime(2026, 12, 14, 22, 20, tzinfo=timezone.utc)
+    done = {"r": {"off_at": "2026-12-14T15:00:00+00:00", "sl_done_at": "t"}}
+    check("ready: every race over with its result", replay.day_ready(done, now, date(2026, 12, 14), date(2026, 12, 14)))
+    waiting = {"r": {"off_at": "2026-12-14T15:00:00+00:00", "sl_done_at": None}}
+    check("not ready: a result still to come", not replay.day_ready(waiting, now, date(2026, 12, 14), date(2026, 12, 14)))
+    check("ready two days on, result or not", replay.day_ready(waiting, now, date(2026, 12, 16), date(2026, 12, 14)))
+    check("ready: an abandoned race needs no result",
+          replay.day_ready({"r": {"off_at": "2026-12-14T15:00:00+00:00", "result_note": "abandoned (Sporting Life)"}}, now, date(2026, 12, 14), date(2026, 12, 14)))
+    check("not ready: tomorrow", not replay.day_ready({}, now, date(2026, 12, 14), date(2026, 12, 15)))
 
 print("\n%d FAILED" % fails if fails else "\nall passed")
 sys.exit(1 if fails else 0)

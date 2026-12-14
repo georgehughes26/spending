@@ -3,7 +3,8 @@
 From `~/horses/HORSES_SPEC.md`. Phase 1 logs bet365 and Betfair prices for every runner in every GB jumps race
 (chases, hurdles, bumpers). Phase 2 picks each-way bets at 09:30 with the research model and settles them at
 bet365 with Best Odds Guaranteed (11:00 ran too on 14 Dec only). The replay (`~/horses/REPLAY_SPEC.md`) scores every
-other snapshot of the day the same way. Paper only: nothing is bet.
+other snapshot of each finished day the same way, for the "Best pick time" table on the Prices tab. Paper only:
+nothing is bet.
 
 ## What runs
 
@@ -13,7 +14,7 @@ other snapshot of the day the same way. Paper only: nothing is bet.
 | `horses/results.py`, then `history.py` and `settle.py` | GitHub Actions, `.github/workflows/horses.yml` | 07:10 and 09:40 UTC |
 | `horses/results.py --today`, then `settle.py` | the same workflow, with "today" ticked | every 30 minutes, 12:10 to 21:40 UTC |
 | `horses/picks.py` | GitHub Actions, `.github/workflows/horses-picks.yml` | 09:33 UK time |
-| `horses/replay.py --check` | GitHub Actions, `.github/workflows/horses-replay.yml` | by hand, for now |
+| `horses/replay.py`, then the replay's settling | GitHub Actions, `.github/workflows/horses-replay.yml` | 10:20 and 22:20 UTC |
 | `horses/train_models.py` | GitHub Actions, `.github/workflows/horses-train.yml` | 03:20 UTC on the 1st of each month, or by hand |
 
 The GitHub jobs are started by pg_cron (`supabase/horses_jobs_timer.sql`), as the greyhound and Garmin jobs are.
@@ -32,7 +33,7 @@ GitHub's own timer skips most runs in this repo.
 **The morning job** has three steps:
 1. `results.py` adds Sporting Life's positions (or PU, F, UR, NR), SPs and comments, plus Betfair's daily files (BSP for win and place, `morningwap`). It keeps the raw files in Storage (bucket `horses`), including the results of GB jumps races Betfair didn't list. It retries any day still missing something, up to 5 days back.
 2. `history.py` adds yesterday to the model's history in Storage (`model/history`): the same parsing as the research code, from those raw files. A day is redone each morning until all its races and Betfair's file are in.
-3. `settle.py` settles every pick whose result is in.
+3. `settle.py` settles every pick whose result is in, in `horse_bets` and the replay's `horse_replay`.
 
 **During the day**, every 30 minutes, the same workflow with "today" fetches Sporting Life's results for today's
 races that went off at least 10 minutes ago, then settles. So a pick settles within about half an hour of its race,
@@ -47,12 +48,36 @@ history wait for the next morning.
 5. Save what it read besides the prices to Storage (`inputs/<day>_0930.json.gz`): Sporting Life's cards and going as
    they were, the history's races after the seed, and the models' last day. The replay scores from these.
 
-**The replay check** (`horses/replay.py --check`, Actions → "Horses replay"): scores the snapshot the live 09:30
-run used, with that run's inputs and `picks.score_races` (the live scoring itself), and compares it with what the
-run saved: each pick's horse, bet365 price, stake and P/L, and every runner's p and ev. The run fails if a pick
-differs. 14 Dec ran before the inputs were saved, so its cards are rebuilt from the results pages in Storage (results
-taken out; our runners the results call non-runners are left to the snapshot's prices), its going is the going in
-those results, and its history is what `days.json` says the history had at 09:33.
+**The replay** (`horses/replay.py`, at 10:20 and 22:20 UTC): for each finished day from 14 Dec not yet replayed, it
+scores every snapshot logged for that day (`eve`, `0801`, `0830` … `T-10`) as the live 09:30 picks are: the same
+inputs the 09:30 run read (below), that snapshot's prices, `picks.score_races` (the live scoring code itself) and the
+models the run used. The same rule picks and the same `settle.settle` settles, at that snapshot's bet365 price with
+BOG, plus the SP and Betfair SP comparisons. Nothing is asked of MoviOdds, Betfair or Sporting Life.
+- **Off races:** a race that has gone off by a snapshot has no picks at it.
+- **T-10:** each race at its own 10-minutes-before prices, all scored in one frame.
+- **Early snapshots:** before 09:30, our runners the 09:30 card calls non-runners are left to that snapshot's prices
+  (Betfair removed or bet365 scratched), as a card then couldn't have known.
+- **When:** a day is replayed once all its races have their result (or abandoned), or two days on. Each day is
+  replayed once; run the workflow with a day and "again" ticked to redo one.
+- **Where:** each pick goes in `horse_replay` (never `horse_bets`), one row per pick per snapshot. Each snapshot's
+  races, runners scored, picks and skipped races (with the reason) go in `horse_replay_runs`, and the day in
+  `horse_replay_days`.
+
+**The check** (section 4 of the spec) runs on every replayed day: the 09:30 replay must make the live 09:30 picks
+exactly (horse, bet365 price, stake, P/L at BOG, SP and Betfair SP, and every runner's p and ev). `horse_replay_days`
+says whether it passed, and the page counts only the days that did, naming any it left out. 14 Dec passed (Actions
+run of 14 Dec, 22:29 UTC). `replay.py --check` (the workflow with "check" ticked) runs the check alone and saves
+nothing; it fails if a pick differs.
+
+**The inputs:** the picks save what they read besides the prices to Storage (`inputs/<day>_0930.json.gz`). 14 Dec ran
+before they were saved, so its cards are rebuilt from the results pages in Storage (results taken out; our runners
+the results call non-runners are left to the snapshot's prices), its going is the going in those results, and its
+history is what `days.json` says the history had at 09:33.
+
+**On the page** (Prices tab): "Best pick time", one row per snapshot time since 14 Dec, with bets, won, placed,
+staked, P/L at bet365 BOG and at SP, the worst losing run, and the difference against 09:30 over the same days.
+"Pick overlap" splits that difference into the horses both picked (different prices) and the horses only one
+picked. Then any day's picks, snapshot by snapshot.
 
 Each pick time is made once. Run the workflow by hand with "again" ticked to replace one.
 
@@ -98,6 +123,7 @@ train and score):
 | `raw_sl/`, `betfair/` | the morning job's raw files | about 0.3 MB a day, 100 MB a year |
 | `model/history/` | `races.parquet`, `runners_bf.parquet`, `days.json` | about 31 MB, growing about 4 MB a year |
 | `model/current/`, `model/archive/<day>/` | the models: 5 LightGBM `.txt` files and `meta.json` | a few MB each month |
+| `inputs/<day>_0930.json.gz` | what the 09:30 picks read besides the prices, for the replay: the cards, the going, the history's race ids | small, one a day |
 
 The jobs keep their copy of `model/history` and `model/current` in GitHub's cache (`horses/stored.py`, as the
 greyhound job does with its database). Each run asks Storage whether a file has changed, which is a small request,
@@ -154,7 +180,20 @@ Watch it: `select * from horse_snapshots order by id desc limit 20;`. Stop it: `
    morning and every 30 minutes through the day, and the monthly retrain.
 
 Watch them: `select * from horse_pick_runs order by made_at desc;` and `select * from horse_bets order by day desc, off_at;`.
-Stop them: `select cron.unschedule('horses-picks');` (or `horses-results`, `horses-results-today`, `horses-train`).
+Stop them: `select cron.unschedule('horses-picks');` (or `horses-results`, `horses-results-today`, `horses-train`,
+`horses-replay`).
+
+## Setup for the replay (once)
+
+1. SQL Editor: run `supabase/migration_horses_replay.sql` (`horse_replay`, `horse_replay_runs`, `horse_replay_days`).
+   Run it before pushing: the replay job stops with a pointer to it if the tables aren't there.
+2. Push.
+3. SQL Editor: run `supabase/horses_jobs_timer.sql` again. It adds `horses-replay` at 10:20 and 22:20 UTC, and
+   reschedules the others as they were.
+4. To fill in 14 Dec straight away: Actions → "Horses replay" → Run workflow, everything left empty.
+
+Watch it: `select * from horse_replay_days order by day desc;` and
+`select label, races_scored, picks, skipped from horse_replay_runs where day = '2026-12-14' order by taken_at;`.
 
 ## Tests
 
@@ -163,7 +202,7 @@ node supabase/functions/horses/plan.test.ts     # snapshot times, matching, rows
 node supabase/functions/horses/index.test.ts    # a whole day against fake Supabase, Betfair and MoviOdds
 python3 -B horses/test_results.py               # the morning job, on saved pages and files from ~/horses (read only)
 python3 -B horses/test_model.py                 # picks, settling and history; with pandas installed, the data parts too
-python3 -B horses/test_replay.py                # the replay's pieces, and its check against a fake Supabase
+python3 -B horses/test_replay.py                # the replay's pieces, a whole day against a fake Supabase, and the check
 ```
 
 The model needs pandas, pyarrow, numpy and lightgbm (`horses/requirements.txt`). On the Mac, LightGBM also needs

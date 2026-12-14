@@ -176,40 +176,62 @@ export const labelShort = (l) => (l === 'eve' ? 'Eve' : l === 'T-10' ? 'Off −1
 export const priceLine = (rows) =>
   (rows ?? []).filter((r) => r.b365_win != null && !r.nonrunner).sort((a, b) => labelRank(a.label) - labelRank(b.label))
 
-// What a settled bet would have made at another bet365 price, paid as bet365 pays: the better of that price and
-// the SP (Best Odds Guaranteed), on the terms at the off. null for void bets and dead heats (left out).
-export function plAt(bet, price) {
-  if (!isSettled(bet) || bet.dead_heat || price == null) return null
-  const sp = bet.sp != null ? Number(bet.sp) : null
-  const P = sp != null ? Math.max(Number(price), sp) : Number(price)
-  const s = Number(bet.stake)
-  const won = bet.result === 'won'
-  const placed = won || bet.result === 'placed'
-  const win = won ? s * (P - 1) : -s
-  const place = !Number(bet.places_at_off) ? win : placed ? s * (P - 1) * Number(bet.frac_at_off) : -s
-  return Math.round((win + place) * 10000) / 10000
-}
+// ---- the replay (horses/replay.py, ~/horses/REPLAY_SPEC.md): every snapshot of a day scored as the 09:30 picks are,
+// from that snapshot's prices, and settled at its bet365 price with BOG.
 
-// "What's the best time to bet?": for each snapshot, the settled bets priced then, what they'd have made taken at
-// that price, and the difference from the price actually taken on the same bets. Then the same at the SP.
-export function bestTime(bets, prices) {
-  const rows = new Map()
-  const add = (label, n, pl, diff) => {
-    const r = rows.get(label) ?? { label, n: 0, pl: 0, diff: 0 }
-    rows.set(label, { label, n: r.n + n, pl: r.pl + hundredths(pl), diff: r.diff + hundredths(diff) })
-  }
-  const counted = bets.filter((b) => isSettled(b) && !b.dead_heat && b.pl_bog != null)
-  for (const b of counted) {
-    for (const r of priceLine(prices.get(pairKey(b))?.prices)) {
-      const pl = plAt(b, r.b365_win)
-      if (pl != null) add(r.label, 1, pl, pl - Number(b.pl_bog))
-    }
-    if (b.pl_sp != null) add('SP', 1, Number(b.pl_sp), Number(b.pl_sp) - Number(b.pl_bog))
-  }
-  const rank = (l) => (l === 'SP' ? 10000 : labelRank(l))
-  return {
-    counted: counted.length,
-    left: bets.filter((b) => isSettled(b) && b.dead_heat).length,
-    rows: [...rows.values()].sort((a, b) => rank(a.label) - rank(b.label)).map((r) => ({ ...r, pl: r.pl / 100, diff: r.diff / 100 })),
-  }
+// The days the replay counts: those whose 09:30 replay made the live 09:30 picks exactly (the spec's check).
+export const checkedDays = (days) => new Set((days ?? []).filter((d) => d.check_passed).map((d) => d.day))
+
+const replayKey = (r) => `${r.day}|${r.race_id}|${r.selection_id}`
+const plOf = (r) => (isSettled(r) && r.pl_bog != null ? hundredths(r.pl_bog) : 0)
+
+// Each snapshot time's results, and how it did against 09:30 over the same days (the days it was replayed), at
+// bet365 · BOG. The difference splits exactly in two:
+//   same    the horses both picked, at this time's prices and stakes against 09:30's;
+//   horses  the horses only this time picked, less the 09:30 picks it didn't make.
+// rows: horse_replay rows (with pick_time = label, for byOff); runs: horse_replay_runs. Both of checked days only.
+export function bestPickTime(rows, runs) {
+  const days = new Map()
+  for (const r of runs) days.set(r.label, (days.get(r.label) ?? new Set()).add(r.day))
+  const live = rows.filter((r) => r.label === LIVE_PICK_TIME)
+  return [...days.keys()]
+    .sort((a, b) => labelRank(a) - labelRank(b))
+    .map((label) => {
+      const on = days.get(label)
+      const mine = rows.filter((r) => r.label === label)
+      const base = new Map(live.filter((r) => on.has(r.day)).map((r) => [replayKey(r), r]))
+      const keys = new Set(mine.map(replayKey))
+      let same = 0
+      let extra = 0
+      let missed = 0
+      const overlap = { same: 0, extra: 0, missed: 0 }
+      for (const r of mine) {
+        const b = base.get(replayKey(r))
+        if (b) {
+          overlap.same += 1
+          same += plOf(r) - plOf(b)
+        } else {
+          overlap.extra += 1
+          extra += plOf(r)
+        }
+      }
+      for (const [k, b] of base) {
+        if (!keys.has(k)) {
+          overlap.missed += 1
+          missed += plOf(b)
+        }
+      }
+      return {
+        label,
+        days: on.size,
+        picks: mine.length,
+        ...totals(mine, 'bog'),
+        sp: totals(mine, 'sp').pl,
+        worst: worstRun(mine, 'bog'),
+        diff: (same + extra - missed) / 100,
+        same: same / 100,
+        horses: (extra - missed) / 100,
+        overlap,
+      }
+    })
 }

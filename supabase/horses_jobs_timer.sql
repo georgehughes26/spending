@@ -11,6 +11,8 @@
 --   horses-results-today  .github/workflows/horses.yml        every 30 minutes, 12:10 to 21:40 UTC: today's races
 --                         that are over, then settle, so each pick settles within about half an hour of its race
 --   horses-train          .github/workflows/horses-train.yml  03:20 UTC on the 1st of each month
+--   horses-replay         .github/workflows/horses-replay.yml 10:20 and 22:20 UTC: each finished day not yet replayed
+--                         (every snapshot scored as the 09:30 picks, ~/horses/REPLAY_SPEC.md), then settle
 create extension if not exists pg_cron with schema pg_catalog;
 create extension if not exists pg_net with schema extensions;
 
@@ -74,6 +76,20 @@ select cron.schedule('horses-train', '20 3 1 * *', $job$
   from vault.decrypted_secrets where name = 'github_sync_token';
 $job$);
 
+select cron.schedule('horses-replay', '20 10,22 * * *', $job$
+  select net.http_post(
+    url := 'https://api.github.com/repos/georgehughes26/spending/actions/workflows/horses-replay.yml/dispatches',
+    body := '{"ref": "main"}'::jsonb,
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'Accept', 'application/vnd.github+json',
+      'Authorization', 'Bearer ' || regexp_replace(decrypted_secret, '\s', '', 'g')
+    ),
+    timeout_milliseconds := 10000
+  )
+  from vault.decrypted_secrets where name = 'github_sync_token';
+$job$);
+
 -- Runs the "today" results once now, so today's finished races settle straight away. A "Horses results" run should
 -- show in GitHub, Actions within a minute.
 do $$ begin execute (select command from cron.job where jobname = 'horses-results-today'); end $$;
@@ -87,6 +103,7 @@ from cron.job j
 where j.jobname like 'horses%'
 order by j.jobname;
 
--- To stop one: select cron.unschedule('horses-results-today');   (or horses-picks, horses-results, horses-train)
+-- To stop one: select cron.unschedule('horses-results-today');   (or horses-picks, horses-results, horses-train,
+-- horses-replay)
 -- GitHub's answers to the last few requests (204 is right; kept for 6 hours):
 --   select id, created, status_code, left(content, 200) from net._http_response order by id desc limit 10;
