@@ -8,8 +8,9 @@
 --                         only sends at 09:33 UK: right in winter and in summer time). 09:30 only from 15 Dec.
 --   horses-results        .github/workflows/horses.yml        07:10 and 09:40 UTC: the days before, the model's
 --                         history, then settle
---   horses-results-today  .github/workflows/horses.yml        every 30 minutes, 12:10 to 21:40 UTC: today's races
---                         that are over, then settle, so each pick settles within about half an hour of its race
+--   horses-results-today  .github/workflows/horses.yml        every 30 minutes, 12:10 to 21:40 UTC, while a race of
+--                         today's is over and waiting for its result: fetch those, then settle, so each pick settles
+--                         within about half an hour of its race. Nothing once every result is in.
 --   horses-train          .github/workflows/horses-train.yml  03:20 UTC on the 1st of each month
 --   horses-replay         .github/workflows/horses-replay.yml 10:20 and 22:20 UTC: each finished day not yet replayed
 --                         (every snapshot scored as the 09:30 picks, ~/horses/REPLAY_SPEC.md), then settle
@@ -48,6 +49,8 @@ select cron.schedule('horses-results', '10,40 7-9 * * *', $job$
     and to_char(now() at time zone 'UTC', 'HH24:MI') in ('07:10', '09:40');
 $job$);
 
+-- Only while a race of today's is over (10 minutes after its off, as results.py --today looks) and has no
+-- Sporting Life result yet: once every result is in, or on a day with no racing, it starts nothing.
 select cron.schedule('horses-results-today', '10,40 12-21 * * *', $job$
   select net.http_post(
     url := 'https://api.github.com/repos/georgehughes26/spending/actions/workflows/horses.yml/dispatches',
@@ -59,7 +62,14 @@ select cron.schedule('horses-results-today', '10,40 12-21 * * *', $job$
     ),
     timeout_milliseconds := 10000
   )
-  from vault.decrypted_secrets where name = 'github_sync_token';
+  from vault.decrypted_secrets
+  where name = 'github_sync_token'
+    and exists (
+      select 1 from public.horse_races r
+      where r.day = (now() at time zone 'Europe/London')::date
+        and r.sl_done_at is null
+        and r.off_at <= now() - interval '10 minutes'
+    );
 $job$);
 
 select cron.schedule('horses-train', '20 3 1 * *', $job$
@@ -90,8 +100,8 @@ select cron.schedule('horses-replay', '20 10,22 * * *', $job$
   from vault.decrypted_secrets where name = 'github_sync_token';
 $job$);
 
--- Runs the "today" results once now, so today's finished races settle straight away. A "Horses results" run should
--- show in GitHub, Actions within a minute.
+-- Runs the "today" results once now, so today's finished races settle straight away: a "Horses results" run shows in
+-- GitHub, Actions within a minute if a race is waiting for its result, and nothing starts if none is.
 do $$ begin execute (select command from cron.job where jobname = 'horses-results-today'); end $$;
 
 -- The horse timers. "runs before" counts each timer's runs up to now: 0 for horses-picks means it had never been set

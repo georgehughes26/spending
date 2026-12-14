@@ -45,6 +45,8 @@ export function spread(n, labelAt) {
 // ---- prices and terms
 
 // bet365 as bookmakers show it ('7/2'), else decimal ('4.50'); Betfair always decimal ('4.2').
+// A runner's silk image (horse_runners.silk, Sporting Life's silk_filename).
+export const silkUrl = (file) => (file ? `https://www.sportinglife.com/images/silks/${encodeURIComponent(file)}` : null)
 export const odds = (dec, frac) => frac || (dec == null ? null : Number(dec).toFixed(2))
 export const exchange = (v) => (v == null ? null : Number(v).toLocaleString('en-GB', { maximumFractionDigits: 2 }))
 

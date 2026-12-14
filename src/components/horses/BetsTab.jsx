@@ -142,7 +142,7 @@ function NextBetCard({ bets, extras, today }) {
           {cd}
         </div>
         <div className="mt-3.5 flex items-center gap-2.5">
-          <Cloth cloth={extras.get(pairKey(next))?.runner?.cloth} />
+          <Cloth cloth={extras.get(pairKey(next))?.runner?.cloth} silk={extras.get(pairKey(next))?.runner?.silk} />
           <div className="min-w-0">
             <div className="truncate text-base font-semibold">{next.horse}</div>
             <div className="truncate text-[13px] text-[#9BA1AE]">
@@ -325,7 +325,7 @@ function BetRow({ bet, extra, now, plKey }) {
         className="gh-row flex w-full cursor-pointer flex-wrap items-center gap-x-2.5 gap-y-2.5 px-4 py-3.5 text-left md:flex-nowrap md:gap-4 md:px-6"
       >
         <span className="gh-num w-11 shrink-0 font-semibold md:w-12">{offTime(bet)}</span>
-        <Cloth cloth={runner?.cloth} />
+        <Cloth cloth={runner?.cloth} silk={runner?.silk} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[15px] font-semibold">{bet.horse}</span>
           <span className="mt-0.5 block truncate text-[13px] text-[#9BA1AE]">{raceLine(bet)}</span>

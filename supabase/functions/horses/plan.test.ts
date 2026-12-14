@@ -1,7 +1,7 @@
 // Tests for plan.ts with a fake board and Betfair books. Runs with Node 23.6+ (no packages):
 //   node supabase/functions/horses/plan.test.ts
 import {
-  coverage, distanceOf, due, eachWay, isHandicap, jumpsType, matchBoard, matchRunners, norm, planRaces, priceRows,
+  coverage, distanceOf, due, eachWay, isDue, isHandicap, jumpsType, matchBoard, matchRunners, norm, planRaces, priceRows,
   requestsForDay, slots, uk, ukAt, type Race, type Runner, type Snap,
 } from './plan.ts'
 
@@ -59,6 +59,21 @@ p = due(at('2026-12-13T13:05:00Z'), races, [])
 check('...with a missed 13:00 taken with it', p.slot === '1300' && eq(p.t10, ['1.2']), p)
 p = due(at('2026-12-13T14:00:00Z'), races, [])
 check('after the last off, no half hours', p.slot === null && !p.t10.length, p)
+{
+  // every minute from the last off (13:50) to midnight: the 20:00 snapshot alone, and nothing at all when
+  // tomorrow has no jumps races (as 15 Dec)
+  const walk = (list: typeof races) => {
+    const hits: string[] = []
+    for (let t = at('2026-12-13T13:50:00Z'); t < at('2026-12-14T00:00:00Z'); t += 60000) {
+      const q = due(t, list, [])
+      if (isDue(q)) hits.push(uk(t).hhmm + (q.eve ? ' eve' : '') + (q.slot ? ' ' + q.slot : '') + (q.t10.length ? ' t10' : ''))
+    }
+    return hits
+  }
+  const withTomorrow = walk(races)
+  check('after the last off, only the 20:00 one (its window, taken once)', withTomorrow.length === 10 && withTomorrow.every((h) => h.endsWith(' eve')) && withTomorrow[0] === '20:00 eve', withTomorrow)
+  check('...and nothing at all with no racing tomorrow', walk(races.slice(0, 3)).length === 0, walk(races.slice(0, 3)))
+}
 p = due(at('2026-12-13T20:00:00Z'), races, [])
 check('20:00: tomorrow\'s races', p.eve === true && p.eveDay === '2026-12-14', p)
 p = due(at('2026-12-13T20:00:00Z'), races.slice(0, 3), [])
@@ -87,7 +102,10 @@ check('no races, no requests', requestsForDay('2026-12-25', races).total === 0)
 // ---- names, types
 check('norm drops the country and punctuation', norm("Cobbler's Lad (IRE)") === 'cobblerslad' && norm('COBBLERS LAD') === 'cobblerslad')
 check('jumps types from Betfair', jumpsType('Chase', '') === 'chase' && jumpsType('Steeple', '') === 'chase' && jumpsType('Hurdle', '') === 'hurdle' &&
-  jumpsType('NH Flat', '') === 'nh flat' && jumpsType('Bumper', '') === 'nh flat' && jumpsType('Flat', '2m NHF') === null)
+  jumpsType('NH Flat', '') === 'nh flat' && jumpsType('Bumper', '') === 'nh flat')
+check("...and the market name when Betfair's type is wrong or missing (Plumpton's 15:30 bumper, 14 Dec)",
+  jumpsType('Flat', '2m Mares NHF') === 'nh flat' && jumpsType('NO_VALUE', '2m Hcap Hrd') === 'hurdle' &&
+  jumpsType('NO_VALUE', '3m Hcap Chs') === 'chase' && jumpsType('Flat', '7f Hcap') === null && jumpsType('NO_VALUE', '1m Mdn Stks') === null)
 check('...or the market name', jumpsType(null, '2m4f Hcap Chs') === 'chase' && jumpsType(null, '2m Nov Hrd') === 'hurdle' && jumpsType(null, '2m NHF') === 'nh flat' &&
   jumpsType(null, '7f Hcap') === null)
 check('handicap and distance from the name', isHandicap('2m4f Hcap Chs') && !isHandicap('2m Nov Hrd') && distanceOf('2m4f Hcap Chs') === '2m4f' && distanceOf('Hcap Chs') === null)

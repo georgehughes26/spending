@@ -146,6 +146,30 @@ st = Snaps({})
 check("no snapshot at all: waits, then gives up",
       picks.wait_for_prices(st, date(2026, 12, 14), "0930", wait_min=2, sleep=naps.append) == (None, None) and len(naps) == 4, naps)
 
+# ---- a day with no GB jumps racing (15 Dec 2026): no waiting for a snapshot, a clean run saying so
+class NoRacing:
+    def __init__(self):
+        self.asked, self.saved = [], []
+
+    def get(self, table, params):
+        self.asked.append(table)
+        return []
+
+    def upsert(self, table, rows, on_conflict):
+        self.saved.append((table, rows))
+
+
+nr = NoRacing()
+argv, store_fn = sys.argv, picks.supa.store
+sys.argv, picks.supa.store = ["picks.py", "--label", "0930", "--day", "2026-12-15"], lambda: nr
+try:
+    rc = picks.main()
+finally:
+    sys.argv, picks.supa.store = argv, store_fn
+check("no racing: done at once, the run saved as 'no races', no snapshot waited for",
+      rc == 0 and "horse_snapshots" not in nr.asked and nr.saved and nr.saved[-1][0] == "horse_pick_runs"
+      and nr.saved[-1][1][0]["note"] == "no races" and nr.saved[-1][1][0]["picks"] == 0, (rc, nr.asked, nr.saved))
+
 # ---- which days the history adds
 m = {"seed_through": "2026-12-12", "days": {"2026-12-13": {"complete": True}, "2026-12-14": {"complete": False}}}
 check("history: after the seed, skipping complete days",

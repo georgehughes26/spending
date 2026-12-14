@@ -245,13 +245,16 @@ def price_row(p):
 
 
 def fetch_cards(web, day, races, priced):
-    """{our race_id: card} for our races with prices, and {Sporting Life race id: going}."""
+    """{our race_id: card} for our races with prices, {Sporting Life race id: going}, and Sporting Life's GB jumps
+    races (not abandoned) that none of the day's races matched: races Betfair's list left out, so never priced."""
     status, content = web.get("%s/racing/results/%s" % (res.SL, day.isoformat()))
     if status != 200:
         raise RuntimeError("Sporting Life's day page said %s" % status)
     sl = res.sl_day(content) or []
     status, content = web.get("%s/racing/racecards/%s" % (res.SL, day.isoformat()))
     going = going_map(content) if status == 200 else {}
+    ours = {x["race_id"] for x in res.match_races(sl, races).values()}
+    missing = [x for x in sl if x["race_id"] not in ours and not x["abandoned"]]
     matched = res.match_races(sl, {k: r for k, r in races.items() if k in priced})
     cards = {}
     for race_id, x in matched.items():
@@ -262,7 +265,7 @@ def fetch_cards(web, day, races, priced):
         race = ((nd or {}).get("props", {}).get("pageProps", {}) or {}).get("race")
         if race and race.get("rides"):
             cards[race_id] = race
-    return cards, going
+    return cards, going, missing
 
 
 def model_files(store):
@@ -367,6 +370,14 @@ def main():
         print("%s %s: already made (%d picks)." % (day, label, done[0]["picks"]))
         return 0
 
+    if not store.get("horse_races", {"day": "eq." + day.isoformat(), "select": "race_id", "limit": "1"}):
+        # no GB jumps racing today (15 Dec 2026 had none): no snapshot will come, so don't wait for one
+        print("%s %s: no GB jumps races today, so no picks." % (day, label))
+        if not args.dry_run:
+            store.upsert("horse_pick_runs", [dict(day=day.isoformat(), pick_time=label, made_at=now.isoformat(), picks=0,
+                                                  races=0, note="no races")], "day,pick_time")
+        return 0
+
     used, taken_at = wait_for_prices(store, day, label)
     if not used:
         print("%s %s: no snapshot of prices, so no picks." % (day, label))
@@ -394,7 +405,12 @@ def main():
 
     import pandas as pd
     t0 = time.time()
-    cards, going = fetch_cards(res.Web(delay=1.5), day, races, priced)
+    cards, going, missing = fetch_cards(res.Web(delay=1.5), day, races, priced)
+    if not args.dry_run:      # each runner's silk, for the page (the results add them for every race too)
+        res.save_silks(store, [x for race_id, card in cards.items()
+                               for x in res.silk_rows(race_id, res.match_rides(card.get("rides") or [], ours.get(race_id, [])), ours.get(race_id, []))])
+    for x in missing:     # never priced, so never scored: counted, so a gap in Betfair's list shows
+        skip["sl:" + x["race_id"]] = "not in Betfair's race list"
     t1 = time.time()
     (races_file, runners_file), (win, place, meta) = model_files(store)
     R_hist, U_hist = history_before(pd.read_parquet(races_file), pd.read_parquet(runners_file), day)

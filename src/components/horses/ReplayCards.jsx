@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { LIVE_PICK_TIME, betStatus, bestPickTime, byOff, checkedDays, count, dayName, labelName, labelRank, odds, offTime, shortDay } from '../../lib/horses'
 import { C, Chip, Panel, StatusPill, plColor, useMoney } from '../greyhounds/ui'
-import { EwPill } from './ui'
+import { Cloth, EwPill } from './ui'
 
 // The replay (horses/replay.py, ~/horses/REPLAY_SPEC.md): every price snapshot of each day scored as the live 09:30
 // picks are, from that snapshot's prices, and settled at its bet365 price with Best Odds Guaranteed. Only days whose
@@ -143,6 +143,7 @@ function ReplayPick({ r }) {
   return (
     <div className="min-w-0 rounded-xl border border-[#1E2129] bg-[#0D0F13] px-3 py-2.5">
       <div className="flex items-center gap-2">
+        <Cloth cloth={r.cloth} silk={r.silk} compact />
         <span className="truncate text-[13px] font-semibold">{r.horse}</span>
         <span className="ml-auto shrink-0"><EwPill stake={r.stake} /></span>
       </div>

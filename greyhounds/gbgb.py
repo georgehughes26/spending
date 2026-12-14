@@ -89,13 +89,9 @@ def save_meeting(con, data):
     return saved
 
 
-# Racing Post / Betfair track name -> GBGB track name, only where they differ.
-# morning.py warns about any track with no GBGB history: add it here if the names don't match.
-TRACK_ALIASES = {}
-
-
-def gb_track(rp_name):
-    return TRACK_ALIASES.get(rp_name, rp_name)
+# Racing Post / Betfair track name -> GBGB track name: kept in db.py, so db.gbgb_race matches races the same way.
+TRACK_ALIASES = db.TRACK_ALIASES
+gb_track = db.gb_track
 
 
 def have_day(con, day):
@@ -183,7 +179,7 @@ def settle_live(con, day):
                 except ValueError:
                     continue  # no start time (a trial): nothing to match
                 best = min(cands, key=lambda c: abs((datetime.strptime(c["race_dt"], fmt) - dt).total_seconds()))
-                if abs((datetime.strptime(best["race_dt"], fmt) - dt).total_seconds()) > 120:
+                if abs((datetime.strptime(best["race_dt"], fmt) - dt).total_seconds()) > db.GBGB_MATCH_S:
                     continue
                 ran = json.dumps(who_ran(runners))
                 prev = con.execute("SELECT source, ran FROM outcomes WHERE race_id=?", (best["race_id"],)).fetchone()

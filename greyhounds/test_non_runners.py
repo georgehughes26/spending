@@ -113,7 +113,10 @@ cases["n6"] = ("bet365: our dog won (name in another case): won at 6/4", "won", 
 bet("n7", "19:30", b365=(3.0, "2/1")); betfair("n7", 1, "Other Dog (res)")
 cases["n7"] = ("Betfair: a reserve won from our trap: void", "void", 0.0, 0.0)
 bet("n8", "19:40", b365=(3.0, "2/1")); betfair("n8", 1, "Dog n8 (res)")
-cases["n8"] = ("Betfair: our dog was the reserve, and won: won at bet365", "won", 2.0, None)
+cases["n8"] = ("Betfair: our dog was the reserve, and won: won at bet365, and at its price for the SP total until the SP is in",
+               "won", 2.0, 2.0)
+bet("ne", "20:10"); betfair("ne", 1, "Dog ne")
+cases["ne"] = ("Betfair: a winner with no bet365 price and no SP yet: no figure at either price until the SP is in", "won", None, None)
 bet("n9", "19:50", b365=(3.0, "2/1")); b365("n9", 1, 1, "Trap 1", "2/1", 3.0)
 cases["n9"] = ("bet365: a placing with no name isn't another dog: won", "won", 2.0, 2.0)
 bet("na", "20:00", b365=(3.0, "2/1")); b365("na", 2, 1, "B Dog", "2/1", 3.0); b365("na", 3, 2, "C Dog", "3/1", 4.0)
@@ -143,7 +146,7 @@ check("picks: our own win on the day counts", out["n6"]["status"] == "settled" a
       (out["n6"]["status"], out["n6"]["model_units"]))
 
 # ---------------------------------------------------------------- GBGB: who ran is saved with the result
-race("s1", "21:00"); race("s2", "21:15")
+race("s1", "21:00"); race("s2", "21:15"); race("s3", "21:30")
 con.execute("""INSERT INTO outcomes(race_id, winner_trap, winner_name, winner_sp, n_winners, source)
                VALUES('s1', 2, 'Ran Dog', '2/1', 1, 'gbgb')""")   # settled before who ran was saved
 
@@ -163,6 +166,8 @@ fake = [{"trackName": "Romford", "races": [
                          gb_dog(3, 13, "Third Dog", 2, "3/1"), gb_dog(4, 14, "Fourth Dog", 3, "4/1"),
                          gb_dog(5, 15, "Fifth Dog", 4, "5/1"), gb_dog(6, 16, "Sixth Dog", 5, "6/1")]),
     gb_race(2, "21:15", [gb_dog(t, 20 + t, "Dog %d" % t, t, "%d/1" % t) for t in range(1, 7)]),
+    gb_race(3, "21:30", [gb_dog(1, 31, "DH One", 1, "2/1"), gb_dog(2, 32, "DH Two", 1, "5/2")]
+            + [gb_dog(t, 30 + t, "Dog 3%d" % t, t, "%d/1" % t) for t in range(3, 7)]),
 ]}]
 gbgb.meetings_on = lambda day: [(1, "Romford")]
 gbgb._get = lambda path, params, cache_ok: fake
@@ -175,6 +180,26 @@ check("GBGB: a race settled before gets who ran, and nothing else changes",
 check("GBGB: a new official result has who ran", s2["source"] == "gbgb" and len(json.loads(s2["ran"])["ran"]) == 6, dict(s2))
 check("GBGB: the dog listed with no result didn't run", db.didnt_run(con, "s1", 1, "Gone Dog") is True)
 check("GBGB: the winner ran", db.didnt_run(con, "s1", 2, "Ran Dog") is False)
+
+# ---------------------------------------------------------------- GBGB's copy of our race: a loser's SP, a dead heat
+# Our live races have no results of their own in runs (the job settles from GBGB alone): GBGB's copy ('g' + its id)
+# has every dog's SP. Saturday 12 Dec's losers showed no SP because only our race's own rows were looked at.
+
+
+def pick(race_id, trap, name, created=DAY + " 07:45"):
+    con.execute("""INSERT INTO picks(race_id, source, mode, trap, name, score, margin, version, created, coverage)
+                   VALUES(?,?,?,?,?,?,?,?,?,?)""", (race_id, "model", "live", trap, name, 0.45, 0.1, "v4", created, 1.0))
+
+
+check("GBGB: our race is matched to its copy", db.gbgb_race(con, "s2") == "g2" and db.gbgb_race(con, "s3") == "g3"
+      and db.gbgb_race(con, "n1") is None, (db.gbgb_race(con, "s2"), db.gbgb_race(con, "s3")))
+pick("s2", 3, "Dog 3"); pick("s3", 2, "DH Two")
+got = {b["race_id"]: b for b in bets.rows(con)}
+l, dh = got["s2"], got["s3"]
+check("bets: a loser's official SP comes from GBGB's copy of the race",
+      (l["status"], l["bookie_sp"], l["bookie_sp_text"], l["pl_bookie"]) == ("lost", 4.0, "3/1", -1), dict(l))
+check("bets: a dead heat's second winner is found in GBGB's copy: half the stake at 5/2, half lost",
+      (dh["status"], dh["bookie_sp"], dh["pl_bookie"]) == ("won", 3.5, 0.75), dict(dh))
 
 # a day whose official results have no who ran is asked about once more
 asked = []

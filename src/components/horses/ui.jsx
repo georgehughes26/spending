@@ -1,20 +1,46 @@
 import { useState } from 'react'
 import { C, useMoney } from '../greyhounds/ui'
+import { silkUrl } from '../../lib/horses'
 
 // The Horses page uses the Greyhounds page's pieces and look (../greyhounds/ui.jsx, greyhounds.css). These are
 // the few a horse needs that a dog doesn't.
 
-// The saddle-cloth number, in the square a dog's trap sits in.
-export function Cloth({ cloth, size = 28 }) {
-  if (!cloth) return <span className="inline-block shrink-0" style={{ width: size }} aria-hidden="true" />
+// The horse's silk (Sporting Life's image) with its saddle-cloth number in the corner, as a dog's trap colour and
+// number. Without a silk (or one that won't load), the number in the square a dog's trap sits in, in the same
+// footprint so names line up down a list. compact: the smaller size, for the pick cards.
+export function Cloth({ cloth, silk, compact = false }) {
+  const [broken, setBroken] = useState(null)
+  const src = silkUrl(silk)
+  const box = compact ? 'h-[25px] w-[34px]' : 'h-8 w-11'
+  if (src && broken !== src) {
+    return (
+      <span role="img" aria-label={cloth ? `Silks, number ${cloth}` : 'Silks'} className={`relative mr-1 inline-flex shrink-0 items-center justify-center ${box}`}>
+        <img src={src} alt="" loading="lazy" decoding="async" onError={() => setBroken(src)} className={`${box} object-contain`} />
+        {cloth ? (
+          <span
+            className={`gh-num absolute -right-1 -bottom-1 inline-flex items-center justify-center rounded-[5px] bg-[#E8EAF0] px-1 font-bold text-[#0B0C0F] shadow-[0_0_0_2px_#111318] ${
+              compact ? 'h-[15px] min-w-[15px] text-[10px]' : 'h-[17px] min-w-[17px] text-[11px]'
+            }`}
+          >
+            {cloth}
+          </span>
+        ) : null}
+      </span>
+    )
+  }
+  const size = compact ? 24 : 28
   return (
-    <span
-      role="img"
-      aria-label={`Number ${cloth}`}
-      className="gh-num inline-flex shrink-0 items-center justify-center rounded-[7px] bg-[#1A1D24] text-sm font-bold text-[#E8EAF0] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.10)]"
-      style={{ width: size, height: size }}
-    >
-      {cloth}
+    <span className={`mr-1 inline-flex shrink-0 items-center justify-center ${box}`} aria-hidden={cloth ? undefined : 'true'}>
+      {cloth ? (
+        <span
+          role="img"
+          aria-label={`Number ${cloth}`}
+          className="gh-num inline-flex items-center justify-center rounded-[7px] bg-[#1A1D24] text-sm font-bold text-[#E8EAF0] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.10)]"
+          style={{ width: size, height: size }}
+        >
+          {cloth}
+        </span>
+      ) : null}
     </span>
   )
 }

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { byOff, count, dayName, labelShort, odds, offTime, pairKey, pickLabel, priceLine } from '../../lib/horses'
 import { Panel } from '../greyhounds/ui'
 import ReplayCards from './ReplayCards'
-import { EwPill, Sparkline } from './ui'
+import { Cloth, EwPill, Sparkline } from './ui'
 
 const PAGE = 20
 
@@ -47,8 +47,9 @@ function PickPricesCard({ bets, extras, today }) {
             className="gh-row flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[#1A1D24] px-4 py-3 md:flex-nowrap md:px-6"
           >
             <span className="w-full min-w-0 md:order-1 md:w-auto md:flex-1">
-              <span className="flex items-baseline gap-2">
+              <span className="flex items-center gap-2">
                 <span className="gh-num shrink-0 font-semibold">{offTime(first)}</span>
+                <Cloth cloth={extra?.runner?.cloth} silk={extra?.runner?.silk} compact />
                 <span className="truncate font-semibold">{first.horse}</span>
                 <span className="gh-num ml-auto shrink-0 text-[13px] md:hidden">
                   <span className="font-[Inter,ui-sans-serif,sans-serif] text-xs text-[#6E7584]">SP </span>

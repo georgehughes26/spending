@@ -21,14 +21,15 @@ The GitHub jobs are started by pg_cron (`supabase/horses_jobs_timer.sql`), as th
 GitHub's own timer skips most runs in this repo.
 
 **The Edge Function**, each minute:
-- **Race list, every 30 minutes:** saves Betfair's list of today's GB jumps races and runners (`horse_races`, `horse_runners`). From 19:00 UK it saves tomorrow's too.
+- **Race list, every 30 minutes:** saves Betfair's list of today's GB jumps races and runners (`horse_races`, `horse_runners`). From 19:00 UK it saves tomorrow's too. A race counts as jumps if Betfair's race type says chase, hurdle or NH flat, or else if the market name does (`Chs`, `Hrd`, `NHF`, `Hunt`). Betfair marks some bumpers `Flat`, so the name has to be checked as well. The log counts the win markets left out, by race type.
 - **Snapshots:** when one is due, it asks MoviOdds once for bet365's whole horse board and Betfair for each race's win and place prices. It saves one row per runner in `horse_prices`. At the pick times (09:30, 11:00) it also asks for bet365.com's board, for the UK each-way terms. The snapshots are:
   - every half hour from 08:01 to the last off (`0801`, `0830` … `0930` … `1100` …);
   - one 10 minutes before each off (`T-10`);
   - one at 20:00 for tomorrow's races (`eve`).
 
-  Snapshots that fall in the same minute share one request.
-- **Results, every 5 minutes:** Betfair's same-day results for finished races (winner, placed, non-runners, BSPs) go to `horse_results`.
+  Snapshots that fall in the same minute share one request. After the day's last off nothing more is taken except
+  the 20:00 one, and that only runs if tomorrow has races in the list.
+- **Results, every 5 minutes:** Betfair's same-day results for finished races (winner, placed, non-runners, BSPs) go to `horse_results`. It only asks Betfair while a race that has gone off has no result yet.
 
 **The morning job** has three steps:
 1. `results.py` adds Sporting Life's positions (or PU, F, UR, NR), SPs and comments, plus Betfair's daily files (BSP for win and place, `morningwap`). It keeps the raw files in Storage (bucket `horses`), including the results of GB jumps races Betfair didn't list. It retries any day still missing something, up to 5 days back.
@@ -36,13 +37,17 @@ GitHub's own timer skips most runs in this repo.
 3. `settle.py` settles every pick whose result is in, in `horse_bets` and the replay's `horse_replay`.
 
 **During the day**, every 30 minutes, the same workflow with "today" fetches Sporting Life's results for today's
-races that went off at least 10 minutes ago, then settles. So a pick settles within about half an hour of its race,
+races that went off at least 10 minutes ago, then settles. pg_cron only starts it while one of those races still has
+no Sporting Life result, so it stops once the day's results are all in. So a pick settles within about half an hour of its race,
 with Sporting Life's result and SP and Betfair's BSP from the Edge Function. Betfair's daily files and the model's
 history wait for the next morning.
 
 **The picks**, at 09:33 UK:
-1. Wait for the 09:30 snapshot. If it failed twice, use the half hour before.
+1. Wait for the 09:30 snapshot. If it failed twice, use the half hour before. If there are no GB jumps races today,
+   save the run with the note `no races` and stop.
 2. Read Sporting Life's card for each race, and the going from its racecards page. Race pages leave the going empty until the result.
+   A GB jumps race on Sporting Life that isn't in Betfair's list is logged in the run's `skipped` as "not in Betfair's
+   race list", so a missing race shows up. Each runner's silk file name goes to `horse_runners.silk`.
 3. Add today's runners to the history, build the features, and score with the saved models. Nothing is trained here.
 4. Save the picks to `horse_bets`, every scored runner to `horse_scores`, and the run itself to `horse_pick_runs`.
 5. Save what it read besides the prices to Storage (`inputs/<day>_0930.json.gz`): Sporting Life's cards and going as
@@ -195,6 +200,15 @@ Stop them: `select cron.unschedule('horses-picks');` (or `horses-results`, `hors
 Watch it: `select * from horse_replay_days order by day desc;` and
 `select label, races_scored, picks, skipped from horse_replay_runs where day = '2026-12-14' order by taken_at;`.
 
+## Setup for the silks (once)
+
+1. SQL Editor: run `supabase/migration_horses_silks.sql` (adds `horse_runners.silk`).
+2. Optional: run `supabase/horses_silks_14dec.sql` to fill in 14 Dec's Plumpton silks, which ran before the column was there.
+
+From then on the 09:30 picks and the results job save them. Before step 1 they print a pointer to the migration and
+carry on, and the page shows the cloth number instead. The images come from Sporting Life
+(`https://www.sportinglife.com/images/silks/<file>`).
+
 ## Tests
 
 ```
@@ -225,6 +239,10 @@ out. Betfair's morning price stands in for the snapshot, and bet365's price is l
   - `score.py`, trained, saved, reloaded and scored, gives exactly live_ew's numbers on both days.
   - So does the live path in `check_live.py`: cards without results, the snapshot price in place of morningwap, and features built with today's runners added. It also runs `picks.main()` and settles: 11 Dec −0.68u and −0.65u (as live_ew), 12 Dec +1.25u (Cobbler's Lad at 2u each-way, confidence 10).
 - **One fix to the research features:** `features.py` sorted the winning times for the speed standards with an unstable sort. Same-day races came out in an arbitrary order that changed as the data grew. Adding one day to the history changed 11,169 of 253,620 past speed figures, by up to 55 lbs. With daily rebuilds they would never settle, and they'd differ between training and scoring. A stable sort fixes it (0 changes). The spec's reference picks are the same with the fix.
+- **The missing race on 14 Dec:** Plumpton had 7 races, and the 09:30 picks scored 6. The 15:30, a mares' NH flat
+  race, wasn't in our list: Betfair gave it the race type `Flat`, and the race list took that as final without looking
+  at the name (`2m Mares NHF`). Fixed: the name decides when the race type isn't a jumps type. Its prices that day
+  weren't logged and can't be got back.
 - **Going:** Sporting Life's race pages show no going until the result. The racecards page (`/racing/racecards/<day>`) has it for every race, so the picks take it from there. `horse_pick_runs.going_found` counts the races that got it.
 
 - **bet365.com or .com.au:** the check on 13 Dec compared the two boards:

@@ -474,12 +474,55 @@ def save_pick(con, race_id, source, mode, trap, name, score=None, margin=None, v
 
 # ------------------------------------------------------------ odds
 
+# Racing Post / Betfair track name -> GBGB track name, only where they differ. morning.py warns about any track with no
+# GBGB history: add it here if the names don't match.
+TRACK_ALIASES = {}
+GBGB_MATCH_S = 120   # our race and a GBGB race are the same race at the same track off within this many seconds
+
+
+def gb_track(rp_name):
+    return TRACK_ALIASES.get(rp_name, rp_name)
+
+
+def gbgb_race(con, race_id):
+    """GBGB's copy of our race: the race gbgb.save_meeting stored as 'g' + GBGB's id, with every dog's position and
+    official SP. Our live races have no results of their own in runs (the job settles from GBGB alone), so a loser's
+    SP, or a second winner of a dead heat, is found there. The same track, off within GBGB_MATCH_S seconds, as
+    gbgb.settle_live matches them. None until GBGB's result is in."""
+    if str(race_id).startswith("g"):
+        return race_id
+    r = con.execute("SELECT race_dt, track FROM races WHERE race_id=?", (race_id,)).fetchone()
+    if not r or not r["race_dt"] or not r["track"]:
+        return None
+    fmt = "%Y-%m-%d %H:%M"
+    try:
+        at = datetime.strptime(r["race_dt"][:16], fmt)
+    except ValueError:
+        return None
+    want = gb_track(r["track"]).lower()
+    best, gap = None, GBGB_MATCH_S + 1
+    for c in con.execute("SELECT race_id, race_dt, track FROM races WHERE race_id LIKE 'g%' AND substr(race_dt,1,10)=?",
+                         (r["race_dt"][:10],)):
+        if (c["track"] or "").lower() != want:
+            continue
+        try:
+            d = abs((datetime.strptime(c["race_dt"][:16], fmt) - at).total_seconds())
+        except ValueError:
+            continue
+        if d < gap:
+            best, gap = c["race_id"], d
+    return best
+
+
 def dead_heat_winner(con, race_id, trap):
     """outcomes keeps only one winner of a dead heat (winner_trap). Did this trap win too? Checks its own
-    finishing position in runs, or dead_heats for races whose runs seed.py has trimmed. Returns a row
-    whose [0] is that dog's own bookmaker SP, or None if it didn't win."""
-    return (con.execute("SELECT sp FROM runs WHERE race_id=? AND trap=? AND pos=1", (race_id, trap)).fetchone()
-            or con.execute("SELECT sp FROM dead_heats WHERE race_id=? AND trap=?", (race_id, trap)).fetchone())
+    finishing position in runs (our race's, else GBGB's copy of it), or dead_heats for races whose runs seed.py
+    has trimmed. Returns a row whose [0] is that dog's own bookmaker SP, or None if it didn't win."""
+    for rid in dict.fromkeys((race_id, gbgb_race(con, race_id))):
+        r = rid and con.execute("SELECT sp FROM runs WHERE race_id=? AND trap=? AND pos=1", (rid, trap)).fetchone()
+        if r:
+            return r
+    return con.execute("SELECT sp FROM dead_heats WHERE race_id=? AND trap=?", (race_id, trap)).fetchone()
 
 
 def chance_pct(score):

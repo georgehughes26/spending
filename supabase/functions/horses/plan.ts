@@ -297,13 +297,15 @@ export function coverage(board: any[], races: Race[], runners: Runner[]) {
 }
 
 // Betfair's race type -> ours: 'chase', 'hurdle' or 'nh flat'; null for anything that isn't jumps. Betfair's
-// raceType first, else the market name ('2m4f Hcap Chs', '2m Nov Hrd', '2m NHF').
+// raceType when it names a jumps race, else the market name ('2m4f Hcap Chs', '2m Nov Hrd', '2m NHF'). The name
+// has the last word because raceType isn't always a jumps type on a jumps race ('NO_VALUE' when Betfair hasn't
+// mapped one): Plumpton's 15:30 NH flat race on 14 Dec was left out of the list that way. A flat race's name never
+// says Chs, Hrd or NHF.
 export function jumpsType(raceType: unknown, name: unknown) {
   const t = String(raceType ?? '').toLowerCase()
   if (/chase|steeple|cross country/.test(t)) return 'chase'
   if (/hurdle/.test(t)) return 'hurdle'
   if (/bumper|nh flat/.test(t)) return 'nh flat'
-  if (t) return null
   const n = String(name ?? '')
   if (/\b(chs|chase)\b/i.test(n)) return 'chase'
   if (/\b(hrd|hurdle)\b/i.test(n)) return 'hurdle'

@@ -298,6 +298,7 @@ def sporting_life(store, web, day, races, runners, now, today=False):
         rides = match_rides(race.get("rides") or [], ours)
         rows = [ride_row(race_id, r, rides[r["selection_id"]], stamp) for r in ours if r["selection_id"] in rides]
         store.upsert("horse_results", rows, "race_id,selection_id")
+        save_silks(store, silk_rows(race_id, rides, ours))
         nr = [{"race_id": race_id, "selection_id": r["selection_id"], "nonrunner": True} for r in rows if r["pos_text"] == "NR"]
         store.upsert("horse_results", nr, "race_id,selection_id")
         rs = race.get("race_summary") or {}
@@ -325,6 +326,29 @@ def sporting_life(store, web, day, races, runners, now, today=False):
 
 
 # ---- Supabase
+
+SILKS = "https://www.sportinglife.com/images/silks/"   # + silk_filename: the page shows each horse's silk
+
+
+def silk_rows(race_id, rides, ours):
+    """horse_runners rows with each runner's silk (Sporting Life's silk_filename), for the rides matched to ours:
+    rides = {selection_id: ride}, as match_rides gives."""
+    horse = {r["selection_id"]: r["horse"] for r in ours}
+    return [{"race_id": race_id, "selection_id": sel, "horse": horse[sel], "silk": y["silk_filename"]}
+            for sel, y in rides.items() if sel in horse and y.get("silk_filename")]
+
+
+def save_silks(store, rows):
+    """The silks onto horse_runners. Never stops a job: False if the column isn't there yet."""
+    if not rows:
+        return True
+    try:
+        store.upsert("horse_runners", rows, "race_id,selection_id")
+        return True
+    except supa.Failed:
+        print("Silks not saved: horse_runners has no silk column yet (supabase/migration_horses_silks.sql).")
+        return False
+
 
 def patch_race(store, race_id, patch):
     store._call("PATCH", "/rest/v1/horse_races", {"race_id": "eq." + race_id}, patch, {"Prefer": "return=minimal"})

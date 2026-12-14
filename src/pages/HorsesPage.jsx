@@ -61,15 +61,44 @@ const TABS = [
   { value: 'how', label: 'How it works' },
 ]
 
-// "Live · prices checked 11:00": the newest bet365 snapshot that worked today.
-function LiveDot({ snapshot, today }) {
-  const seen = snapshot?.last?.day === today ? ukClock(snapshot.last.taken_at) : null
+// Where the day is: racing on (until its last off), finished, or no GB jumps racing at all.
+function dayState(snapshot, now) {
+  if (snapshot?.races === 0) return 'none'
+  return snapshot?.lastOff != null && now >= snapshot.lastOff ? 'finished' : 'live'
+}
+
+const Clock = ({ children }) => <span className="gh-num">{children}</span>
+
+// The status line. While racing: "Live · prices checked 14:50", the newest snapshot of today's races. After the last
+// off: "Racing finished · last prices 14:50", or once tomorrow's 20:00 snapshot is in, "Racing finished · tomorrow's
+// prices checked 20:00". No racing: "No GB jumps racing today", with tomorrow's 20:00 snapshot the same way.
+function LiveDot({ snapshot, today, now }) {
+  const at = (r) => (r?.day === today ? ukClock(r.taken_at) : null)
+  const seen = at(snapshot?.last)
+  const eve = at(snapshot?.eve)
+  const state = dayState(snapshot, now)
+  let text
+  if (state === 'live') text = seen ? <>Live · prices checked <Clock>{seen}</Clock></> : 'Live · bet365 prices from 8am'
+  else {
+    const head = state === 'none' ? 'No GB jumps racing today' : 'Racing finished'
+    text = eve ? <>{head} · tomorrow’s prices checked <Clock>{eve}</Clock></> : seen ? <>{head} · last prices <Clock>{seen}</Clock></> : head
+  }
   return (
     <div className="flex items-center gap-2 text-[13px] text-[#9BA1AE]">
-      <span className="h-2 w-2 rounded-full bg-[#3DDC97] shadow-[0_0_0_4px_rgb(61_220_151/0.15)]" aria-hidden="true" />
-      <span>{seen ? <>Live · prices checked <span className="gh-num">{seen}</span></> : 'Live · bet365 prices from 8am'}</span>
+      <span
+        className={`h-2 w-2 rounded-full ${state === 'live' ? 'bg-[#3DDC97] shadow-[0_0_0_4px_rgb(61_220_151/0.15)]' : 'bg-[#6E7584]'}`}
+        aria-hidden="true"
+      />
+      <span>{text}</span>
     </div>
   )
+}
+
+// The note when the newest snapshot failed: today's prices while racing is on, or tomorrow's 20:00 one.
+function failedNote(snapshot, now) {
+  if (snapshot?.failed === 'eve') return 'Tomorrow’s 20:00 bet365 prices didn’t come through.'
+  if (snapshot?.failed === 'day' && dayState(snapshot, now) === 'live') return 'The last bet365 price check didn’t work. It tries again at the next half hour.'
+  return null
 }
 
 // Everything the page shows, from data it's given: the page below loads it, and it can be shown with any data.
@@ -89,12 +118,10 @@ export function HorsesView({ bets, betsError, extras, extrasError, runs, runsErr
                 GB jumps each-way at bet365 · value over {RULE.two.toFixed(2)} is 2u, else 1u ·{' '}
                 {start ? `paper bets from ${shortDay(start)}` : 'paper bets from the first pick'}
               </p>
-              {snapshot?.failed && (
-                <p className="mt-1.5 text-[13px] text-[#F5B841]">The last bet365 price check didn’t work. It tries again at the next half hour.</p>
-              )}
+              {failedNote(snapshot, now) && <p className="mt-1.5 text-[13px] text-[#F5B841]">{failedNote(snapshot, now)}</p>}
             </div>
             <div className="flex w-full flex-col items-start gap-3 sm:w-auto sm:items-end">
-              <LiveDot snapshot={snapshot} today={today} />
+              <LiveDot snapshot={snapshot} today={today} now={now} />
               <Segmented tabs label="Views" items={TABS} value={tab} onChange={onTab} />
             </div>
           </div>

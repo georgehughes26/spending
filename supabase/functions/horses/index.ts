@@ -129,6 +129,13 @@ async function saveRaces(sb: Sb, now: number, withTomorrow: boolean) {
   }
   const type = (m: any) => m.description?.marketType
   const wins = markets.filter((m) => type(m) === 'WIN' && jumpsType(m.description?.raceType, m.marketName))
+  // The win markets left out, by Betfair's race type, for the log (flat racing, mostly)
+  const left: Record<string, number> = {}
+  for (const m of markets) {
+    if (type(m) !== 'WIN' || jumpsType(m.description?.raceType, m.marketName)) continue
+    const k = String(m.description?.raceType ?? 'none')
+    left[k] = (left[k] ?? 0) + 1
+  }
   const places = markets.filter((m) => type(m) === 'PLACE')
   const stamp = new Date(now).toISOString()
   const races = wins.map((m) => {
@@ -172,7 +179,9 @@ async function saveRaces(sb: Sb, now: number, withTomorrow: boolean) {
     const { error } = await sb.from('horse_runners').upsert(runners.slice(i, i + 500), { onConflict: 'race_id,selection_id' })
     if (error) throw new Error('Saving runners failed')
   }
-  return `${rows.length} jumps races (${rows.filter((r) => r.day === today).length} today), ${runners.length} runners`
+  const out = Object.entries(left).sort().map(([k, n]) => `${k} ${n}`).join(', ')
+  return `${rows.length} jumps races (${rows.filter((r) => r.day === today).length} today), ${runners.length} runners` +
+    (out ? `; left out: ${out}` : '')
 }
 
 // Races from yesterday on: just what deciding what's due needs (read every minute, so kept small), or with

@@ -136,8 +136,9 @@ export default function GreyhoundsPage() {
   const [moneyOn, setMoneyOn] = useSaved('greyhounds_money', false, (v) => v === 'true')
   const [size, setSize] = useSaved('greyhounds_unit_gbp', 10, (v) => (Number(v) > 0 ? Number(v) : 10))
   const { model, error: modelError } = useGreyhoundModel()
-  // the bets show on the Bets tab, and mark our races on the All races tab
-  const { bets, error: betsError } = useGreyhoundBets(tab !== 'how')
+  // the bets show on the Bets tab and mark our races on the All races tab; loaded on every tab, as the status line
+  // ("prices checked 13:31") comes from them and must read the same whichever tab is open
+  const { bets, error: betsError } = useGreyhoundBets(true)
   const { races, error: racesError } = useGreyhoundRaces('live', tab === 'races' ? today : null)
   const { days: pickDays, error: pickDaysError } = useGreyhoundPickDays(tab === 'races')
 

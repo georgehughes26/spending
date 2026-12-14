@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { betStatus, bogApplies, count, dayBets, isSettled, isVoid, odds, priceTotals, raceTime, runningProfit, shortDay } from '../../lib/greyhounds'
+import { betStatus, bogApplies, count, dayBets, isSettled, isVoid, odds, priceTotals, raceTime, runningProfit, shortDay, spPending } from '../../lib/greyhounds'
 import { weekday } from '../../lib/health/dates'
 import {
   C,
@@ -152,6 +152,7 @@ function Headline({ bets, test, liveStart, period, setPeriod, measure, setMeasur
   }, [bets])
 
   let points, ghost, xLabels, value, caption, stats
+  let note = null
   if (isTest) {
     const months = test.months ?? []
     // The month figures are each rounded to 0.1, so they can add up to 0.1 off the test's own total: the line
@@ -182,6 +183,7 @@ function Headline({ bets, test, liveStart, period, setPeriod, measure, setMeasur
     const t = live.totals[key]
     value = t.n ? t.pl : null
     caption = `Profit at ${m.label} since ${shortDay(liveStart)}`
+    if (t.atB365) note = `${count(t.atB365)} winner${t.atB365 === 1 ? '' : 's'} counted at bet365’s price until ${t.atB365 === 1 ? 'its SP is' : 'their SPs are'} in.`
     // Staked and Returned cover the settled bets behind the P/L, so Returned less Staked is the P/L.
     stats = [
       ['Bets', count(bets.length)],
@@ -222,6 +224,7 @@ function Headline({ bets, test, liveStart, period, setPeriod, measure, setMeasur
           >
             {pl(value ?? 0)}
           </div>
+          {note && <div className="mt-1.5 text-xs text-[#9BA1AE]">{note}</div>}
         </div>
         <dl className="mt-5 grid grid-cols-2 gap-x-7 gap-y-4 sm:flex sm:flex-wrap">
           {stats.map(([k, v]) => (
@@ -346,7 +349,7 @@ function BetRow({ bet, now, plKey }) {
   const cell = 'order-3 md:order-none'
   const detail = [
     ['bet365 (first price)', first ? `${first} at ${bet.b365_at}${bogApplies(bet) ? ' · paid at SP' : ''}` : 'not priced'],
-    ['Bookmaker SP', sp ? `${sp} · ${bet.result === 'official' ? 'official' : 'provisional'}` : nonRunner ? 'none: didn’t run' : settled ? 'to come' : 'after the race'],
+    ['Bookmaker SP', sp ? `${sp} · ${bet.result === 'official' ? 'official' : 'provisional'}` : nonRunner ? 'none: didn’t run' : spPending(bet) ? 'to come · counted at bet365’s price till then' : settled ? 'to come' : 'after the race'],
     ['Winner', bet.winner || (pill.tone === 'due' ? 'result due' : 'to run')],
     ['Stake', on ? stake(bet.stake) : `${bet.stake} unit${Number(bet.stake) === 1 ? '' : 's'}`],
   ]

@@ -148,6 +148,10 @@ check("winner: position, SP, favourite, comment", w["pos"] == 1 and w["pos_text"
       abs(w["sp"] - results.frac_to_dec(winner["betting"]["current_odds"])) < 1e-9 and w["fav"] is True and w["comment"], w)
 check("every ride matched by name", sum(1 for r in res.values() if r.get("sl_at")) == len(race["rides"]), len(res))
 check("a horse not in the race: no Sporting Life row", "777" not in res or not res["777"].get("sl_at"))
+silks = {r["selection_id"]: r.get("silk") for r in store.t["horse_runners"] if r["race_id"] == RACE}
+check("silks: each runner's from the race page, kept with its cloth number", silks[wsel] == winner["silk_filename"]
+      and sum(1 for v in silks.values() if v) == len(race["rides"]) and silks["777"] is None
+      and all("cloth" in r for r in store.t["horse_runners"]), silks)
 fw = next(r for r in win if r["selection_id"] == wsel)
 check("Betfair file: BSP, morning WAP, won", w["bf_file_bsp"] == float(fw["bsp"]) and w["morningwap"] == float(fw["morningwap"]) and w["bf_won"] is True, w)
 placed = [r["selection_id"] for r in plc if r["win_lose"] == "1"]
@@ -213,6 +217,28 @@ bet = {"selection_id": wsel, "stake": 1, "b365_price": 3.0, "handicap": False, "
 s = settle.settle(bet, r0, res)
 check("today: the pick on the winner settles with units", s and s["result"] == "won" and s["sp"] and s["pl_bog"] > 0
       and s["pl_sp"] is not None, s)
+
+# ---- the 09:30 picks count a GB jumps race Betfair's list left out (as Plumpton's 15:30 bumper on 14 Dec)
+import picks  # noqa: E402
+
+
+class DayWeb:
+    def __init__(self):
+        self.calls = []
+
+    def get(self, url):
+        self.calls.append(url)
+        return (200, read(DAY_PAGE)) if url.endswith("/racing/results/2026-12-06") else (404, b"")
+
+
+TIMES = {"Huntingdon": ["12:15", "12:45", "13:18", "13:48", "14:20", "15:00"],          # not the 15:30
+         "Kelso": ["12:05", "12:35", "13:10", "13:40", "14:10", "14:45", "15:15"]}
+ours = {"1.%s%d" % (c[0], i): {"race_id": "1.%s%d" % (c[0], i), "course": c, "off_at": "2026-12-06T%s:00+00:00" % t}
+        for c, ts in TIMES.items() for i, t in enumerate(ts)}
+web = DayWeb()
+cards, going, missing = picks.fetch_cards(web, __import__("datetime").date(2026, 12, 6), ours, set())
+check("picks: the one GB jumps race Betfair's list hadn't is found", [(x["course"], x["time"]) for x in missing] == [("Huntingdon", "15:30")]
+      and cards == {} and going == {} and len(web.calls) == 2, (missing, web.calls))
 
 # ---- pieces
 check("pos codes", results.ride_row("r", {"selection_id": "1", "horse": "x"}, {"ride_status": "RUNNER", "finish_position": 0, "casualty": {"reason": "PulledUp"}, "betting": {"current_odds": "9/1"}}, "t")["pos_text"] == "PU")

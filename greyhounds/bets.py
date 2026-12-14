@@ -10,13 +10,16 @@ Bet rule: the model's top pick at 40%+ win chance = 1 unit, 50%+ = 2 units. Race
 Prices per bet (decimal odds):
   b365       the first bet365 price seen (MoviOdds, via the Edge Function), and b365_at when it was seen
   bookie_sp  our dog's bookmaker SP, won or lost: bet365's on the day (MoviOdds, bet365_results: its SP if
-             placed with one, else its final price), until GBGB's official one (runs.sp) replaces it the morning
-             after. Only a winner's changes the units, and a winner's is always a real SP: bet365's from its
-             1st place, or GBGB's (the Edge Function never gives a winner its final price instead).
+             placed with one, else its final price), until GBGB's official one replaces it the morning after
+             (outcomes for a winner; for any dog, GBGB's copy of the race in runs, db.gbgb_race). Only a winner's
+             changes the units, and a winner's is always a real SP: bet365's from its 1st place, or GBGB's (the
+             Edge Function never gives a winner its final price instead).
 P/L in units, two ways:
   pl_b365    bet365 with Best Odds Guaranteed: a winner is paid at the bigger of the bet365 price and the
              bookmaker SP (just the bet365 price until the bookmaker SP is known), no commission
-  pl_bookie  bookmaker SP
+  pl_bookie  bookmaker SP. A winner whose SP isn't in yet (Betfair's same-day result has none) is counted at its
+             bet365 price until it is, so the bookmaker SP total has the same bets as the bet365 one; with no
+             bet365 price either, it has no figure until then.
 No Betfair SP (Dec 2026): Betfair's delayed app key never returns a projected or actual SP. The 2026 test
 (model_v4_test.json) still has Betfair SP figures, from Betfair's historic files.
 Results: GBGB's official one (outcomes) when it's in. Before that, bet365's same-day result (bet365_results),
@@ -91,9 +94,12 @@ def rows(con):
         my_sp_text, my_sp = (sp_text, bookie_sp) if (won and bookie_sp) else ("", None)
         if settled and not my_sp and not void:
             if official:
-                r = con.execute("SELECT sp FROM runs WHERE race_id=? AND trap=?", (x["race_id"], x["trap"])).fetchone()
-                if r and r[0]:
-                    my_sp_text, my_sp = r[0], db.sp_decimal(r[0])
+                # GBGB's copy of the race has every dog's SP; our race's own rows only in the backtest (Racing Post)
+                for rid in dict.fromkeys((db.gbgb_race(con, x["race_id"]), x["race_id"])):
+                    r = rid and con.execute("SELECT sp FROM runs WHERE race_id=? AND trap=? AND sp<>''", (rid, x["trap"])).fetchone()
+                    if r:
+                        my_sp_text, my_sp = r[0], db.sp_decimal(r[0])
+                        break
             else:
                 r = con.execute("SELECT sp_frac, sp FROM bet365_results WHERE race_id=? AND trap=?", (x["race_id"], x["trap"])).fetchone()
                 if r and r["sp"]:
@@ -113,7 +119,8 @@ def rows(con):
         elif void:
             bookie_pl = 0.0
         elif won:
-            bookie_pl = round(stake * ((bookie_sp - 1) * share - (1 - share)), 3) if bookie_sp else None
+            at = bookie_sp or (b365["price"] if b365 else None)    # until the SP is in: bet365's price
+            bookie_pl = round(stake * ((at - 1) * share - (1 - share)), 3) if at else None
         else:
             bookie_pl = -stake
         out.append({

@@ -168,7 +168,12 @@ export const isSettled = (bet) => bet.status === 'won' || bet.status === 'lost'
 // Our dog didn't run: the stake comes back (0 units), so the bet is left out of every total.
 export const isVoid = (bet) => bet.status === 'void'
 
-// Each price's total over the settled bets that have it: { b365: { n, won, staked, pl }, ... }.
+// A winner whose bookmaker SP isn't in yet, counted at its bet365 price in the bookmaker SP total until it is
+// (greyhounds/bets.py).
+export const spPending = (bet) => bet.status === 'won' && bet.bookie_sp == null && bet.pl_bookie != null
+
+// Each price's total over the settled bets that have it: { b365: { n, won, staked, pl, atB365 }, ... }. atB365: for
+// the bookmaker SP, the winners in it at their bet365 price until their SP is in.
 export function priceTotals(bets) {
   return Object.fromEntries(
     PRICES.map((p) => {
@@ -180,6 +185,7 @@ export function priceTotals(bets) {
           won: list.filter((b) => b.status === 'won').length,
           staked: list.reduce((t, b) => t + Number(b.stake), 0),
           pl: list.reduce((t, b) => t + hundredths(b[p.pl]), 0) / 100,
+          atB365: p.key === 'bookie' ? list.filter(spPending).length : 0,
         },
       ]
     }),

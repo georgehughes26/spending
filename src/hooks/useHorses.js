@@ -22,6 +22,28 @@ async function readAll(make) {
   }
 }
 
+// Runners' cloth numbers and silks (and with `more`, other columns), for these races and selections. The silk
+// column comes with supabase/migration_horses_silks.sql: until that's run, the runners come without it.
+let silkColumn = true
+async function readRunners(ids, sels, more = '') {
+  const query = (cols) =>
+    readAll(() => {
+      let q = supabase.from('horse_runners').select(cols).in('race_id', ids)
+      if (sels) q = q.in('selection_id', sels)
+      return q.order('race_id').order('selection_id')
+    })
+  const base = `race_id, selection_id, cloth${more}`
+  if (silkColumn) {
+    try {
+      return await query(`${base}, silk`)
+    } catch (err) {
+      if (!/silk/i.test(err.message)) throw err
+      silkColumn = false
+    }
+  }
+  return query(base)
+}
+
 function useReload(load) {
   useEffect(() => {
     load()
@@ -93,8 +115,7 @@ export function useHorseExtras(bets, enabled) {
         const ids = races.slice(i, i + 40)
         const sels = [...new Set(ids.flatMap((r) => [...want.get(r)]))]
         const [runners, results, prices] = await Promise.all([
-          readAll(() => supabase.from('horse_runners').select('race_id, selection_id, cloth, jockey, trainer')
-            .in('race_id', ids).in('selection_id', sels).order('race_id').order('selection_id')),
+          readRunners(ids, sels, ', jockey, trainer'),
           readAll(() => supabase.from('horse_results').select('race_id, selection_id, nonrunner, bf_won, bf_placed, pos, pos_text, sp, sp_frac, bsp')
             .in('race_id', ids).in('selection_id', sels).order('race_id').order('selection_id')),
           readAll(() => supabase.from('horse_prices').select('race_id, selection_id, label, taken_at, b365_win, b365_frac, nonrunner')
@@ -138,16 +159,26 @@ export function useHorsePickRuns(enabled) {
   return { runs: enabled ? state.rows : null, error: enabled ? state.error : null }
 }
 
-// The newest price snapshot that worked, and whether the one after it failed: for the "prices checked" line.
+// For the status line: today's newest snapshot of today's races (a half hour or a T-10), the 20:00 one for
+// tomorrow if it's been taken, whether the newest try failed, and today's races (how many, the last off).
 export function useHorseSnapshot() {
-  const [state, setState] = useState({ last: null, failed: false })
+  const [state, setState] = useState({ last: null, eve: null, failed: null, races: null, lastOff: null })
   const load = useCallback(async () => {
     try {
-      const rows = await read(
-        supabase.from('horse_snapshots').select('taken_at, day, ok').or('slot.is.null,slot.neq.check').order('taken_at', { ascending: false }).limit(6),
-      )
-      const last = rows.find((r) => r.ok) ?? null
-      setState({ last, failed: Boolean(rows[0] && !rows[0].ok) })
+      const today = ukDay()
+      const [rows, races] = await Promise.all([
+        read(
+          supabase.from('horse_snapshots').select('taken_at, day, ok, slot, t10, eve').eq('day', today).or('slot.is.null,slot.neq.check')
+            .order('taken_at', { ascending: false }).limit(12),
+        ),
+        read(supabase.from('horse_races').select('off_at').eq('day', today)),
+      ])
+      const last = rows.find((r) => r.ok && (r.slot || r.t10?.length)) ?? null
+      const eve = rows.find((r) => r.ok && r.eve) ?? null
+      const lastOff = races.reduce((m, r) => Math.max(m, Date.parse(r.off_at)), 0) || null
+      const newest = rows[0]
+      const failed = newest && !newest.ok ? (newest.eve && !newest.slot && !newest.t10?.length ? 'eve' : 'day') : null
+      setState({ last, eve, failed, races: races.length, lastOff })
     } catch {
       // just a status line: leave it as it was
     }
@@ -178,7 +209,17 @@ export function useHorseReplay(enabled) {
           supabase.from('horse_replay_runs').select('day, label, races, races_off, races_scored, runners_scored, picks, skipped').order('day').order('label'),
         ),
       ])
-      setState({ days, rows: rows.map((r) => ({ ...r, pick_time: r.label })), runs, error: null })
+      // each pick's cloth number and silk, for the pick cards
+      const races = [...new Set(rows.map((r) => r.race_id))]
+      const runner = new Map()
+      for (let i = 0; i < races.length; i += 100) {
+        for (const x of await readRunners(races.slice(i, i + 100))) runner.set(pairKey(x), x)
+      }
+      const withSilk = rows.map((r) => {
+        const x = runner.get(pairKey(r))
+        return { ...r, pick_time: r.label, cloth: x?.cloth ?? null, silk: x?.silk ?? null }
+      })
+      setState({ days, rows: withSilk, runs, error: null })
     } catch (err) {
       setState((s) => ({ ...s, error: err.message }))
     }
