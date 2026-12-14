@@ -1,8 +1,9 @@
 # Horses: bet365 price log (Phase 1) and the model's picks (Phase 2)
 
 From `~/horses/HORSES_SPEC.md`. Phase 1 logs bet365 and Betfair prices for every runner in every GB jumps race
-(chases, hurdles, bumpers). Phase 2 picks each-way bets at 09:30 and 11:00 with the research model and settles
-them at bet365 with Best Odds Guaranteed. Paper only: nothing is bet.
+(chases, hurdles, bumpers). Phase 2 picks each-way bets at 09:30 with the research model and settles them at
+bet365 with Best Odds Guaranteed (11:00 ran too on 14 Dec only). The replay (`~/horses/REPLAY_SPEC.md`) scores every
+other snapshot of the day the same way. Paper only: nothing is bet.
 
 ## What runs
 
@@ -11,7 +12,8 @@ them at bet365 with Best Odds Guaranteed. Paper only: nothing is bet.
 | `supabase/functions/horses` | Supabase Edge Function (London), started by `supabase/horses_timer.sql` | every minute, 06:00–21:59 UTC |
 | `horses/results.py`, then `history.py` and `settle.py` | GitHub Actions, `.github/workflows/horses.yml` | 07:10 and 09:40 UTC |
 | `horses/results.py --today`, then `settle.py` | the same workflow, with "today" ticked | every 30 minutes, 12:10 to 21:40 UTC |
-| `horses/picks.py` | GitHub Actions, `.github/workflows/horses-picks.yml` | 09:33 and 11:03 UK time |
+| `horses/picks.py` | GitHub Actions, `.github/workflows/horses-picks.yml` | 09:33 UK time |
+| `horses/replay.py --check` | GitHub Actions, `.github/workflows/horses-replay.yml` | by hand, for now |
 | `horses/train_models.py` | GitHub Actions, `.github/workflows/horses-train.yml` | 03:20 UTC on the 1st of each month, or by hand |
 
 The GitHub jobs are started by pg_cron (`supabase/horses_jobs_timer.sql`), as the greyhound and Garmin jobs are.
@@ -37,11 +39,20 @@ races that went off at least 10 minutes ago, then settles. So a pick settles wit
 with Sporting Life's result and SP and Betfair's BSP from the Edge Function. Betfair's daily files and the model's
 history wait for the next morning.
 
-**The picks**, at 09:33 and 11:03 UK:
-1. Wait for the 09:30 or 11:00 snapshot. If it failed twice, use the half hour before.
+**The picks**, at 09:33 UK:
+1. Wait for the 09:30 snapshot. If it failed twice, use the half hour before.
 2. Read Sporting Life's card for each race, and the going from its racecards page. Race pages leave the going empty until the result.
 3. Add today's runners to the history, build the features, and score with the saved models. Nothing is trained here.
 4. Save the picks to `horse_bets`, every scored runner to `horse_scores`, and the run itself to `horse_pick_runs`.
+5. Save what it read besides the prices to Storage (`inputs/<day>_0930.json.gz`): Sporting Life's cards and going as
+   they were, the history's races after the seed, and the models' last day. The replay scores from these.
+
+**The replay check** (`horses/replay.py --check`, Actions → "Horses replay"): scores the snapshot the live 09:30
+run used, with that run's inputs and `picks.score_races` (the live scoring itself), and compares it with what the
+run saved: each pick's horse, bet365 price, stake and P/L, and every runner's p and ev. The run fails if a pick
+differs. 14 Dec ran before the inputs were saved, so its cards are rebuilt from the results pages in Storage (results
+taken out; our runners the results call non-runners are left to the snapshot's prices), its going is the going in
+those results, and its history is what `days.json` says the history had at 09:33.
 
 Each pick time is made once. Run the workflow by hand with "again" ticked to replace one.
 
@@ -137,10 +148,10 @@ Watch it: `select * from horse_snapshots order by id desc limit 20;`. Stop it: `
    HORSES_DB=../work/db python make_seed.py 2026-12-12 ../work/seed
    ```
 3. Push. Then GitHub → Actions → "Horses train" → Run workflow. It takes a few minutes and saves the models.
-4. Try it without saving anything: Actions → "Horses picks" → Run workflow with label `1100`, today's date and
-   "Dry run" ticked. It scores today's races at the 11:00 prices and logs the counts.
-5. Push, then SQL Editor: run `supabase/horses_jobs_timer.sql`. It starts the picks at 09:33 and 11:03, the
-   results in the morning and every 30 minutes through the day, and the monthly retrain.
+4. Try it without saving anything: Actions → "Horses picks" → Run workflow with label `0930`, today's date and
+   "Dry run" ticked. It scores today's races at the 09:30 prices and logs the counts.
+5. Push, then SQL Editor: run `supabase/horses_jobs_timer.sql`. It starts the picks at 09:33, the results in the
+   morning and every 30 minutes through the day, and the monthly retrain.
 
 Watch them: `select * from horse_pick_runs order by made_at desc;` and `select * from horse_bets order by day desc, off_at;`.
 Stop them: `select cron.unschedule('horses-picks');` (or `horses-results`, `horses-results-today`, `horses-train`).
@@ -152,6 +163,7 @@ node supabase/functions/horses/plan.test.ts     # snapshot times, matching, rows
 node supabase/functions/horses/index.test.ts    # a whole day against fake Supabase, Betfair and MoviOdds
 python3 -B horses/test_results.py               # the morning job, on saved pages and files from ~/horses (read only)
 python3 -B horses/test_model.py                 # picks, settling and history; with pandas installed, the data parts too
+python3 -B horses/test_replay.py                # the replay's pieces, and its check against a fake Supabase
 ```
 
 The model needs pandas, pyarrow, numpy and lightgbm (`horses/requirements.txt`). On the Mac, LightGBM also needs

@@ -4,8 +4,8 @@
 -- Push the workflows first (the "today" run needs the new input), then run this whole file in the SQL Editor. Safe
 -- to run again: each cron.schedule replaces the timer of that name. pg_cron runs in UTC.
 --
---   horses-picks          .github/workflows/horses-picks.yml  09:33 and 11:03 UK (fires at :03 and :33 past, 08:00 to
---                         11:59 UTC, and only sends at those UK times: right in winter and in summer time)
+--   horses-picks          .github/workflows/horses-picks.yml  09:33 UK (fires at :33 past, 08:00 to 09:59 UTC, and
+--                         only sends at 09:33 UK: right in winter and in summer time). 09:30 only from 15 Dec.
 --   horses-results        .github/workflows/horses.yml        07:10 and 09:40 UTC: the days before, the model's
 --                         history, then settle
 --   horses-results-today  .github/workflows/horses.yml        every 30 minutes, 12:10 to 21:40 UTC: today's races
@@ -14,7 +14,7 @@
 create extension if not exists pg_cron with schema pg_catalog;
 create extension if not exists pg_net with schema extensions;
 
-select cron.schedule('horses-picks', '3,33 8-11 * * *', $job$
+select cron.schedule('horses-picks', '33 8-9 * * *', $job$
   select net.http_post(
     url := 'https://api.github.com/repos/georgehughes26/spending/actions/workflows/horses-picks.yml/dispatches',
     body := '{"ref": "main"}'::jsonb,
@@ -27,8 +27,7 @@ select cron.schedule('horses-picks', '3,33 8-11 * * *', $job$
   )
   from vault.decrypted_secrets
   where name = 'github_sync_token'
-    and (to_char(now() at time zone 'Europe/London', 'HH24:MI') between '09:33' and '09:40'
-      or to_char(now() at time zone 'Europe/London', 'HH24:MI') between '11:03' and '11:10');
+    and to_char(now() at time zone 'Europe/London', 'HH24:MI') between '09:33' and '09:40';
 $job$);
 
 select cron.schedule('horses-results', '10,40 7-9 * * *', $job$

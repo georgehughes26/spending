@@ -1,12 +1,13 @@
 name: Horses picks
 
-# The horses model's each-way picks at 09:30 and 11:00 UK time: see horses/picks.py. Started by pg_cron a few
-# minutes after each price snapshot (supabase/horses_jobs_timer.sql), or by hand. Paper only.
+# The horses model's each-way picks at 09:30 UK time: see horses/picks.py. Started by pg_cron a few minutes after
+# the 09:30 price snapshot (supabase/horses_jobs_timer.sql), or by hand. 11:00 ran on 14 Dec only: the replay
+# (horses/replay.py) scores every snapshot instead. Paper only.
 on:
   workflow_dispatch:
     inputs:
       label:
-        description: 'Pick time: 0930 or 1100. Empty: the pick time it is now.'
+        description: 'Pick time: 0930. Empty: the pick time it is now (09:30-10:59).'
         required: false
       day:
         description: 'Day (YYYY-MM-DD). Empty: today.'

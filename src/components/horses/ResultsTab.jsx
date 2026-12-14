@@ -1,7 +1,6 @@
-import { useMemo, useState } from 'react'
-import { PICK_TIMES, SPLITS, byMonth, byOff, count, isSettled, per100, shortDay, splitBy, spread, totals, worstRun } from '../../lib/horses'
+import { useState } from 'react'
+import { SPLITS, byMonth, count, isSettled, per100, shortDay, splitBy, totals, worstRun } from '../../lib/horses'
 import { C, Panel, Segmented, Tile, plColor, useMoney } from '../greyhounds/ui'
-import { Legend, LineChart } from './ui'
 
 const monthName = (m, style) => new Intl.DateTimeFormat('en-GB', { month: style, year: style === 'long' ? 'numeric' : undefined, timeZone: 'UTC' }).format(new Date(`${m}-01T00:00:00Z`))
 const sumOrNull = (t) => (t.n ? t.pl : null)
@@ -40,7 +39,7 @@ function Summary({ bets, start }) {
 // The bets split by pick time, stake or race type, with a rate per 100 bets so groups of different sizes compare.
 function SplitCard({ bets }) {
   const { pl, stake } = useMoney()
-  const [by, setBy] = useState('time')
+  const [by, setBy] = useState('stake')
   const split = SPLITS.find((s) => s.value === by)
   const groups = splitBy(bets.filter(isSettled), split).map((g) => ({
     ...g,
@@ -114,43 +113,6 @@ function SplitCard({ bets }) {
           </tbody>
         </table>
       )}
-    </Panel>
-  )
-}
-
-const TIME_COLORS = { '0930': C.accent, '1100': C.soft }
-
-// The two pick times' running totals at bet365 · BOG, a point a day: which time is better.
-function PickTimeChart({ bets }) {
-  const { pl } = useMoney()
-  const data = useMemo(() => {
-    const settled = bets.filter((b) => isSettled(b) && b.pl_bog != null).sort(byOff)
-    const days = [...new Set(settled.map((b) => b.day))]
-    const run = Object.fromEntries(PICK_TIMES.map((t) => [t.value, 0]))
-    const series = Object.fromEntries(PICK_TIMES.map((t) => [t.value, [0]]))
-    for (const d of days) {
-      for (const b of settled.filter((x) => x.day === d)) run[b.pick_time] = (run[b.pick_time] ?? 0) + Math.round(Number(b.pl_bog) * 100)
-      for (const t of PICK_TIMES) series[t.value].push(run[t.value] / 100)
-    }
-    return { days, series }
-  }, [bets])
-  const n = data.days.length + 1
-  if (data.days.length < 1) return null
-  const lines = PICK_TIMES.map((t) => ({ name: t.label, values: data.series[t.value], color: TIME_COLORS[t.value] }))
-  return (
-    <Panel className="p-5 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="gh-display text-xl font-semibold">09:30 against 11:00</h2>
-        <Legend items={lines.map((l) => ({ name: `${l.name} picks`, color: l.color }))} />
-      </div>
-      <p className="mt-1 max-w-[70ch] text-[13px] text-[#9BA1AE]">The running total at bet365 · BOG for each pick time, a day at a time.</p>
-      <LineChart
-        fill={false}
-        lines={lines}
-        labels={['Start', ...data.days.map(shortDay)]}
-        xLabels={spread(n, (i) => (i === 0 ? 'Start' : shortDay(data.days[i - 1])))}
-        label={`Running totals: ${lines.map((l) => `${l.name} picks ${pl(l.values.at(-1))}`).join(', ')}`}
-      />
     </Panel>
   )
 }
@@ -234,7 +196,6 @@ export default function ResultsTab({ bets, error, start }) {
     <div className="flex flex-col gap-5">
       <Summary bets={bets} start={start} />
       <SplitCard bets={bets} />
-      <PickTimeChart bets={bets} />
       <MonthTable bets={bets} />
     </div>
   )

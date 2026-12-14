@@ -112,8 +112,8 @@ uk = ZoneInfo("Europe/London")
 at = lambda hm: datetime(2026, 12, 14, int(hm[:2]), int(hm[3:]), tzinfo=uk)
 check("pick time: 09:29 none, 09:30 and 10:59 -> 0930",
       picks.pick_label(at("09:29")) is None and picks.pick_label(at("09:30")) == "0930" and picks.pick_label(at("10:59")) == "0930")
-check("pick time: 11:00 and 12:29 -> 1100, 12:30 none",
-      picks.pick_label(at("11:00")) == "1100" and picks.pick_label(at("12:29")) == "1100" and picks.pick_label(at("12:30")) is None)
+check("pick time: 11:00 (stopped after 14 Dec) and 12:29 none",
+      picks.pick_label(at("11:00")) is None and picks.pick_label(at("12:29")) is None and picks.pick_label(at("12:30")) is None)
 
 # ---- non-runners at the pick time
 check("status: Sporting Life non-runner", picks.live_status({"ride_status": "NONRUNNER"}, None) == "NONRUNNER")
@@ -144,7 +144,7 @@ st = Snaps({"0930": [{"taken_at": "a", "ok": False}, {"taken_at": "b", "ok": Fal
 check("snapshot failed twice: the half hour before", picks.wait_for_prices(st, date(2026, 12, 14), "0930", sleep=naps.append) == ("0900", "t900") and not naps)
 st = Snaps({})
 check("no snapshot at all: waits, then gives up",
-      picks.wait_for_prices(st, date(2026, 12, 14), "1100", wait_min=2, sleep=naps.append) == (None, None) and len(naps) == 4, naps)
+      picks.wait_for_prices(st, date(2026, 12, 14), "0930", wait_min=2, sleep=naps.append) == (None, None) and len(naps) == 4, naps)
 
 # ---- which days the history adds
 m = {"seed_through": "2026-12-12", "days": {"2026-12-13": {"complete": True}, "2026-12-14": {"complete": False}}}

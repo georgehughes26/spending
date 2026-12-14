@@ -1,7 +1,8 @@
-"""PICKS: the horses model's each-way picks at 09:30 and 11:00 (Phase 2 of ~/horses/HORSES_SPEC.md). Paper only.
+"""PICKS: the horses model's each-way picks at 09:30 (Phase 2 of ~/horses/HORSES_SPEC.md; 11:00 ran on 14 Dec only,
+~/horses/REPLAY_SPEC.md). Paper only.
 
-    python horses/picks.py                        # the pick time it is now: 09:30-10:59 -> 0930, 11:00-12:29 -> 1100
-    python horses/picks.py --label 1100 --day 2026-12-14 [--again] [--dry-run]
+    python horses/picks.py                        # the pick time it is now: 09:30-10:59 -> 0930
+    python horses/picks.py --label 0930 --day 2026-12-14 [--again] [--dry-run]
 
 1. Waits for the horses Edge Function's snapshot at that time (bet365 and Betfair prices, in horse_prices).
 2. Reads Sporting Life's cards for the day's races, and the going from its racecards page.
@@ -11,11 +12,14 @@
    traded or it's more than 25% outside them. A race with any runner unpriced is skipped.
 5. Picks (ev > 0 at bet365's price, Betfair price 2.0-12.0, each-way terms) go in horse_bets; every scored runner
    in horse_scores; the run itself in horse_pick_runs. A pick time is made once; --again replaces it.
+6. What it read besides the prices (the cards and going as they were, the history's races, the models) goes to
+   Storage (inputs/<day>_<pick time>.json.gz), so horses/replay.py can score every snapshot of the day as this run did.
 
-Run by .github/workflows/horses-picks.yml, started by pg_cron at 09:33 and 11:03 UK time. Needs SUPABASE_URL and
+Run by .github/workflows/horses-picks.yml, started by pg_cron at 09:33 UK time. Needs SUPABASE_URL and
 SUPABASE_SECRET_KEY. Logs show counts only: the run logs are public.
 """
 import argparse
+import gzip
 import json
 import math
 import sys
@@ -33,8 +37,9 @@ import supa  # noqa: E402
 UK = res.UK
 HISTORY = "model/history"
 MODELS = "model/current"
-PICK_TIMES = {"0930": ("09:30", "10:59"), "1100": ("11:00", "12:29")}
-FALLBACK = {"0930": "0900", "1100": "1030"}   # the half hour before, if the pick time's snapshot never came
+PICK_TIMES = {"0930": ("09:30", "10:59")}
+FALLBACK = {"0930": "0900"}                    # the half hour before, if the pick time's snapshot never came
+INPUTS = "inputs/%s_%s.json.gz"                # Storage: what a pick run read besides the prices (horses/replay.py)
 WAIT_MIN = 12                                  # how long to wait for the snapshot
 OUTSIDE = 1.25                                 # last traded more than 25% outside back/lay: use the mid
 
@@ -139,6 +144,41 @@ def model_day(R_hist, U_hist, R_today, U_today, day):
     return te, set(T.race_id) - set(te.race_id), set(T.race_id)
 
 
+def history_before(R_all, U_all, day, keep=None):
+    """The history the model sees for `day`: the days before it. keep: (seed_through, [race ids after it]) holds it
+    to the races a past run had (horses/replay.py)."""
+    import pandas as pd
+    R = R_all[pd.to_datetime(R_all.date) < pd.Timestamp(day)]
+    if keep is not None:
+        seed_through, ids = keep
+        R = R[(pd.to_datetime(R.date) <= pd.Timestamp(seed_through)) | R.race_id.isin(ids)]
+    return R, U_all[U_all.race_id.isin(R.race_id)]
+
+
+def score_races(day, priced, cards, going, ours, prices, R_hist, U_hist, models, skip):
+    """The live scoring: the cards with one snapshot's prices -> every runner scored, with the bet rule applied.
+    Used by main() at 09:30 and by horses/replay.py for every snapshot, so the two can't drift apart.
+    priced: our races to score; cards: {our race_id: card} (only those in priced are used); skip: {our race_id: why},
+    added to."""
+    import pandas as pd
+    win, place, meta = models
+    cards = {k: v for k, v in cards.items() if k in priced}
+    R_t, U_t, ids, not_carded = today_frames(cards, going, ours, prices)
+    skip.update(not_carded)
+    for race_id in priced - set(cards) - set(skip):
+        skip[race_id] = "no Sporting Life card"
+    te = pd.DataFrame(columns=["our_race", "pick"])
+    if len(U_t):
+        day_rows, unpriced, kept = model_day(R_hist, U_hist, R_t, U_t, day)
+        for sl_id in unpriced:
+            skip[ids[sl_id]] = "a runner without a Betfair price"
+        for sl_id in set(ids) - kept:
+            skip[ids[sl_id]] = "not a jumps race to the model"
+        if len(day_rows):
+            te = decide(day_rows, win, place, meta, prices, ids)
+    return te
+
+
 def decide(te, win, place, meta, prices, ids):
     """Score, then the bet rule at bet365's price from the snapshot."""
     import numpy as np
@@ -187,14 +227,21 @@ def load_day(store, day, label):
         for r in store.get_all("horse_runners", {"race_id": supa.in_list(ids[i:i + 50]),
                                                  "select": "race_id,selection_id,horse,cloth"}, "race_id,selection_id"):
             ours.setdefault(r["race_id"], []).append(r)
-    for p in store.get_all("horse_prices", {"day": "eq." + day.isoformat(), "label": "eq." + label,
-                                            "select": "race_id,selection_id,horse,taken_at,b365_win,b365_frac,b365_ew_raw,b365_scratched,"
-                                                      "b365_suspended,b365_source,bf_back,bf_lay,bf_ltp,bf_status,nonrunner"},
+    for p in store.get_all("horse_prices", {"day": "eq." + day.isoformat(), "label": "eq." + label, "select": PRICE_COLS},
                            "race_id,selection_id"):
-        p["_bf"] = (res.num(p["bf_back"]), res.num(p["bf_lay"]), res.num(p["bf_ltp"]))
-        p["b365_win"] = res.num(p["b365_win"])
-        prices[(p["race_id"], p["selection_id"])] = p
+        prices[(p["race_id"], p["selection_id"])] = price_row(p)
     return races, ours, prices
+
+
+PRICE_COLS = ("race_id,selection_id,label,horse,taken_at,b365_win,b365_frac,b365_ew_raw,b365_scratched,b365_suspended,"
+              "b365_source,bf_back,bf_lay,bf_ltp,bf_status,nonrunner")
+
+
+def price_row(p):
+    """A horse_prices row as the scoring reads it."""
+    p["_bf"] = (res.num(p["bf_back"]), res.num(p["bf_lay"]), res.num(p["bf_ltp"]))
+    p["b365_win"] = res.num(p["b365_win"])
+    return p
 
 
 def fetch_cards(web, day, races, priced):
@@ -229,6 +276,32 @@ def model_files(store):
         if stored.get(store, "%s/%s" % (MODELS, n)) is None:
             raise RuntimeError("Storage is missing %s/%s" % (MODELS, n))
     return hist, score.load(meta.parent)
+
+
+def seed_through(store):
+    """The seed's last day (model/history/days.json): history after it is added a day at a time."""
+    p = stored.get(store, HISTORY + "/days.json")
+    return json.loads(p.read_text()).get("seed_through") if p else None
+
+
+def save_inputs(store, day, label, used, taken_at, cards, going, R_hist, meta):
+    """Everything the run read besides the prices, to Storage, so horses/replay.py can score any snapshot of the day
+    exactly as this run did: Sporting Life's cards and going as they were at the pick time, the history's races after
+    the seed, and the models. Never stops the picks."""
+    import pandas as pd
+    try:
+        seed, after = seed_through(store), None
+        if seed:
+            after = sorted(R_hist.race_id[pd.to_datetime(R_hist.date) > pd.Timestamp(seed)].tolist())
+        body = dict(day=day.isoformat(), pick_time=label, price_label=used, price_taken_at=taken_at,
+                    saved_at=datetime.now(timezone.utc).isoformat(), model_through=meta["trained_through"],
+                    seed_through=seed, history_races=after, history_through=str(max(R_hist.date)) if len(R_hist) else None,
+                    going={k: list(v) for k, v in going.items()}, cards=cards)
+        res.save_file(store, INPUTS % (day.isoformat(), label), gzip.compress(json.dumps(body).encode()), "application/gzip")
+        return True
+    except Exception as e:
+        print("The inputs weren't saved for the replay (%s)." % type(e).__name__)
+        return False
 
 
 def num_or_none(x, nd=None):
@@ -324,23 +397,10 @@ def main():
     cards, going = fetch_cards(res.Web(delay=1.5), day, races, priced)
     t1 = time.time()
     (races_file, runners_file), (win, place, meta) = model_files(store)
-    R_hist = pd.read_parquet(races_file)
-    U_hist = pd.read_parquet(runners_file)
-    R_hist = R_hist[pd.to_datetime(R_hist.date) < pd.Timestamp(day)]
-    U_hist = U_hist[U_hist.race_id.isin(R_hist.race_id)]
-    R_t, U_t, ids, not_carded = today_frames(cards, going, ours, prices)
-    skip.update(not_carded)
-    for race_id in priced - set(cards) - set(skip):
-        skip[race_id] = "no Sporting Life card"
-    te = pd.DataFrame(columns=["our_race", "pick"])
-    if len(U_t):
-        day_rows, unpriced, kept = model_day(R_hist, U_hist, R_t, U_t, day)
-        for sl_id in unpriced:
-            skip[ids[sl_id]] = "a runner without a Betfair price"
-        for sl_id in set(ids) - kept:
-            skip[ids[sl_id]] = "not a jumps race to the model"
-        if len(day_rows):
-            te = decide(day_rows, win, place, meta, prices, ids)
+    R_hist, U_hist = history_before(pd.read_parquet(races_file), pd.read_parquet(runners_file), day)
+    if not args.dry_run:
+        save_inputs(store, day, label, used, taken_at, cards, going, R_hist, meta)
+    te = score_races(day, priced, cards, going, ours, prices, R_hist, U_hist, (win, place, meta), skip)
     t2 = time.time()
     why = {}
     for v in skip.values():

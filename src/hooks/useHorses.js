@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
-import { isDone, pairKey, ukDay } from '../lib/horses'
+import { LIVE_PICK_TIME, isDone, pairKey, ukDay } from '../lib/horses'
 
 // The price snapshots run every half hour, so the page reloads every 5 minutes and when you come back to it.
 const REFRESH_MS = 5 * 60 * 1000
@@ -37,6 +37,7 @@ function useReload(load) {
 
 // Every pick (horse_bets, one row per horse per pick time), with its race's details, oldest first.
 // Only loads while `enabled`.
+// The live picks are 09:30 only. The 11:00 test picks of 14 Dec stay in horse_bets but aren't counted here.
 export function useHorseBets(enabled) {
   const [state, setState] = useState({ rows: null, error: null })
   const load = useCallback(async () => {
@@ -46,10 +47,10 @@ export function useHorseBets(enabled) {
         supabase
           .from('horse_bets')
           .select('*, race:horse_races(distance, race_name, sl_name, bf_result_at, result_note)')
+          .eq('pick_time', LIVE_PICK_TIME)
           .order('off_at')
           .order('race_id')
-          .order('selection_id')
-          .order('pick_time'),
+          .order('selection_id'),
       )
       setState({ rows, error: null })
     } catch (err) {
@@ -126,7 +127,7 @@ export function useHorsePickRuns(enabled) {
     if (!enabled) return
     try {
       const rows = await read(
-        supabase.from('horse_pick_runs').select('*').order('day', { ascending: false }).order('pick_time', { ascending: false }).limit(120),
+        supabase.from('horse_pick_runs').select('*').eq('pick_time', LIVE_PICK_TIME).order('day', { ascending: false }).limit(120),
       )
       setState({ rows, error: null })
     } catch (err) {

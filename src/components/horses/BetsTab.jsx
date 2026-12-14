@@ -26,7 +26,7 @@ import {
   totals,
   ukClock,
 } from '../../lib/horses'
-import { C, CardLabel, Chip, ColumnHeads, Panel, PillButton, Segmented, StatusPill, Tile, plColor, useMoney } from '../greyhounds/ui'
+import { C, CardLabel, Chip, ColumnHeads, Panel, PillButton, StatusPill, Tile, plColor, useMoney } from '../greyhounds/ui'
 import { Cloth, ConfidenceBar, EwPill, LineChart, Sparkline } from './ui'
 
 // 'Handicap hurdle 2m5f', 'Chase 3m', 'NH flat 2m'
@@ -49,14 +49,10 @@ function useTick(ms) {
 
 // ---- the headline: one big number, its price, and how it got there
 
-// On a phone the labels shorten to 'All', '09:30', '11:00', so the switch stays on one line.
-const PERIODS = PICK_TIMES.map((t) => ({ value: t.value, label: <>{t.label}<span className="max-sm:hidden"> picks</span></> }))
-
-function Headline({ bets, start, period, setPeriod, measure, setMeasure }) {
+function Headline({ bets: list, start, measure, setMeasure }) {
   const { pl, stake } = useMoney()
   const m = PRICES.find((p) => p.key === measure) ?? PRICES[0]
   const ghostKey = m.key === 'bog' ? 'sp' : 'bog'
-  const list = useMemo(() => (period === 'all' ? bets : bets.filter((b) => b.pick_time === period)), [bets, period])
 
   const run = useMemo(() => {
     const { points, settled } = runningProfit(list)
@@ -73,7 +69,7 @@ function Headline({ bets, start, period, setPeriod, measure, setMeasure }) {
   const t = totals(list, m.key)
   const value = t.n ? t.pl : null
   const since = start ? ` since ${shortDay(start)}` : ''
-  const caption = `${m.key === 'bsp' ? 'The win part at Betfair SP, less 5%,' : `Profit at ${m.label}`}${period === 'all' ? '' : ` on the ${pickLabel(period)} picks`}${since}`
+  const caption = `${m.key === 'bsp' ? 'The win part at Betfair SP, less 5%,' : `Profit at ${m.label}`}${since}`
   // Staked and Returned cover the settled bets behind the P/L, so Returned less Staked is the P/L.
   const stats = [
     ['Bets', count(list.length)],
@@ -85,13 +81,9 @@ function Headline({ bets, start, period, setPeriod, measure, setMeasure }) {
   return (
     <Panel className="flex-[999_1_640px] p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Segmented
-          small
-          label="Which picks"
-          value={period}
-          onChange={setPeriod}
-          items={[{ value: 'all', label: <>All{start && <span className="max-sm:hidden"> · since {shortDay(start)}</span>}</> }, ...PERIODS]}
-        />
+        <span className="text-[13px] text-[#9BA1AE]">
+          <span className="gh-num text-[#E8EAF0]">{PICK_TIMES[0].label}</span> picks
+        </span>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Price">
           {PRICES.map((o) => (
             <PillButton key={o.key} on={o === m} onClick={() => setMeasure(o.key)}>
@@ -138,7 +130,6 @@ function NextBetCard({ bets, extras, today }) {
   const now = useTick(1000)
   const { stake } = useMoney()
   const next = useMemo(() => bets.filter((b) => !isDone(b) && Date.parse(b.off_at) > now).sort(byOff)[0], [bets, now])
-  const twin = next && bets.find((b) => b !== next && pairKey(b) === pairKey(next))
   const anyToday = bets.some((b) => b.day === today)
 
   let body
@@ -156,7 +147,6 @@ function NextBetCard({ bets, extras, today }) {
             <div className="truncate text-base font-semibold">{next.horse}</div>
             <div className="truncate text-[13px] text-[#9BA1AE]">
               <span className="gh-num">{offTime(next)}</span> {next.course} · {stake(next.stake)} each-way
-              {twin ? ` · picked at ${pickLabel(next.pick_time)} and ${pickLabel(twin.pick_time)}` : ''}
             </div>
           </div>
         </div>
@@ -170,7 +160,7 @@ function NextBetCard({ bets, extras, today }) {
     body = (
       <p className="mt-3 text-base font-semibold text-[#E8EAF0]">
         {anyToday ? "All of today's bets have run." : 'No bets yet today.'}
-        <span className="mt-1 block text-[13px] font-normal text-[#9BA1AE]">The picks are made at 09:30 and 11:00.</span>
+        <span className="mt-1 block text-[13px] font-normal text-[#9BA1AE]">The picks are made at {PICK_TIMES[0].label}.</span>
       </p>
     )
   }
@@ -182,8 +172,8 @@ function NextBetCard({ bets, extras, today }) {
   )
 }
 
-// The pick times' windows (horses/picks.py): a run after the end doesn't happen.
-const WINDOW_END = { '0930': '10:59', '1100': '12:29' }
+// The pick time's window (horses/picks.py): a run after the end doesn't happen.
+const WINDOW_END = { '0930': '10:59' }
 
 // How a pick time's run went, in words: 'made 09:36 · 14 races scored', 'due at 09:30', "didn't run".
 // short: 'made 09:36 · 14 scored', for the Today card.
@@ -494,7 +484,6 @@ function DayBetsCard({ bets, runs, extras, today, now, plKey, plLabel }) {
 
 // The Bets tab. bets is every pick (null while loading); extras each pick's card line, result and prices.
 export default function BetsTab({ bets, error, extras, runs, today, now, start, onMoney, onSize }) {
-  const [period, setPeriod] = useState('all')
   const [measure, setMeasure] = useState('bog')
   const plCol = measure === 'sp' ? 'pl_sp' : 'pl_bog'
 
@@ -510,7 +499,7 @@ export default function BetsTab({ bets, error, extras, runs, today, now, start, 
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap gap-5">
-        <Headline bets={bets} start={start} period={period} setPeriod={setPeriod} measure={measure} setMeasure={setMeasure} />
+        <Headline bets={bets} start={start} measure={measure} setMeasure={setMeasure} />
         <aside className="flex min-w-0 flex-[1_1_300px] flex-col gap-5" aria-label="Today">
           <NextBetCard bets={bets} extras={extras} today={today} />
           <TodayCard bets={bets} runs={runs} today={today} now={now} onMoney={onMoney} onSize={onSize} />

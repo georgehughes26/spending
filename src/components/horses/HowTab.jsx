@@ -114,13 +114,13 @@ export default function HowTab({ runs, runsError, modelThrough }) {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <Explainer title="The rule">
           <p>
-            At <B>09:30</B> and <B>11:00</B> the model scores every runner in every GB jumps race. A horse is a bet when a 1u each-way bet at
+            At <B>09:30</B> the model scores every runner in every GB jumps race. A horse is a bet when a 1u each-way bet at
             bet365’s price is worth more than it costs (its <B>value</B> is above 0), its Betfair price is between {RULE.lo} and {RULE.hi}, and
             the race pays places.
           </p>
           <p>
             Value over {RULE.two.toFixed(2)} is <B>2u each-way</B>, otherwise <B>1u each-way</B>. Confidence is a point out of 10 for each{' '}
-            {RULE.perPoint.toFixed(2)} of value. The two pick times are separate bets, so a horse can be one at both.
+            {RULE.perPoint.toFixed(2)} of value.
           </p>
         </Explainer>
         <Explainer title="The prices">

@@ -6,10 +6,9 @@ import { dayMonth, weekday } from './health/dates'
 // The bet rule, for the words on the page.
 export const RULE = { two: 0.2, perPoint: 0.05, lo: 2, hi: 12 }
 
-export const PICK_TIMES = [
-  { value: '0930', label: '09:30' },
-  { value: '1100', label: '11:00' },
-]
+// The live pick time. 11:00 ran too on 14 Dec only; the replay (horses/replay.py) scores every snapshot instead.
+export const LIVE_PICK_TIME = '0930'
+export const PICK_TIMES = [{ value: LIVE_PICK_TIME, label: '09:30' }]
 // '0930' -> '09:30'
 export const pickLabel = (t) => (/^\d{4}$/.test(t ?? '') ? `${t.slice(0, 2)}:${t.slice(2)}` : t ?? '')
 
@@ -146,7 +145,6 @@ export function worstRun(bets, key = 'bog') {
 
 // Groups for the Results tab, in a fixed order.
 export const SPLITS = [
-  { value: 'time', label: 'Pick time', of: (b) => b.pick_time, name: (v) => `${pickLabel(v)} picks`, order: ['0930', '1100'] },
   { value: 'stake', label: 'Stake', of: (b) => String(b.stake), name: (v) => `${v}u each-way`, order: ['1', '2'] },
   { value: 'type', label: 'Race type', of: (b) => b.race_type ?? 'OTHER', name: raceTypeName, order: ['CHASE', 'HURDLE', 'NHF', 'HUNT', 'OTHER'] },
 ]
