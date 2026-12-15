@@ -12,6 +12,23 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.environ.get("GREYHOUNDS_DB") or os.path.join(HERE, "greyhounds.db")
 LIVE_START = "2026-12-10"  # live tracking counts from this day; earlier days are shown as replays
 TEST_DAYS = ["2026-12-09"]  # shown live end to end, but kept out of every total
+
+# Handicap races are left out entirely: never picked, scored or bet, not on the All races tab, not replayed, and not
+# training races. A handicap is graded HC or HP, or flagged by GBGB (races.hcap, from raceHandicap, on GBGB's own
+# copies). Racing Post's cards and Betfair's market names don't carry the flag, so the grade decides for our races:
+# on 566 of our races matched to GBGB's copies (Oct to 13 Dec 2026) the two agreed every time (15 handicaps).
+# A dog's past handicap runs still count in its form, as they did when v4.1 was trained and tested.
+HANDICAP_GRADES = ("HC", "HP")
+
+
+def is_handicap(grade, hcap=None):
+    return bool(hcap) or (grade or "").strip().upper() in HANDICAP_GRADES
+
+
+def handicap_sql(r="r"):
+    """SQL that's true for a handicap race, for the races table under the alias `r`."""
+    return "(upper(trim(COALESCE(%s.grade,''))) IN ('HC','HP') OR COALESCE(%s.hcap,0)=1)" % (r, r)
+
 # Trap and trainer win rates (stats_before) count only the runs in this many days before each day.
 # seed.py keeps this much form for the cloud, so its rates are the same as the research copy's.
 STATS_DAYS = 150

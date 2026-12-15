@@ -7,7 +7,8 @@ Model v4.1 (Dec 2026, two years of form): replays run from 1 January to 9 Decemb
 version trained only on races before that month, from January 2025 (retrained monthly, 3 averaged copies). Those picks were worked out
 with the full lightgbm library and are loaded from replay_v4.csv. Days after the live model's training
 (10 Dec onwards) are replayed with the live v4 model once their official results are in.
-Replays are kept apart from live picks and never count in live totals.
+Replays are kept apart from live picks and never count in live totals. Handicap races (HC/HP) are never replayed:
+replay_v4.csv has none (checked on 15 Dec 2026: none of its 41,676 races is flagged or graded HC/HP).
 """
 import argparse
 import csv
@@ -82,8 +83,9 @@ def replay_day(con, day, redo=False):
                                    WHERE p.mode='replay' AND p.source='model' AND p.version='v4'
                                      AND substr(r.race_dt,1,10)=? LIMIT 1""", (day,)).fetchone():
         return None
+    # no trials, and no handicaps (GBGB's flag or the grade, db.handicap_sql), as the walk-forward replays
     races = con.execute("""SELECT r.* FROM races r JOIN outcomes o ON o.race_id = r.race_id
-                           WHERE r.race_id LIKE 'g%' AND COALESCE(r.trial,0)=0 AND COALESCE(r.hcap,0)=0
+                           WHERE r.race_id LIKE 'g%' AND COALESCE(r.trial,0)=0 AND NOT """ + db.handicap_sql("r") + """
                              AND substr(r.race_dt,1,10)=? ORDER BY r.race_dt""", (day,)).fetchall()
     if not races:
         return 0

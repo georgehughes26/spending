@@ -87,7 +87,7 @@ def gbgb_wanted(con, since=None):
     for r in con.execute("""SELECT substr(r.race_dt,1,10) AS day, r.track, p.name, o.source, o.winner_sp, o.ran
                             FROM picks p JOIN races r ON r.race_id = p.race_id
                             LEFT JOIN outcomes o ON o.race_id = p.race_id
-                            WHERE p.mode='live' AND p.source='model'
+                            WHERE p.mode='live' AND p.source='model' AND NOT """ + db.handicap_sql("r") + """
                               AND substr(r.race_dt,1,10) < ? AND substr(r.race_dt,1,10) >= ?""", (today(), since or "")):
         ran = json.loads(r["ran"]) if r["ran"] else None
         done = (r["source"] == "gbgb" and ran is not None and bool(r["winner_sp"]) and ran.get("no_sp") == 0
@@ -129,7 +129,8 @@ def repick_v1_with_v2(con):
     fmt = "%Y-%m-%d %H:%M"
     rows = con.execute("""SELECT p.race_id, r.race_dt, r.track, r.distance, r.grade FROM picks p
                           JOIN races r ON r.race_id = p.race_id
-                          WHERE p.mode='live' AND p.source='model' AND COALESCE(p.version,'v1') = 'v1'""").fetchall()
+                          WHERE p.mode='live' AND p.source='model' AND COALESCE(p.version,'v1') = 'v1'
+                            AND NOT """ + db.handicap_sql("r")).fetchall()   # handicaps are never scored
     n = 0
     stats_cache = {}
     for ra in rows:
@@ -142,6 +143,8 @@ def repick_v1_with_v2(con):
         if not best or abs((datetime.strptime(best["race_dt"][:16], fmt) - t).total_seconds()) > 120:
             continue
         g = con.execute("SELECT * FROM races WHERE race_id=?", (best["race_id"],)).fetchone()
+        if db.is_handicap(g["grade"], g["hcap"]):   # GBGB's copy says handicap: never scored either
+            continue
         field = con.execute("SELECT dog_id, name, trap FROM runs WHERE race_id=?", (g["race_id"],)).fetchall()
         if len(field) < 2:
             continue

@@ -272,14 +272,16 @@ create table if not exists public.gh_model (
 -- What the job has posted to the Telegram channel (greyhounds/telegram_posts.py), so nothing goes out twice.
 -- A row is written before its message is sent; sent is true once Telegram has it.
 create table if not exists public.gh_telegram (
-  key        text primary key,          -- bets:<day> / bet:<race_id> (picked later) / result:<race_id> / day:<day> / fix:<race_id>:<status>
+  key        text primary key,          -- bets:<day> / bet:<race_id> (picked later) / result:<race_id> / day:<day> / fix:<race_id>:<status> / edit:<key>
   day        date not null,
   race_ids   jsonb not null default '[]', -- the bets it put out (bets: and bet:), so the channel's totals count only those
   status     text,                       -- result posts: won / lost / void as posted (an official result that differs gets a correction)
   units      numeric,                    -- result posts: units won or lost as posted
   sent       boolean not null default false,
-  posted_at  timestamptz not null default now()
+  posted_at  timestamptz not null default now(),
+  messages   jsonb                      -- {"<chat>": message id}, so a post can be edited (edit:<key> records an edit)
 );
+alter table public.gh_telegram add column if not exists messages jsonb;
 
 -- Betfair login reuse for the Edge Function. No login can read it.
 create table if not exists public.gh_bf_session (

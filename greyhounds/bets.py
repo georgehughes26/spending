@@ -6,7 +6,8 @@ Copied from export_bets.py in the research copy, without the prices that were dr
 Betfair price, and Betfair's historic files).
 
 Bet rule: the model's top pick at 40%+ win chance = 1 unit, 50%+ = 2 units. Races skipped for thin form
-(coverage under 0.5) never bet, and only picks made before the off count.
+(coverage under 0.5) never bet, and only picks made before the off count. Handicap races (graded HC or HP,
+db.is_handicap) never bet: their picks from 10 to 15 Dec 2026 were taken out (the backup is in backup/).
 Prices per bet (decimal odds):
   b365       the first bet365 price seen (MoviOdds, via the Edge Function), and b365_at when it was seen
   bookie_sp  our dog's bookmaker SP, won or lost: bet365's on the day (MoviOdds, bet365_results: its SP if
@@ -42,7 +43,9 @@ def stake_for(chance):
     return 2 if chance >= BET_TWO else 1 if chance >= BET_MIN else 0
 
 
-def rows(con):
+def rows(con, handicaps=False):
+    """Every bet, as the page's gh_bets rows. handicaps=True gives instead the bets the old rule made in handicap
+    races, which are left out (for telegram_posts to put right the posts about them)."""
     out = []
     q = """SELECT r.race_id, r.race_dt, r.track, r.grade, r.distance,
                   p.trap, p.name, p.score, p.coverage, p.version, p.created,
@@ -51,6 +54,7 @@ def rows(con):
            LEFT JOIN outcomes o ON o.race_id = p.race_id
            WHERE p.mode='live' AND p.source='model' AND COALESCE(p.version,'') LIKE 'v4%'
              AND substr(r.race_dt,1,10) >= ? AND p.created <= r.race_dt
+             AND """ + ("" if handicaps else "NOT ") + db.handicap_sql("r") + """
            ORDER BY r.race_dt, r.race_id"""
     for x in con.execute(q, (db.LIVE_START,)):
         chance = x["score"] or 0.0

@@ -33,7 +33,8 @@ def rows(con):
            WHERE m.source = 'model'
              AND ((m.mode = 'live' AND (substr(r.race_dt,1,10) >= ? OR substr(r.race_dt,1,10) IN (%s)))
                   OR m.mode = 'replay')
-           ORDER BY r.race_dt""" % ",".join("?" * len(db.TEST_DAYS))
+             AND NOT %s
+           ORDER BY r.race_dt""" % (",".join("?" * len(db.TEST_DAYS)), db.handicap_sql("r"))  # handicaps: never listed
     out = []
     # bet365's same-day results (MoviOdds, via the Edge Function), for races GBGB hasn't resulted yet
     b365 = {}

@@ -29,6 +29,8 @@ The rule is in `bets.py` (`BET_MIN`, `BET_TWO`, `MIN_COVERAGE`). The page's word
 
 The page also shows how the rule did on 2026 before going live: `model_v4_test.json`, a walk-forward test where each month was picked by a version of v4.1 trained only on races before that month. That file is copied from the research copy and doesn't change.
 
+**Handicap races are left out entirely** (from 15 Dec 2026). A handicap is graded HC or HP, or flagged by GBGB (`raceHandicap`, saved as `races.hcap` on GBGB's own copies); Racing Post's cards and Betfair's market names don't carry the flag, so the grade decides for our races (`db.is_handicap`, `db.handicap_sql`). On 566 of our races matched to GBGB's copies (Oct to 13 Dec 2026) the grade and the flag agreed every time. Handicaps are never read into the morning picks, scored, bet, replayed or listed on the All races tab, so they're in none of the totals, and the live record from 10 Dec is without them. The six bets the old rule made in them (11 to 13 Dec) and their All races rows were taken off the page; the rows as they were are in `backup/handicaps_from_2026-12-10.json`, and the job's own database still has the picks. A dog's past handicap runs still count in its form, as they did when v4.1 was trained and tested. The 2026 walk-forward set (`replay_v4.csv`, and so the test on the How it works tab) has no handicap races: none of its 41,676 races is flagged or graded HC/HP. There's no training in this repo: v4.1 was trained on the Mac.
+
 ## The live system and research
 
 - **This folder is the live system.** It's what the cloud job runs.
@@ -109,6 +111,8 @@ The All races tab scores every one of the model's picks at 1 unit, not just the 
 - **A correction** if GBGB's official result the next morning differs from the one posted: a win that was a loss or the other way round, or a dog that didn't run (one taken out with its trap left empty is only known then). Smaller changes (an official SP beating bet365's under Best Odds Guaranteed) just show in the next totals.
 
 Every bet is posted and counted, as on the Bets page. One whose race had already run when it was posted (the job was late) is marked "already run", and its result follows straight after. What has been posted is kept in Supabase (`gh_telegram`, written before each message is sent), so nothing goes out twice. If Telegram says no (a wrong chat, say), nothing is recorded and it's tried again next run, and the step shows as failed. If Telegram can't be reached, the message may have gone, so it isn't sent again.
+
+**Editing posts already sent:** each post's message id in each chat is kept (`gh_telegram.messages`, from `supabase/migration_greyhounds_telegram_ids.sql`), so a post can be edited. Posts sent before that are matched to their messages once: Telegram numbers a chat's messages in order, so the bot's own messages are found one id at a time (asking Telegram to take buttons off each, which the bot's posts don't have, so nothing changes; someone else's post or Telegram's own "channel created" can't be edited and is passed over) and matched to `gh_telegram` in the order the posts were sent. Only when the numbers agree exactly: otherwise nothing is edited and the log says so. If the bot is allowed to edit other admins' posts, those would count as its own and the numbers wouldn't agree. The handicap change of 15 Dec 2026 is put right this way, once (`fix_handicap_posts`, each edit recorded as `edit:<key>`): a handicap bet's own posts (result, added bet, correction) now say "Removed: a handicap race", and the bets lists they were in and every day's results from 11 Dec (whose month's and running totals counted them) are written again without them, as they'd have read when sent.
 
 Setting it up: make the bot an admin of the channel with permission to post, then add two GitHub secrets: `TELEGRAM_BOT_TOKEN` (from BotFather) and `TELEGRAM_CHAT_ID` (`@channelname` for a public channel, or its `-100…` number for a private one; several, comma separated, post to each). Re-run `supabase/migration_greyhounds.sql` for `gh_telegram`. The first post is the next morning's bets, or today's if they haven't all run.
 
@@ -198,4 +202,10 @@ The non-runner tests use a throwaway database too, and fake GBGB answers:
 
 ```
 python3 -B greyhounds/test_non_runners.py
+```
+
+The handicap tests fail if a handicap race reaches scoring (the morning picks, the replays, the v1 re-picks, with a stand-in model that stops on one), the bets or the All races tab, and check the Telegram edits against a fake channel:
+
+```
+python3 -B greyhounds/test_handicaps.py
 ```

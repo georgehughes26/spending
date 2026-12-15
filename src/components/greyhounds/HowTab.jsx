@@ -28,7 +28,7 @@ function TestTable({ test }) {
       <div className="px-4 py-3.5 md:px-6">
         <h2 className="gh-display text-xl font-semibold">The 2026 test, month by month</h2>
         <p className="mt-1.5 text-[13px] text-[#9BA1AE]">
-          Each month picked by a model trained only on races before it.
+          Each month picked by a model trained only on races before it. No handicap races (HC or HP).
           {test.bf_sp_to && ` December runs to ${shortDay(test.bf_sp_to)}, where Betfair’s historic files end.`}
         </p>
       </div>
@@ -86,7 +86,8 @@ export default function HowTab({ model }) {
         <Explainer title="The rule">
           The model gives every dog a win chance from form only, before any price is seen. Its top pick is a bet at{' '}
           <B>{BET_RULE.one} or more (1 unit)</B> or <B>{BET_RULE.two} or more (2 units)</B>. Races where under half the dogs have form are never
-          bets.
+          bets. <B>Handicap races (graded HC or HP) aren’t covered</B>: no picks and no bets, and the live record starts from 10 Dec without
+          them.
         </Explainer>
         <Explainer title="The prices">
           <B>bet365</B>: the first price seen via MoviOdds; a winner pays the bigger of that and the bookmaker SP (BOG). <B>Bookmaker SP</B>:

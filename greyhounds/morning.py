@@ -4,6 +4,7 @@
     python3 morning.py --rp          # runners from Racing Post cards instead (about 160 requests)
 
 Form always comes from the GBGB history. Saves the model's pick and Racing Post's pick to greyhounds.db.
+Handicap races (graded HC or HP, db.is_handicap) are left out: never read in, scored or saved.
 The daily job (job.py) runs this every half hour, so races added to Betfair later in the day get picked too.
 """
 import argparse
@@ -128,7 +129,12 @@ def _already(con, rid, race_dt, rescore):
 
 
 def score_and_save(con, day, races):
-    """Pick every race in `races` with the model and save it. Returns (picked, skipped)."""
+    """Pick every race in `races` with the model and save it, except handicaps (db.is_handicap), which are left
+    out before anything is saved or scored. Returns (picked, skipped)."""
+    handicaps = [rc for rc in races if db.is_handicap(rc.get("grade"))]
+    races = [rc for rc in races if not db.is_handicap(rc.get("grade"))]
+    if handicaps:
+        print("Picks: %d handicap race%s left out." % (len(handicaps), "" if len(handicaps) == 1 else "s"))
     hist = db.gbgb_history(con)
     stats = db.stats_before(con, day)
     no_hist_tracks = {}
@@ -179,7 +185,8 @@ def pick(con, day=None, ready=None, rescore=False):
     Returns the number of races picked."""
     day = day or today()
     now = db.now()
-    bf = [b for b in betfair.races_for(day) if b["race_dt"] > now]
+    # handicaps by Betfair's grade here, so they don't come up as new each run; by Racing Post's in score_and_save
+    bf = [b for b in betfair.races_for(day) if b["race_dt"] > now and not db.is_handicap(b["grade"])]
     linked = {r[0] for r in con.execute("""SELECT r.market_id FROM races r
                                            JOIN picks p ON p.race_id = r.race_id AND p.source='model' AND p.mode='live'
                                            WHERE r.market_id IS NOT NULL AND substr(r.race_dt,1,10)=?""", (day,))}
