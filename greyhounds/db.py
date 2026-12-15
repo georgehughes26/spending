@@ -359,12 +359,6 @@ def norm(name):
 
 # ------------------------------------------------------------ non-runners
 
-# GBGB types a race's result in a few dogs at a time (the first three, then the rest), so a dog with no result
-# may only be waiting for one. Who ran is only read from a result with at least this many dogs that ran, and no
-# more than one listed dog without a result.
-RAN_MIN = 4
-
-
 def dog_key(name):
     """A dog's name for telling dogs apart across sources: as norm(), without Betfair's ' (res)' on a reserve or
     bet365's 'Trap 4 (...)' around a name. '' when there's no name to go on (bet365's bare 'Trap 4')."""
@@ -373,20 +367,31 @@ def dog_key(name):
     return "" if re.fullmatch(r"trap\s*\d*", s.strip(), flags=re.I) else norm(s)
 
 
+def not_in_ran(ran, name):
+    """Whether GBGB's official result (outcomes.ran, gbgb.who_ran) leaves this dog out of the dogs that ran: it's
+    listed with no position, SP or run time, or a reserve ran in its place. None when there's no result to go on."""
+    r = json.loads(ran) if ran else None
+    if not r or not r.get("ran"):
+        return None
+    return dog_key(name) not in {dog_key(n) for _, n in r["ran"]}
+
+
 def didnt_run(con, race_id, trap, name):
     """Whether the dog picked in this trap was a non-runner. A bet or pick on it is void (stake back), as
     bookmakers settle a bet taken at an early price on a named dog, even when a reserve runs from its trap.
-      - GBGB's official result, once it says who ran (outcomes.ran, see RAN_MIN): the dog isn't one of them.
+      - GBGB's official result, once it's in (outcomes.ran): the dog isn't one of the dogs that ran. GBGB lists a
+        non-runner with no position and no SP (Footfield Angel, Star Pelaw 19:51 on 12 Dec 2026, with two
+        others). The job asks GBGB again through the day after the race (settle.settle_gbgb_past), so a dog
+        whose result was only still to be typed in gets it, and the bet is settled again.
       - Before that: another dog ran from its trap (a reserve), as bet365's result or the winner shows.
     A dog that's taken out with no reserve, leaving its trap empty, is only known from GBGB's result."""
     key = dog_key(name)
     if not key:
         return False
     o = con.execute("SELECT winner_trap, winner_name, ran FROM outcomes WHERE race_id=?", (race_id,)).fetchone()
-    if o and o["ran"]:
-        r = json.loads(o["ran"])
-        if len(r["ran"]) >= max(RAN_MIN, r["listed"] - 1):
-            return key not in {dog_key(n) for _, n in r["ran"]}
+    gone = not_in_ran(o["ran"], name) if o else None
+    if gone is not None:
+        return gone
     other = lambda n: dog_key(n) not in ("", key)
     if o and o["winner_trap"] == trap and other(o["winner_name"]):
         return True

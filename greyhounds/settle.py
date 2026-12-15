@@ -8,6 +8,8 @@
   replace the Betfair ones, so P/L ends up at the bookmakers' SP.
 daily.py runs this for you each morning; run it in the evening for same-day results.
 """
+import json
+
 import db
 import gbgb
 import rp
@@ -72,26 +74,46 @@ def settle_betfair(con, days=None):
 KEEP_TRYING_DAYS = 10  # a race with no official result after this long (abandoned, say) is left as it is
 
 
+def gbgb_wanted(con, since=None):
+    """{day: GBGB track names, lower case} for earlier days with a live pick whose official result isn't complete:
+      - no GBGB result yet, or one from before who ran was saved;
+      - the winner's SP, or another dog's, still to come (outcomes.ran's no_sp: GBGB can post a result before
+        every SP is typed in, and a loser's SP is only ever read from GBGB's copy of the race);
+      - on the day after the race, a pick GBGB shows as a non-runner: asked again till that day's out, in case
+        its result was only still to be typed in."""
+    from datetime import date, timedelta
+    yesterday = (date.today() - timedelta(days=1)).isoformat()
+    want = {}
+    for r in con.execute("""SELECT substr(r.race_dt,1,10) AS day, r.track, p.name, o.source, o.winner_sp, o.ran
+                            FROM picks p JOIN races r ON r.race_id = p.race_id
+                            LEFT JOIN outcomes o ON o.race_id = p.race_id
+                            WHERE p.mode='live' AND p.source='model'
+                              AND substr(r.race_dt,1,10) < ? AND substr(r.race_dt,1,10) >= ?""", (today(), since or "")):
+        ran = json.loads(r["ran"]) if r["ran"] else None
+        done = (r["source"] == "gbgb" and ran is not None and bool(r["winner_sp"]) and ran.get("no_sp") == 0
+                and not (r["day"] >= yesterday and db.not_in_ran(r["ran"], r["name"])))
+        if not done:
+            want.setdefault(r["day"], set()).add(gbgb.gb_track(r["track"] or "").lower())
+    return want
+
+
 def settle_gbgb_past(con, throttle=True):
-    """Official results for earlier days that still have live picks without them, or without who ran (for
-    non-runners: results settled before that was saved). With throttle, each day is asked about at most every
-    few hours (see gbgb.due)."""
+    """Official results for earlier days whose live picks' official results aren't complete (gbgb_wanted). With
+    throttle, a day is asked about every 30 minutes while it's yesterday (the job runs 06:00 to 22:45 UTC), then
+    once a day, for KEEP_TRYING_DAYS (gbgb.due). A day whose results are already held in full (gbgb_days) only
+    has the meetings at those picks' tracks asked for again: one request for the day's list, one a meeting."""
     from datetime import date, timedelta
     oldest = (date.today() - timedelta(days=KEEP_TRYING_DAYS)).isoformat()
-    days = [r[0] for r in con.execute(
-        """SELECT DISTINCT substr(r.race_dt,1,10) FROM picks p
-           JOIN races r ON r.race_id = p.race_id
-           LEFT JOIN outcomes o ON o.race_id = p.race_id
-           WHERE p.mode='live' AND p.source='model' AND substr(r.race_dt,1,10) < ?
-             AND (o.race_id IS NULL OR COALESCE(o.source,'') <> 'gbgb' OR o.ran IS NULL) ORDER BY 1""", (today(),))]
     total = 0
-    for d in days:
-        if d >= today() or (throttle and (d < oldest or not gbgb.due(con, d))):
+    for d, tracks in sorted(gbgb_wanted(con, oldest if throttle else None).items()):
+        if throttle and not gbgb.due(con, d):
             continue
         if throttle:
             gbgb.tried(con, d)
-        print("Official results for %s (GBGB)..." % d)
-        total += gbgb.settle_live(con, d)
+        some = tracks if gbgb.have_day(con, d) else None
+        print("Official results for %s (GBGB%s)..." % (d, ", %d track%s" % (len(some), "" if len(some) == 1 else "s")
+                                                           if some else ""))
+        total += gbgb.settle_live(con, d, some)
     return total
 
 

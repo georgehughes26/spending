@@ -140,20 +140,25 @@ def collect_day(con, day, quiet=False):
 
 
 def who_ran(traps):
-    """outcomes.ran for a GBGB result: how many dogs it lists, and the trap and name of each that ran (one with a
-    finishing position, an SP or a run time). A non-runner is listed with none of them, and a reserve that
-    replaced a dog is listed in its place. db.didnt_run reads it."""
+    """outcomes.ran for a GBGB result: how many dogs it lists, the trap and name of each that ran (one with a
+    finishing position, an SP or a run time), and how many of those have no SP yet (no_sp). A non-runner is
+    listed with none of them, and a reserve that replaced a dog is listed in its place. db.didnt_run reads it,
+    and settle.settle_gbgb_past asks GBGB again while no_sp isn't 0."""
     listed = [t for t in traps if t.get("dogId")]
+    ran = [t for t in listed if t.get("resultPosition") is not None or t.get("SP") or t.get("resultRunTime")]
     return {"listed": len(listed),
-            "ran": [[db._pos(t.get("trapNumber")), t.get("dogName") or ""] for t in listed
-                    if t.get("resultPosition") is not None or t.get("SP") or t.get("resultRunTime")]}
+            "ran": [[db._pos(t.get("trapNumber")), t.get("dogName") or ""] for t in ran],
+            "no_sp": sum(1 for t in ran if not t.get("SP"))}
 
 
-def settle_live(con, day):
+def settle_live(con, day, tracks=None):
     """Settle the day's live picks from GBGB results (no Racing Post requests).
 
     Matches each GBGB race to the Racing Post race we picked by track and start
     time (within 2 minutes). Also stores the full results as form history.
+    An official result already held is updated when GBGB's has changed (an SP or a dog typed in since).
+    tracks: only the meetings at these tracks (GBGB's names, lower case), for a day already held in full
+    (gbgb_days); None asks for every meeting, and marks the day as held.
     """
     from datetime import datetime
     past = day < today()
@@ -162,6 +167,8 @@ def settle_live(con, day):
     stored = 0
     meets = meetings_on(day)
     for mid, track in meets:
+        if tracks is not None and (track or "").lower() not in tracks:
+            continue
         data = _get("/results/meeting/%s" % mid, {}, cache_ok=past)
         stored += save_meeting(con, data)
         for meet in data or []:
@@ -181,25 +188,25 @@ def settle_live(con, day):
                 best = min(cands, key=lambda c: abs((datetime.strptime(c["race_dt"], fmt) - dt).total_seconds()))
                 if abs((datetime.strptime(best["race_dt"], fmt) - dt).total_seconds()) > db.GBGB_MATCH_S:
                     continue
-                ran = json.dumps(who_ran(runners))
-                prev = con.execute("SELECT source, ran FROM outcomes WHERE race_id=?", (best["race_id"],)).fetchone()
-                if prev and prev["source"] == "gbgb":
-                    # already official; anything else (Betfair, manual) gets replaced. Who ran is kept up to date:
-                    # results settled before it was saved get it, and GBGB may have typed in more since.
-                    if prev["ran"] != ran:
-                        con.execute("UPDATE outcomes SET ran=? WHERE race_id=?", (ran, best["race_id"]))
-                    continue
                 favs = sorted([t for t in runners if t.get("resultMarketPos") == 1], key=lambda t: db._pos(t.get("trapNumber")))
                 w = winners[0]
+                row = (db._pos(w.get("trapNumber")), w.get("dogName"), w.get("SP") or "",
+                       "F" if w.get("resultMarketPos") == 1 else "", len(winners),
+                       db._pos(favs[0].get("trapNumber")) if favs else None,
+                       favs[0].get("SP") if favs else None, len(runners), json.dumps(who_ran(runners)))
+                prev = con.execute("""SELECT source, winner_trap, winner_name, winner_sp, winner_fav, n_winners, fav_trap,
+                                        fav_sp, runners, ran FROM outcomes WHERE race_id=?""", (best["race_id"],)).fetchone()
+                official = prev is not None and prev["source"] == "gbgb"
+                if official and tuple(prev)[1:] == row:
+                    continue
+                # Not official yet (Betfair, bet365, manual): replaced. Already official: updated, as GBGB may have
+                # typed in an SP or a dog since, and results settled before who ran was saved get it.
                 con.execute("""INSERT OR REPLACE INTO outcomes(race_id, winner_trap, winner_name, winner_sp, winner_fav,
-                                 n_winners, fav_trap, fav_sp, runners, source, ran) VALUES(?,?,?,?,?,?,?,?,?,'gbgb',?)""",
-                            (best["race_id"], db._pos(w.get("trapNumber")), w.get("dogName"), w.get("SP") or "",
-                             "F" if w.get("resultMarketPos") == 1 else "", len(winners),
-                             db._pos(favs[0].get("trapNumber")) if favs else None,
-                             favs[0].get("SP") if favs else None, len(runners), ran))
-                settled += 1
+                                 n_winners, fav_trap, fav_sp, runners, ran, source) VALUES(?,?,?,?,?,?,?,?,?,?,'gbgb')""",
+                            (best["race_id"],) + row)
+                settled += 0 if official else 1
         print("  %-16s done" % track)
-    if meets:
+    if meets and tracks is None:
         mark_day(con, day, stored)
     con.commit()
     return settled

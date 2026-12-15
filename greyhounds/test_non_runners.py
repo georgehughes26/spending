@@ -51,7 +51,10 @@ ran = gbgb.who_ran([
     {"trapNumber": "4", "dogId": 7, "dogName": "Fell Dog", "resultPosition": None, "SP": "5/1", "resultRunTime": None},
 ])
 check("who ran: an empty trap isn't listed, a non-runner is listed but didn't run, a faller with an SP ran",
-      ran == {"listed": 3, "ran": [[2, "Ran Dog"], [4, "Fell Dog"]]}, ran)
+      ran == {"listed": 3, "ran": [[2, "Ran Dog"], [4, "Fell Dog"]], "no_sp": 0}, ran)
+ran = gbgb.who_ran([{"trapNumber": "1", "dogId": 1, "dogName": "A", "resultPosition": 1, "SP": "2/1"},
+                    {"trapNumber": "2", "dogId": 2, "dogName": "B", "resultPosition": 2, "SP": None, "resultRunTime": 28.4}])
+check("who ran: a dog that ran with no SP typed in yet is counted (no_sp)", ran["no_sp"] == 1 and len(ran["ran"]) == 2, ran)
 
 # ---------------------------------------------------------------- a throwaway database
 con = db.connect()
@@ -96,7 +99,8 @@ cases["n1"] = ("official: a reserve ran from our trap and won: void, not a win",
 bet("n2", "18:10", b365=(3.0, "2/1")); official("n2", 2, "B Dog", OTHERS)
 cases["n2"] = ("official: our dog listed with no result, its trap empty: void, not a loss", "void", 0.0, 0.0)
 bet("n3", "18:20", b365=(3.0, "2/1")); official("n3", 2, "B Dog", OTHERS[:3])
-cases["n3"] = ("official: GBGB still typing it in (3 of 6): not read as a non-runner, lost", "lost", -1, -1)
+cases["n3"] = ("official: 3 of 6 ran, ours listed with no position or SP (Star Pelaw 19:51, 12 Dec): void, not a loss",
+               "void", 0.0, 0.0)
 bet("n4", "18:30", b365=(3.0, "2/1")); official("n4", 2, "B Dog", [[1, "Dog n4"]] + OTHERS)
 cases["n4"] = ("official: our dog ran and lost: lost", "lost", -1, -1)
 bet("nb", "18:40", b365=(3.0, "2/1")); official("nb", 2, "B Dog", [[1, "Dog nb"]] + OTHERS); b365("nb", 1, None, "Someone Else")
@@ -104,7 +108,7 @@ cases["nb"] = ("official: GBGB says our dog ran, whatever bet365 had: lost", "lo
 bet("nc", "18:50", b365=(3.0, "2/1")); official("nc", 2, "B Dog", OTHERS[:4], listed=5)
 cases["nc"] = ("official: 4 of 5 listed ran, ours not: void", "void", 0.0, 0.0)
 bet("nd", "19:00", b365=(3.0, "2/1")); official("nd", 2, "B Dog", OTHERS[:4], listed=6)
-cases["nd"] = ("official: 2 listed with no result: can't tell yet, lost", "lost", -1, -1)
+cases["nd"] = ("official: 2 listed with no result, ours one of them: void", "void", 0.0, 0.0)
 # on the day (bet365's result, else Betfair's)
 bet("n5", "19:10", b365=(3.0, "2/1")); b365("n5", 1, 1, "Reserve Dog", "2/1", 3.0); b365("n5", 2, 2, "B Dog", "3/1", 4.0)
 cases["n5"] = ("bet365: a reserve won from our trap: void, not a win", "void", 0.0, 0.0)
@@ -180,6 +184,33 @@ check("GBGB: a race settled before gets who ran, and nothing else changes",
 check("GBGB: a new official result has who ran", s2["source"] == "gbgb" and len(json.loads(s2["ran"])["ran"]) == 6, dict(s2))
 check("GBGB: the dog listed with no result didn't run", db.didnt_run(con, "s1", 1, "Gone Dog") is True)
 check("GBGB: the winner ran", db.didnt_run(con, "s1", 2, "Ran Dog") is False)
+check("GBGB: a full fetch marks the day as held", gbgb.have_day(con, DAY))
+
+# GBGB posts a result before every SP is typed in: the official result is updated when it is, losers' SPs too
+race("s4", "21:45")
+partial = gb_race(4, "21:45", [gb_dog(1, 41, "Early Winner", 1, None)]
+                  + [gb_dog(t, 40 + t, "Dog 4%d" % t, t, None) for t in range(2, 7)])
+partial["traps"][1]["SP"] = "3/1"   # one SP in, so it isn't taken for a trial
+fake[0]["races"].append(partial)
+gbgb.settle_live(con, DAY)
+s4 = con.execute("SELECT * FROM outcomes WHERE race_id='s4'").fetchone()
+check("GBGB: a result with SPs still to come is official, and says how many (no_sp)",
+      s4["source"] == "gbgb" and s4["winner_sp"] == "" and json.loads(s4["ran"])["no_sp"] == 5, dict(s4))
+fake[0]["races"][-1] = gb_race(4, "21:45", [gb_dog(1, 41, "Early Winner", 1, "7/4")]
+                               + [gb_dog(t, 40 + t, "Dog 4%d" % t, t, "%d/1" % t) for t in range(2, 7)])
+asked_paths = []
+real_get = gbgb._get
+gbgb._get = lambda path, params, cache_ok: asked_paths.append(path) or fake
+gbgb.settle_live(con, DAY, tracks={"hove"})
+check("GBGB: tracks leaves out the other meetings", asked_paths == [] and
+      con.execute("SELECT winner_sp FROM outcomes WHERE race_id='s4'").fetchone()[0] == "")
+gbgb.settle_live(con, DAY, tracks={"romford"})
+s4 = con.execute("SELECT * FROM outcomes WHERE race_id='s4'").fetchone()
+check("GBGB: asked again, the official result gets the SPs typed in since",
+      asked_paths == ["/results/meeting/1"] and s4["winner_sp"] == "7/4" and json.loads(s4["ran"])["no_sp"] == 0, dict(s4))
+check("GBGB: ...and GBGB's copy of the race has the losers' SPs",
+      con.execute("SELECT sp FROM runs WHERE race_id='g4' AND trap=3").fetchone()[0] == "3/1")
+gbgb._get = real_get
 
 # ---------------------------------------------------------------- GBGB's copy of our race: a loser's SP, a dead heat
 # Our live races have no results of their own in runs (the job settles from GBGB alone): GBGB's copy ('g' + its id)
@@ -201,19 +232,44 @@ check("bets: a loser's official SP comes from GBGB's copy of the race",
 check("bets: a dead heat's second winner is found in GBGB's copy: half the stake at 5/2, half lost",
       (dh["status"], dh["bookie_sp"], dh["pl_bookie"]) == ("won", 3.5, 0.75), dict(dh))
 
-# a day whose official results have no who ran is asked about once more
+# which days are asked about again, and for which meetings
 asked = []
-gbgb.settle_live = lambda con_, day: asked.append(day) or 0
+gbgb.settle_live = lambda con_, day, tracks=None: asked.append((day, tracks)) or 0
 race("t1", "12:00", day="2026-12-10")
 con.execute("""INSERT INTO picks(race_id, source, mode, trap, name, score, margin, version, created, coverage)
                VALUES('t1','model','live',1,'Dog t1',0.3,0.1,'v4','2026-12-10 07:45',1.0)""")
 con.execute("INSERT INTO outcomes(race_id, winner_trap, winner_name, winner_sp, n_winners, source) VALUES('t1',1,'Dog t1','2/1',1,'gbgb')")
 settle.settle_gbgb_past(con, throttle=False)
-check("GBGB: a settled day without who ran is asked about again", "2026-12-10" in asked, asked)
-con.execute("UPDATE outcomes SET ran=? WHERE race_id='t1'", (json.dumps({"listed": 6, "ran": [[1, "Dog t1"]] + OTHERS}),))
-asked.clear()
-settle.settle_gbgb_past(con, throttle=False)
-check("GBGB: once it has who ran, it isn't", "2026-12-10" not in asked, asked)
+check("GBGB: a settled day without who ran is asked about again, every meeting (not held yet)",
+      ("2026-12-10", None) in asked, asked)
+check("GBGB: a day held in full is asked about again for its picks' tracks only", (DAY, {"romford"}) in asked, asked)
+
+
+def t1_ran(winner_sp="2/1", **extra):
+    con.execute("UPDATE outcomes SET winner_sp=?, ran=? WHERE race_id='t1'",
+                (winner_sp, json.dumps(dict({"listed": 6, "ran": [[1, "Dog t1"]] + OTHERS}, **extra))))
+    return "2026-12-10" in settle.gbgb_wanted(con)
+
+
+check("GBGB: who ran from before no_sp was saved: asked again", t1_ran() is True)
+check("GBGB: SPs still to come: asked again", t1_ran(no_sp=2) is True)
+check("GBGB: the winner's SP still to come: asked again", t1_ran(winner_sp="", no_sp=0) is True)
+check("GBGB: complete: not asked again", t1_ran(no_sp=0) is False)
+
+# a pick GBGB shows as a non-runner is checked again through the day after the race, then left
+from datetime import date, timedelta  # noqa: E402
+for rid, ago in (("y1", 1), ("y2", 2)):
+    d = (date.today() - timedelta(days=ago)).isoformat()
+    con.execute("INSERT INTO races(race_id, race_dt, track_id, track, distance, grade) VALUES(?,?,?,?,?,?)",
+                (rid, d + " 13:00", "2", "Hove", 500, "A2"))
+    con.execute("""INSERT INTO picks(race_id, source, mode, trap, name, score, margin, version, created, coverage)
+                   VALUES(?,'model','live',1,?,0.45,0.1,'v4',?,1.0)""", (rid, "Dog " + rid, d + " 07:45"))
+    official(rid, 2, "B Dog", OTHERS)
+    con.execute("UPDATE outcomes SET ran=? WHERE race_id=?", (json.dumps({"listed": 6, "ran": OTHERS, "no_sp": 0}), rid))
+want = settle.gbgb_wanted(con)
+y1, y2 = [(date.today() - timedelta(days=n)).isoformat() for n in (1, 2)]
+check("GBGB: a non-runner the day after the race: asked again", "hove" in want.get(y1, set()), want.get(y1))
+check("GBGB: a non-runner after that: left as it is", "hove" not in want.get(y2, set()), want.get(y2))
 
 # ---------------------------------------------------------------- Telegram
 b_void, b_lost = got["n1"], got["n4"]
