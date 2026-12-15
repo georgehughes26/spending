@@ -1,14 +1,11 @@
 import { useState } from 'react'
-import Card from '../Card'
-import CardAddButton from '../CardAddButton'
 import { dayMonth, weekday } from '../../lib/health/dates'
-import { groupByDay, money, oddsOf, profitOf, resultOf, signed } from '../../lib/bets'
-import { GhostButton } from '../health/parts'
-import { TINT } from './betTheme'
+import { groupByDay, oddsOf, profitOf } from '../../lib/bets'
+import { ColumnHeads, Panel, StatusPill } from '../greyhounds/ui'
+import { SmallButton } from './parts'
+import { RESULT_PILL, countBets, gbp, plText, plTone } from './look'
 
 const PAGE = 20
-
-const profitColor = (v) => (v > 0 ? 'text-neon-green' : v < 0 ? 'text-neon-red' : 'text-zinc-200')
 
 // Whole days only, so a day's total always matches the bets under it.
 function daysToShow(days, limit) {
@@ -20,51 +17,82 @@ function daysToShow(days, limit) {
   })
 }
 
+// A settled bet. The whole row opens it to edit.
 function BetRow({ bet, onEdit }) {
   const odds = oddsOf(bet)
+  const oddsText = odds && (bet.result === 'each_way' ? `${odds} EW` : odds)
+  const pill = RESULT_PILL[bet.result] ?? { tone: 'run', text: bet.result }
+  const profit = profitOf(bet)
   return (
-    <li className="flex items-center gap-3 py-2.5 text-sm">
-      <span className={`flex h-8 min-w-21 shrink-0 items-center justify-center rounded-md border px-2 font-semibold whitespace-nowrap tabular-nums ${TINT[bet.result] ?? TINT.none}`}>
-        <span className="sr-only">{resultOf(bet).label} </span>{signed(profitOf(bet))}
+    <button
+      type="button"
+      onClick={() => onEdit(bet)}
+      className="gh-row flex w-full cursor-pointer items-center gap-3 border-t border-[#1A1D24] px-4 py-3 text-left md:gap-4 md:px-6"
+    >
+      <span className="w-[52px] shrink-0 md:w-[64px]">
+        <StatusPill tone={pill.tone}>{pill.text}</StatusPill>
       </span>
       <span className="min-w-0 flex-1">
-        <span className="line-clamp-2 font-medium break-words text-zinc-100">{bet.name}</span>
-        <span className="block text-xs text-zinc-400">
-          {bet.sport} · {money(bet.stake)} staked, {money(bet.returns)} back
+        <span className="line-clamp-2 text-[15px] font-semibold break-words">{bet.name}</span>
+        <span className="mt-0.5 block truncate text-[13px] text-[#9BA1AE]">
+          {bet.sport}
+          <span className="md:hidden">
+            {' · '}
+            <span className="gh-num" title="Staked">{gbp(bet.stake)}</span>
+          </span>
         </span>
       </span>
-      {odds && (
-        <span className="shrink-0 text-right">
-          <span className="block font-semibold text-zinc-100 tabular-nums">{odds}</span>
-          <span className="block text-xs text-zinc-400">{bet.result === 'each_way' ? 'EW odds' : 'odds'}</span>
-        </span>
-      )}
-      <button type="button" aria-label={`Edit ${bet.name}`} onClick={() => onEdit(bet)} className="min-h-9 shrink-0 cursor-pointer text-xs font-medium hover:underline text-neon-green">
-        Edit
-      </button>
-    </li>
+      <span className="gh-num hidden w-[84px] shrink-0 text-right text-[#C9CEDA] md:block">{oddsText ?? '—'}</span>
+      <span className="gh-num hidden w-[84px] shrink-0 text-right text-[#C9CEDA] md:block">{gbp(bet.stake)}</span>
+      <span className="gh-num hidden w-[84px] shrink-0 text-right text-[#C9CEDA] md:block">{gbp(bet.returns)}</span>
+      <span className="w-[76px] shrink-0 text-right md:w-[90px]">
+        <span className="gh-num block font-semibold" style={{ color: plTone(profit) }}>{plText(profit)}</span>
+        {oddsText && <span className="gh-num mt-0.5 block truncate text-xs text-[#9BA1AE] md:hidden">{oddsText}</span>}
+      </span>
+      <span className="w-7 shrink-0 text-right text-[13px] font-semibold text-[#8EA2FF] md:w-9">Edit</span>
+    </button>
   )
 }
 
+// Every settled bet the filters let through, newest day first, twenty at a time.
 export default function HistoryCard({ bets, onAdd, onEdit }) {
   const [shown, setShown] = useState(PAGE)
   const days = groupByDay(bets)
   const visible = daysToShow(days, shown)
   return (
-    <Card title="Settled bets" action={<CardAddButton label="Add bet" onClick={onAdd} />}>
+    <Panel className="py-2">
+      <div className="flex flex-wrap items-center gap-3 px-4 py-3.5 md:px-6">
+        <h2 className="gh-display text-xl font-semibold">Settled bets</h2>
+        <span className="text-[13px] text-[#9BA1AE]">{countBets(bets.length)}</span>
+        <SmallButton className="ml-auto" onClick={onAdd}>Add bet</SmallButton>
+      </div>
+      <ColumnHeads>
+        <span className="w-[64px]">Result</span>
+        <span className="flex-1">Bet</span>
+        <span className="w-[84px] text-right">Odds</span>
+        <span className="w-[84px] text-right">Staked</span>
+        <span className="w-[84px] text-right" title="Stakes included">Back</span>
+        <span className="w-[90px] text-right">P/L</span>
+        <span className="w-9" />
+      </ColumnHeads>
       {visible.map((day) => (
-        <section key={day.date} className="mt-4 border-t-2 border-white/25 pt-3 first-of-type:mt-0 first-of-type:border-t-0 first-of-type:pt-0">
-          <h3 className="flex flex-wrap items-baseline gap-x-2 text-sm font-semibold text-zinc-100">
-            {weekday(day.date)} {dayMonth(day.date)}
-            <span className="font-normal text-zinc-400">{day.bets.length} bet{day.bets.length === 1 ? '' : 's'}</span>
-            <span className={`tabular-nums ${profitColor(day.profit)}`}>{signed(day.profit)}</span>
+        <section key={day.date} aria-label={`${weekday(day.date)} ${dayMonth(day.date)}`}>
+          <h3 className="flex items-baseline gap-3 border-t border-[#1A1D24] px-4 pt-[18px] pb-2 text-xs font-semibold tracking-[0.08em] text-[#9BA1AE] uppercase md:px-6">
+            <span>
+              {weekday(day.date)} {dayMonth(day.date)} · {countBets(day.bets.length)}
+            </span>
+            <span className="gh-num ml-auto text-[13px] tracking-normal" style={{ color: plTone(day.profit) }}>
+              {plText(day.profit)}
+            </span>
           </h3>
-          <ul className="mt-1 divide-y divide-white/10">
-            {day.bets.map((bet) => <BetRow key={bet.id} bet={bet} onEdit={onEdit} />)}
-          </ul>
+          {day.bets.map((bet) => <BetRow key={bet.id} bet={bet} onEdit={onEdit} />)}
         </section>
       ))}
-      {visible.length < days.length && <div className="mt-4"><GhostButton onClick={() => setShown((n) => n + PAGE)}>Show more</GhostButton></div>}
-    </Card>
+      {visible.length < days.length && (
+        <div className="border-t border-[#1A1D24] px-4 py-3.5 md:px-6">
+          <SmallButton onClick={() => setShown((n) => n + PAGE)}>Show more</SmallButton>
+        </div>
+      )}
+    </Panel>
   )
 }

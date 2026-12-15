@@ -1,29 +1,43 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence } from 'framer-motion'
 import { useAuth } from '../context/AuthContext'
 import { useResaleLog } from '../hooks/useResaleLog'
 import { todayStr } from '../lib/health/dates'
-import { SPORTS, bySport, isPending, monthName, monthOf, monthsSince, newestFirst, periodRange, runningProfit, summarise, weeklyProfit } from '../lib/bets'
-import Card from '../components/Card'
-import { FadeInItem, FadeInStagger } from '../components/motion'
+import { SPORTS, bySport, isPending, monthOf, monthsSince, newestFirst, periodRange, runningProfit, summarise, totalStaked, weeklyProfit } from '../lib/bets'
+import { MoneyProvider, Panel } from '../components/greyhounds/ui'
 import BetHero from '../components/bets/BetHero'
 import BetModal from '../components/bets/BetModal'
 import { ResultsCard, SportsCard } from '../components/bets/BreakdownCards'
 import CalendarCard from '../components/bets/CalendarCard'
 import HistoryCard from '../components/bets/HistoryCard'
 import PendingCard from '../components/bets/PendingCard'
-import { RunningProfitCard, WeeklyProfitCard } from '../components/bets/ProfitCharts'
-import { inputClass, MainButton } from '../components/health/parts'
+import { WeeklyProfitCard } from '../components/bets/ProfitCharts'
+import { MainButton } from '../components/bets/parts'
+import { IN_POUNDS } from '../components/bets/look'
+import '../components/greyhounds/greyhounds.css'
 
-export default function BetsPage() {
-  const { user } = useAuth()
-  const { entries, loading, error, addEntry, updateEntry, deleteEntry } = useResaleLog(user?.id, 'bets', 'bet_date')
+// The Greyhounds and Horses pages' look and faces (GREYHOUNDS_UI_HANDOVER.md), loaded when the page first opens.
+const FONTS =
+  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500;600&display=swap'
+
+function useFonts() {
+  useEffect(() => {
+    if (document.getElementById('gh-fonts')) return
+    const link = document.createElement('link')
+    link.id = 'gh-fonts'
+    link.rel = 'stylesheet'
+    link.href = FONTS
+    document.head.appendChild(link)
+  }, [])
+}
+
+// Everything the page shows, from the bets it's given: the page below loads them, and it can be shown with any.
+export function BetsView({ entries, loading, error, today, onAdd, onUpdate, onDelete }) {
   const [period, setPeriod] = useState('all')
   const [sport, setSport] = useState('all')
   const [calendarMonth, setCalendarMonth] = useState(null)
   const [editing, setEditing] = useState(null) // { bet, settle }, with no bet when adding
 
-  const today = todayStr()
   const all = useMemo(() => [...entries].sort(newestFirst), [entries])
   const pending = useMemo(() => all.filter(isPending), [all])
   const settled = useMemo(() => all.filter((b) => !isPending(b)), [all])
@@ -44,97 +58,112 @@ export default function BetsPage() {
     }
   }, [settled, period, sport, today])
 
-  const save = (fields) => (editing.bet ? updateEntry(editing.bet.id, fields) : addEntry(fields))
-  const label = `${period === 'all' ? 'Since 1 December 2026' : monthName(period)}${sport === 'all' ? '' : `, ${sport}`}`
+  const save = (fields) => (editing.bet ? onUpdate(editing.bet.id, fields) : onAdd(fields))
   const add = () => setEditing({})
+  const edit = (bet) => setEditing({ bet })
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold text-zinc-100">Bet Tracker</h2>
-        <MainButton onClick={add}>Add bet</MainButton>
-      </div>
+    <MoneyProvider value={IN_POUNDS}>
+      <div className="gh min-h-svh">
+        <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pt-7 pb-16 sm:px-6">
+          <div className="flex flex-wrap items-end gap-4">
+            <div className="min-w-0 flex-[1_1_320px]">
+              <h2 className="gh-display text-[34px] leading-tight font-semibold tracking-[-0.02em]">Bet Tracker</h2>
+              <p className="mt-1.5 text-[#9BA1AE]">Your own bets, in £ · tracked from 1 Dec 2026</p>
+            </div>
+            <MainButton onClick={add}>Add bet</MainButton>
+          </div>
 
-      {error && (
-        <p className="mb-4 text-sm text-neon-red">
-          Couldn't load your bets: {error}. If this says the table is missing, run supabase/migration_bets.sql in the Supabase SQL Editor.
-        </p>
-      )}
-      {loading && all.length === 0 && <p className="text-sm text-zinc-400">Loading your bets…</p>}
+          {error && (
+            <p className="text-sm text-[#FF7A7A]">
+              Couldn't load your bets: {error}. If this says the table is missing, run supabase/migration_bets.sql in the Supabase SQL Editor.
+            </p>
+          )}
+          {loading && all.length === 0 && <p className="text-sm text-[#9BA1AE]">Loading your bets…</p>}
 
-      {!loading && !error && all.length === 0 && (
-        <Card title="No bets yet">
-          <p className="mb-4 text-sm text-zinc-400">Add your first bet and your profit, charts and history will show here.</p>
-          <MainButton onClick={add}>Add your first bet</MainButton>
-        </Card>
-      )}
+          {!loading && !error && all.length === 0 && (
+            <Panel className="p-[22px]">
+              <h2 className="gh-display text-xl font-semibold">No bets yet</h2>
+              <p className="mt-1.5 mb-4 max-w-[65ch] text-[13px] text-[#9BA1AE]">Add your first bet and your profit, charts and history will show here.</p>
+              <MainButton onClick={add}>Add your first bet</MainButton>
+            </Panel>
+          )}
 
-      {pending.length > 0 && (
-        <div className="mb-5">
-          <PendingCard bets={pending} onSettle={(bet) => setEditing({ bet, settle: true })} onEdit={(bet) => setEditing({ bet })} />
-        </div>
-      )}
-      {pending.length > 0 && settled.length === 0 && (
-        <Card><p className="text-sm text-zinc-400">Your profit and charts will show once you settle a bet.</p></Card>
-      )}
+          {all.length > 0 && (
+            <div className="flex flex-wrap gap-5">
+              {settled.length > 0 ? (
+                <BetHero
+                  summary={view.summary}
+                  points={view.points}
+                  period={period}
+                  onPeriod={setPeriod}
+                  months={months}
+                  sport={sport}
+                  onSport={setSport}
+                  sports={sports}
+                  pendingCount={pending.length}
+                  pendingStaked={totalStaked(pending)}
+                />
+              ) : (
+                <Panel className="flex-[999_1_640px] p-5 sm:p-6">
+                  <h2 className="gh-display text-xl font-semibold">Profit and loss</h2>
+                  <p className="mt-1.5 text-[13px] text-[#9BA1AE]">Your profit and charts will show once you settle a bet.</p>
+                </Panel>
+              )}
+              <aside className="flex min-w-0 flex-[1_1_300px] flex-col gap-5" aria-label="Pending and results">
+                <PendingCard bets={pending} onSettle={(bet) => setEditing({ bet, settle: true })} onEdit={edit} />
+                {view.bets.length > 0 && <ResultsCard bets={view.bets} summary={view.summary} />}
+              </aside>
+            </div>
+          )}
 
-      {settled.length > 0 && (
-        <FadeInStagger className="flex flex-col gap-5">
-          <FadeInItem className="flex flex-wrap gap-3">
-            <label className="min-w-0 flex-1 text-sm sm:max-w-52 text-zinc-400">
-              <span className="mb-1 block">Period</span>
-              <select value={period} onChange={(e) => setPeriod(e.target.value)} className={inputClass}>
-                <option value="all">All time</option>
-                {months.map((m) => <option key={m} value={m}>{monthName(m)}</option>)}
-              </select>
-            </label>
-            <label className="min-w-0 flex-1 text-sm sm:max-w-52 text-zinc-400">
-              <span className="mb-1 block">Sport</span>
-              <select value={sport} onChange={(e) => setSport(e.target.value)} className={inputClass}>
-                <option value="all">All sports</option>
-                {sports.map((s) => <option key={s} value={s}>{s}</option>)}
-              </select>
-            </label>
-          </FadeInItem>
-
-          <FadeInItem><BetHero summary={view.summary} label={label} /></FadeInItem>
-
-          {view.bets.length === 0 ? (
-            <FadeInItem><Card><p className="text-sm text-zinc-400">No bets match these filters.</p></Card></FadeInItem>
-          ) : (
+          {view.bets.length > 0 && (
             <>
-              <FadeInItem className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-                <div className="min-w-0 lg:col-span-2"><RunningProfitCard points={view.points} /></div>
-                <ResultsCard bets={view.bets} summary={view.summary} />
-              </FadeInItem>
-              <FadeInItem className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+              <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
                 <CalendarCard
                   bets={view.ofSport}
                   month={period === 'all' ? calendarMonth ?? monthOf(today) : period}
                   onMonth={period === 'all' ? setCalendarMonth : null}
                 />
                 <SportsCard sports={view.sports} />
-              </FadeInItem>
-              <FadeInItem><WeeklyProfitCard weeks={view.weeks} /></FadeInItem>
-              <FadeInItem><HistoryCard key={`${period}-${sport}`} bets={view.bets} onAdd={add} onEdit={(bet) => setEditing({ bet })} /></FadeInItem>
+              </div>
+              <WeeklyProfitCard weeks={view.weeks} />
+              <HistoryCard key={`${period}-${sport}`} bets={view.bets} onAdd={add} onEdit={edit} />
             </>
           )}
-        </FadeInStagger>
-      )}
+        </div>
 
-      <AnimatePresence>
-        {editing && (
-          <BetModal
-            key={editing.bet?.id ?? 'new'}
-            bet={editing.bet}
-            settle={editing.settle}
-            lastSport={all[0]?.sport}
-            onSave={save}
-            onDelete={deleteEntry}
-            onClose={() => setEditing(null)}
-          />
-        )}
-      </AnimatePresence>
-    </div>
+        <AnimatePresence>
+          {editing && (
+            <BetModal
+              key={editing.bet?.id ?? 'new'}
+              bet={editing.bet}
+              settle={editing.settle}
+              lastSport={all[0]?.sport}
+              onSave={save}
+              onDelete={onDelete}
+              onClose={() => setEditing(null)}
+            />
+          )}
+        </AnimatePresence>
+      </div>
+    </MoneyProvider>
+  )
+}
+
+export default function BetsPage() {
+  useFonts()
+  const { user } = useAuth()
+  const { entries, loading, error, addEntry, updateEntry, deleteEntry } = useResaleLog(user?.id, 'bets', 'bet_date')
+  return (
+    <BetsView
+      entries={entries}
+      loading={loading}
+      error={error}
+      today={todayStr()}
+      onAdd={addEntry}
+      onUpdate={updateEntry}
+      onDelete={deleteEntry}
+    />
   )
 }

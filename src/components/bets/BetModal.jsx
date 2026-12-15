@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { todayStr } from '../../lib/health/dates'
-import { RESULTS, SPORTS, START_DATE, money } from '../../lib/bets'
-import { GhostButton, inputClass, MainButton, Modal } from '../health/parts'
+import { RESULTS, SPORTS, START_DATE } from '../../lib/bets'
+import { MainButton, Modal, SmallButton } from './parts'
+import { FIELD, gbp } from './look'
 
 function MoneyInput({ value, onChange }) {
   return (
-    <span className="flex h-11 items-center rounded-lg border px-3 text-sm border-white/15 bg-white/5 focus-within:border-neon-green">
-      <span className="text-zinc-400">£</span>
+    <span className="flex min-h-11 items-center rounded-lg border border-[#262A34] bg-[#0A0B0E] px-3 text-sm transition-colors duration-150 focus-within:border-[#8EA2FF]">
+      <span className="text-[#6E7584]" aria-hidden="true">£</span>
       <input
         type="number"
         min="0"
@@ -15,7 +16,7 @@ function MoneyInput({ value, onChange }) {
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder="0"
-        className="w-full bg-transparent px-1 outline-none text-zinc-100"
+        className="gh-num w-full bg-transparent px-1 text-[#E8EAF0] outline-none focus-visible:outline-none"
       />
     </span>
   )
@@ -23,8 +24,8 @@ function MoneyInput({ value, onChange }) {
 
 function Field({ label, className = '', children }) {
   return (
-    <label className={`min-w-0 text-sm ${className}`}>
-      <span className="mb-1 block text-zinc-400">{label}</span>
+    <label className={`min-w-0 ${className}`}>
+      <span className="mb-1.5 block text-[13px] text-[#9BA1AE]">{label}</span>
       {children}
     </label>
   )
@@ -75,37 +76,42 @@ export default function BetModal({ bet, settle = false, lastSport, onSave, onDel
 
   return (
     <Modal title={settle ? 'Settle bet' : bet ? 'Edit bet' : 'Add bet'} onClose={onClose}>
-      <form onSubmit={submit} className="grid grid-cols-2 gap-3">
+      <form onSubmit={submit} className="grid grid-cols-2 gap-x-3 gap-y-4">
         <Field label="Name" className="col-span-2">
-          <input type="text" autoFocus={!bet} maxLength={80} value={form.name} onChange={(e) => set('name')(e.target.value)} placeholder="e.g. Saturday acca" className={inputClass} />
+          <input type="text" autoFocus={!bet} maxLength={80} value={form.name} onChange={(e) => set('name')(e.target.value)} placeholder="e.g. Saturday acca" className={FIELD} />
         </Field>
         <Field label="Sport">
-          <select value={form.sport} onChange={(e) => set('sport')(e.target.value)} className={inputClass}>
+          <select value={form.sport} onChange={(e) => set('sport')(e.target.value)} className={`${FIELD} cursor-pointer`}>
             {sports.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
         </Field>
         <Field label="Date">
-          <input type="date" min={START_DATE} max={todayStr()} value={form.bet_date} onChange={(e) => set('bet_date')(e.target.value)} className={inputClass} />
+          <input type="date" min={START_DATE} max={todayStr()} value={form.bet_date} onChange={(e) => set('bet_date')(e.target.value)} className={`${FIELD} gh-num`} />
         </Field>
 
-        <div className="col-span-2 text-sm">
-          <span className="mb-1 block text-zinc-400">Result</span>
-          <div className={`grid gap-2 ${settle ? 'grid-cols-3' : 'grid-cols-4'}`}>
-            {results.map((r) => (
-              <button
-                key={r.value}
-                type="button"
-                aria-pressed={form.result === r.value}
-                onClick={() => set('result')(r.value)}
-                className={`min-h-11 cursor-pointer rounded-lg border text-sm font-medium ${
-                  form.result === r.value
-                    ? 'border-neon-green bg-neon-green/10 text-neon-green'
-                    : 'border-white/15 text-zinc-400'
-                }`}
-              >
-                {r.long ?? r.label}
-              </button>
-            ))}
+        <div className="col-span-2">
+          <span className="mb-1.5 block text-[13px] text-[#9BA1AE]" id="bet-result-label">Result</span>
+          <div
+            role="group"
+            aria-labelledby="bet-result-label"
+            className={`grid gap-1 rounded-[10px] border border-[#1E2129] bg-[#0A0B0E] p-1 ${settle ? 'grid-cols-3' : 'grid-cols-4'}`}
+          >
+            {results.map((r) => {
+              const on = form.result === r.value
+              return (
+                <button
+                  key={r.value}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => set('result')(r.value)}
+                  className={`min-h-10 cursor-pointer rounded-[7px] px-1 text-sm whitespace-nowrap ${
+                    on ? 'bg-[#E8EAF0] font-semibold text-[#0A0B0E]' : 'gh-quiet font-medium text-[#9BA1AE]'
+                  }`}
+                >
+                  {r.long ?? r.label}
+                </button>
+              )
+            })}
           </div>
         </div>
 
@@ -118,26 +124,33 @@ export default function BetModal({ bet, settle = false, lastSport, onSave, onDel
           </Field>
         )}
 
-        {hasMoney && pending && <p className="col-span-2 text-sm text-zinc-300" role="status">Left out of your profit until you settle it.</p>}
+        {hasMoney && pending && <p className="col-span-2 text-[13px] text-[#C9CEDA]" role="status">Left out of your profit until you settle it.</p>}
         {hasMoney && form.result && !pending && (
-          <p className="col-span-2 text-sm text-zinc-300" role="status">
-            {profit === 0 ? 'Broke even.' : <>{profit > 0 ? 'Profit' : 'Loss'} of <span className="font-semibold text-zinc-100">{money(Math.abs(profit))}</span>.</>}
+          <p className="col-span-2 text-[13px] text-[#C9CEDA]" role="status">
+            {profit === 0 ? (
+              'Broke even.'
+            ) : (
+              <>
+                {profit > 0 ? 'Profit' : 'Loss'} of{' '}
+                <span className="gh-num font-semibold" style={{ color: profit > 0 ? '#3DDC97' : '#FF7A7A' }}>{gbp(Math.abs(profit))}</span>.
+              </>
+            )}
             {form.result === 'won' && profit <= 0 && ' Did you include your stake in the returns?'}
           </p>
         )}
-        {form.bet_date && form.bet_date < START_DATE && <p className="col-span-2 text-sm text-neon-yellow">The tracker starts on 1 December 2026.</p>}
-        {form.bet_date > todayStr() && <p className="col-span-2 text-sm text-neon-yellow">The date can't be in the future.</p>}
-        {error && <p className="col-span-2 text-sm text-neon-red">{error}</p>}
+        {form.bet_date && form.bet_date < START_DATE && <p className="col-span-2 text-[13px] text-[#F5B841]">The tracker starts on 1 December 2026.</p>}
+        {form.bet_date > todayStr() && <p className="col-span-2 text-[13px] text-[#F5B841]">The date can't be in the future.</p>}
+        {error && <p className="col-span-2 text-[13px] text-[#FF7A7A]">{error}</p>}
 
-        <div className="col-span-2 mt-1 flex flex-wrap items-center gap-3">
+        <div className="col-span-2 mt-1 flex flex-wrap items-center gap-2.5 border-t border-[#1E2129] pt-4">
           <MainButton type="submit" disabled={saving || !valid}>{saving ? 'Saving…' : bet ? 'Save' : 'Add bet'}</MainButton>
-          <GhostButton onClick={onClose}>Cancel</GhostButton>
+          <SmallButton className="min-h-10" onClick={onClose}>Cancel</SmallButton>
           {bet && (
             <button
               type="button"
               disabled={saving}
               onClick={() => (confirming ? run(() => onDelete(bet.id)) : setConfirming(true))}
-              className="ml-auto min-h-11 cursor-pointer px-2 text-sm font-medium hover:underline disabled:opacity-50 text-neon-red"
+              className="ml-auto min-h-10 cursor-pointer rounded-lg px-2 text-[13px] font-semibold text-[#FF7A7A] transition-colors duration-150 hover:bg-[rgb(255_122_122/0.10)] disabled:opacity-50"
             >
               {confirming ? 'Tap again to remove' : 'Remove'}
             </button>

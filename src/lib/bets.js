@@ -1,4 +1,3 @@
-import { formatGBP } from '../utils/format'
 import { addDays, datesFrom, mondayOf } from './health/dates'
 
 export const START_DATE = '2026-12-01'
@@ -21,8 +20,6 @@ const totalOf = (bets, pick) => bets.reduce((t, b) => t + pick(b), 0) / 100
 const profitPence = (b) => pence(b.returns) - pence(b.stake)
 
 export const profitOf = (bet) => profitPence(bet) / 100
-export const money = (v) => formatGBP(v || 0, { pence: true })
-export const signed = (v) => formatGBP(v || 0, { pence: true, showSign: true })
 // The prices bookmakers show, usual ones first. Any whole number to one
 // (3/1) counts as usual too.
 const prices = (list) => list.split(/\s+/).map((text) => ({ text, value: text.split('/')[0] / text.split('/')[1] }))
@@ -56,8 +53,6 @@ export function oddsOf(bet) {
   return null
 }
 
-export const percent = (v, showSign = false) => (v == null ? '—' : `${showSign && v > 0 ? '+' : ''}${(Math.round(v * 10) / 10 || 0).toLocaleString('en-GB')}%`)
-
 // Everything below here works on settled bets only.
 export function summarise(bets) {
   const staked = totalStaked(bets)
@@ -73,8 +68,8 @@ export function summarise(bets) {
     won,
     lost: count('lost'),
     eachWay: count('each_way'),
+    // £ won or lost for every £100 staked: the rate to compare, never a percentage
     roi: staked > 0 ? (profit / staked) * 100 : null,
-    winRate: bets.length ? (won / bets.length) * 100 : null,
     averageStake: bets.length ? staked / bets.length : null,
     best: pickBy(bets, (a, b) => profitPence(a) > profitPence(b), (b) => profitPence(b) > 0),
     worst: pickBy(bets, (a, b) => profitPence(a) < profitPence(b), (b) => profitPence(b) < 0),

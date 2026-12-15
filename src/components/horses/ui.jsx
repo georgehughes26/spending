@@ -105,8 +105,9 @@ const H = 170
 
 // The dogs' running-profit chart: the chosen line bold periwinkle with a light fill, the others thinner, a dashed
 // zero line, and the point under the pointer named above it. lines: [{ name, values, color }], the first the main
-// one; labels name each point.
-export function LineChart({ lines, labels, xLabels, label, fill = true }) {
+// one; labels name each point. after: words after the main figure (' total'). grow: fill the height left in a
+// flex column (the Bet Tracker's headline), never shorter than usual.
+export function LineChart({ lines, labels, xLabels, label, fill = true, grow = false, after = '' }) {
   const { pl } = useMoney()
   const [hover, setHover] = useState(null)
   const main = lines[0]
@@ -129,21 +130,22 @@ export function LineChart({ lines, labels, xLabels, label, fill = true }) {
   }
 
   return (
-    <div className="mt-5">
+    <div className={grow ? 'mt-5 flex flex-1 flex-col' : 'mt-5'}>
       <div className="gh-num h-[22px] truncate text-[13px] text-[#C9CEDA]" aria-live="polite">
         {at != null && (
           <>
             {labels[h]} · {lines.length > 1 && main.name ? `${main.name} ` : ''}
             {pl(at)}
+            {after}
             {others.map((o) => ` · ${o.name} ${pl(o.values[h])}`).join('')}
           </>
         )}
       </div>
-      <div className="relative h-[190px]">
+      <div className={grow ? 'relative min-h-[190px] flex-1' : 'relative h-[190px]'}>
         <svg
           viewBox={`0 0 ${W} ${H}`}
           preserveAspectRatio="none"
-          className="block h-full w-full touch-pan-y"
+          className={`block h-full w-full touch-pan-y ${grow ? 'absolute inset-0' : ''}`}
           role="img"
           aria-label={label}
           onPointerMove={pick}
