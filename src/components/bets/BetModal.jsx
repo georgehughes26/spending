@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { todayStr } from '../../lib/health/dates'
 import { RESULTS, SPORTS, START_DATE } from '../../lib/bets'
 import { MainButton, Modal, SmallButton } from './parts'
@@ -33,14 +33,19 @@ function Field({ label, className = '', children }) {
 
 // Adding, editing and settling are the same form. `bet` is only there when
 // editing. Settling makes you pick a result, so one can't be saved by mistake.
-export default function BetModal({ bet, settle = false, lastSport, onSave, onDelete, onClose }) {
+// A new bet starts on the sport and date of `last`, the bet added before it, so a
+// run of bets from one day goes in without picking the date each time.
+export default function BetModal({ bet, settle = false, last, onSave, onDelete, onClose }) {
+  const today = todayStr()
+  const dateId = useId()
+  const lastDate = last?.bet_date >= START_DATE && last.bet_date <= today ? last.bet_date : today
   const [form, setForm] = useState({
     name: bet?.name ?? '',
-    sport: bet?.sport ?? lastSport ?? SPORTS[0],
+    sport: bet?.sport ?? last?.sport ?? SPORTS[0],
     result: settle ? null : bet?.result ?? 'pending',
     stake: bet ? String(bet.stake) : '',
     returns: ['won', 'each_way'].includes(bet?.result) ? String(bet.returns) : '',
-    bet_date: bet?.bet_date ?? todayStr(),
+    bet_date: bet?.bet_date ?? lastDate,
   })
   const [saving, setSaving] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -85,9 +90,29 @@ export default function BetModal({ bet, settle = false, lastSport, onSave, onDel
             {sports.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
         </Field>
-        <Field label="Date">
-          <input type="date" min={START_DATE} max={todayStr()} value={form.bet_date} onChange={(e) => set('bet_date')(e.target.value)} className={`${FIELD} gh-num`} />
-        </Field>
+        <div className="min-w-0">
+          <div className="mb-1.5 flex items-baseline justify-between gap-2">
+            <label htmlFor={dateId} className="text-[13px] text-[#9BA1AE]">Date</label>
+            {form.bet_date !== today && (
+              <button
+                type="button"
+                onClick={() => set('bet_date')(today)}
+                className="gh-quiet -my-2 cursor-pointer px-1 py-2 text-[13px] font-semibold text-[#8EA2FF]"
+              >
+                Today
+              </button>
+            )}
+          </div>
+          <input
+            id={dateId}
+            type="date"
+            min={START_DATE}
+            max={today}
+            value={form.bet_date}
+            onChange={(e) => set('bet_date')(e.target.value)}
+            className={`${FIELD} gh-num`}
+          />
+        </div>
 
         <div className="col-span-2">
           <span className="mb-1.5 block text-[13px] text-[#9BA1AE]" id="bet-result-label">Result</span>

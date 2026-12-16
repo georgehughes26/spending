@@ -43,6 +43,8 @@ export function BetsView({ entries, loading, error, today, onAdd, onUpdate, onDe
   const settled = useMemo(() => all.filter((b) => !isPending(b)), [all])
   const months = monthsSince(today)
   const sports = useMemo(() => [...new Set([...SPORTS, ...all.map((b) => b.sport)])], [all])
+  // the bet put in most recently, whatever its date: a new one starts on its sport and date
+  const lastAdded = useMemo(() => all.reduce((a, b) => (!a || (b.created_at ?? '') > (a.created_at ?? '') ? b : a), null), [all])
 
   const view = useMemo(() => {
     const [from, to] = periodRange(period, today)
@@ -139,7 +141,7 @@ export function BetsView({ entries, loading, error, today, onAdd, onUpdate, onDe
               key={editing.bet?.id ?? 'new'}
               bet={editing.bet}
               settle={editing.settle}
-              lastSport={all[0]?.sport}
+              last={lastAdded}
               onSave={save}
               onDelete={onDelete}
               onClose={() => setEditing(null)}
