@@ -11,21 +11,30 @@ const COLUMNS = [
 // Every number behind the charts, for reading rather than hovering.
 export default function DaysTable({ rows }) {
   return (
-    <details className="rounded-2xl border p-5 border-[var(--border-dark)] bg-[var(--surface-dark)]">
-      <summary className="cursor-pointer text-sm font-medium text-neon-green">Show these numbers as a table</summary>
-      <div className="mt-4 overflow-x-auto">
-        <table className="w-full min-w-[960px] border-collapse text-sm tabular-nums">
+    <details className="group min-w-0 rounded-2xl border border-[#1E2129] bg-[#111318]">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2 px-5 text-sm font-semibold text-[#8EA2FF] sm:px-6 [&::-webkit-details-marker]:hidden">
+        <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0 transition-transform duration-150 group-open:rotate-90" aria-hidden="true">
+          <path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        Show these numbers as a table
+      </summary>
+      <div className="overflow-x-auto border-t border-[#1A1D24] px-5 pb-3 sm:px-6">
+        <table className="w-full min-w-[960px] border-collapse text-[13px]">
           <thead>
-            <tr className="border-b text-left text-xs border-white/10 text-zinc-400">
-              <th className="py-2 pr-3 font-medium">Day</th>
-              {COLUMNS.map(([label]) => <th key={label} className="px-2 py-2 text-right font-medium">{label}</th>)}
+            <tr className="border-b border-[#1A1D24] text-left text-xs text-[#6E7584]">
+              <th className="py-2.5 pr-3 font-semibold">Day</th>
+              {COLUMNS.map(([label]) => <th key={label} className="px-2 py-2.5 text-right font-semibold">{label}</th>)}
             </tr>
           </thead>
           <tbody>
             {rows.filter((r) => !r.future).map((r) => (
-              <tr key={r.date} className="border-b last:border-0 border-white/5 text-zinc-300">
-                <td className="py-2 pr-3 whitespace-nowrap">{weekday(r.date)} {dayMonth(r.date)}</td>
-                {COLUMNS.map(([label, key, format]) => <td key={label} className="px-2 py-2 text-right">{r[key] == null ? '—' : format(r[key])}</td>)}
+              <tr key={r.date} className="border-b border-[#1A1D24] last:border-0">
+                <td className="py-2.5 pr-3 font-medium whitespace-nowrap">{weekday(r.date)} {dayMonth(r.date)}</td>
+                {COLUMNS.map(([label, key, format]) => (
+                  <td key={label} className={`gh-num px-2 py-2.5 text-right ${r[key] == null ? 'text-[#6E7584]' : 'text-[#C9CEDA]'}`}>
+                    {r[key] == null ? '—' : format(r[key])}
+                  </td>
+                ))}
               </tr>
             ))}
           </tbody>

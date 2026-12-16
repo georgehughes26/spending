@@ -6,22 +6,8 @@ import ResultsTab from '../components/horses/ResultsTab'
 import PricesTab from '../components/horses/PricesTab'
 import HowTab from '../components/horses/HowTab'
 import { MoneyProvider, Segmented } from '../components/greyhounds/ui'
+import { useGhFonts } from '../components/greyhounds/fonts'
 import '../components/greyhounds/greyhounds.css'
-
-// The Greyhounds page's look and faces (GREYHOUNDS_UI_HANDOVER.md), for the horses (~/horses/HORSES_SPEC.md).
-const FONTS =
-  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500;600&display=swap'
-
-function useFonts() {
-  useEffect(() => {
-    if (document.getElementById('gh-fonts')) return
-    const link = document.createElement('link')
-    link.id = 'gh-fonts'
-    link.rel = 'stylesheet'
-    link.href = FONTS
-    document.head.appendChild(link)
-  }, [])
-}
 
 // A display choice remembered on this device only.
 function useSaved(key, fallback, parse = (v) => v) {
@@ -141,7 +127,7 @@ export function HorsesView({ bets, betsError, extras, extrasError, runs, runsErr
 }
 
 export default function HorsesPage() {
-  useFonts()
+  useGhFonts()
   const now = useNow()
   const today = ukDay(now)
   const [tab, setTab] = useSaved('horses_tab', 'bets', (v) => (TABS.some((t) => t.value === v) ? v : 'bets'))

@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react'
 import { readableKey, SESSION_ORDER, sessionBlocks, sessionTitle, sessionToSave } from '../../lib/health/lifts'
-import { GhostButton, inputClass, MainButton, Modal, Note } from './parts'
+import { MainButton, Modal, SmallButton } from '../bets/parts'
+import { FIELD } from '../bets/look'
+import { Note } from './look'
 
-const textButton = 'min-h-9 cursor-pointer text-xs font-medium hover:underline disabled:opacity-50'
+const textButton = 'min-h-9 cursor-pointer text-xs font-semibold underline-offset-[3px] hover:underline disabled:opacity-50'
 
 // Your exercises grouped by session, for the "which exercise is this" lists.
 function ExerciseOptions({ exercises }) {
@@ -70,71 +72,78 @@ export default function SessionEditor({ session, exercises, onSave, onClose }) {
           const chosen = exercises.find((e) => e.id === b.exerciseId)
           const label = chosen?.name ?? (b.watchName ? readableKey(b.watchName) : 'new exercise')
           return (
-            <section key={b.key} className="rounded-xl border border-white/10 p-3">
+            <section key={b.key} className="rounded-xl border border-[#1E2129] bg-[#0D0F13] p-3">
               <div className="flex items-center gap-2">
                 <select
                   aria-label={`Which exercise is this? Watch said ${b.watchName ? readableKey(b.watchName) : 'nothing'}`}
                   value={b.exerciseId}
                   onChange={(e) => change(i, (x) => ({ ...x, exerciseId: e.target.value }))}
-                  className={`${inputClass} font-medium`}
+                  className={`${FIELD} cursor-pointer font-semibold`}
                 >
                   <option value="">Choose the exercise…</option>
                   <ExerciseOptions exercises={exercises} />
                 </select>
-                <button type="button" onClick={() => removeBlock(i)} aria-label={`Remove ${label}`} className={`${textButton} shrink-0 px-1 text-neon-red`}>Remove</button>
+                <button type="button" onClick={() => removeBlock(i)} aria-label={`Remove ${label}`} className={`${textButton} shrink-0 px-1 text-[#FF7A7A]`}>Remove</button>
               </div>
               {b.watchName && !chosen?.garmin_keys?.includes(b.watchName) && (
-                <p className="mt-1 text-xs text-zinc-400">Watch said: {readableKey(b.watchName)}</p>
+                <p className="mt-1.5 text-xs text-[#9BA1AE]">Watch said: {readableKey(b.watchName)}</p>
               )}
 
               <ul className="mt-2 flex flex-col gap-2">
                 {b.sets.map((s, n) => (
                   <li key={n} className="grid grid-cols-[2.75rem_1fr_1fr_auto] items-center gap-2 text-sm">
-                    <span className="text-xs text-zinc-400">Set {n + 1}</span>
+                    <span className="text-xs text-[#9BA1AE]">Set {n + 1}</span>
                     <label className="flex items-center gap-1.5">
                       <input
                         inputMode="decimal" placeholder="Body" value={s.kg}
                         onChange={(e) => setField(i, n, 'kg', e.target.value)}
-                        aria-label={`${label}, set ${n + 1}, kg`} className={`${inputClass} tabular-nums`}
+                        aria-label={`${label}, set ${n + 1}, kg`} className={`${FIELD} gh-num`}
                       />
-                      <span className="text-xs text-zinc-400">kg</span>
+                      <span className="text-xs text-[#9BA1AE]">kg</span>
                     </label>
                     <label className="flex items-center gap-1.5">
                       <input
                         inputMode="numeric" value={s.reps}
                         onChange={(e) => setField(i, n, 'reps', e.target.value)}
-                        aria-label={`${label}, set ${n + 1}, reps`} className={`${inputClass} tabular-nums`}
+                        aria-label={`${label}, set ${n + 1}, reps`} className={`${FIELD} gh-num`}
                       />
-                      <span className="text-xs text-zinc-400">reps</span>
+                      <span className="text-xs text-[#9BA1AE]">reps</span>
                     </label>
-                    <button type="button" onClick={() => removeSet(i, n)} aria-label={`Remove set ${n + 1} of ${label}`} className="flex h-11 w-9 cursor-pointer items-center justify-center rounded-lg text-zinc-400 hover:bg-white/5 hover:text-zinc-100">
+                    <button type="button" onClick={() => removeSet(i, n)} aria-label={`Remove set ${n + 1} of ${label}`} className="flex h-11 w-9 cursor-pointer items-center justify-center rounded-lg text-[#9BA1AE] transition-colors duration-150 hover:bg-[#171A21] hover:text-[#E8EAF0]">
                       <span aria-hidden="true">×</span>
                     </button>
                   </li>
                 ))}
               </ul>
-              <button type="button" onClick={() => addSet(i)} className={`${textButton} mt-1 text-neon-green`}>+ Add set</button>
+              <button type="button" onClick={() => addSet(i)} className={`${textButton} mt-1 text-[#8EA2FF]`}>+ Add set</button>
             </section>
           )
         })}
-        <div><GhostButton onClick={addBlock}>+ Add exercise</GhostButton></div>
+        <div><SmallButton onClick={addBlock}>+ Add exercise</SmallButton></div>
       </div>
 
-      {error && <p className="mt-3 text-sm text-neon-red" role="alert">{error}</p>}
+      {error && <p className="mt-3 text-[13px] text-[#FF7A7A]" role="alert">{error}</p>}
 
       {discarding ? (
-        <div className="mt-5 rounded-xl border border-neon-red/30 bg-neon-red/10 p-3">
-          <p className="mb-3 text-sm text-zinc-100">Its sets will be removed and it won't count towards your lifts.</p>
-          <div className="flex flex-wrap gap-3">
-            <button type="button" disabled={busy} onClick={() => save([], [])} className="min-h-11 cursor-pointer rounded-lg bg-neon-red px-4 text-sm font-medium text-zinc-950 disabled:opacity-50">Don't count it</button>
-            <GhostButton disabled={busy} onClick={() => setDiscarding(false)}>Keep it</GhostButton>
+        <div className="mt-5 rounded-xl border border-[rgb(255_122_122/0.35)] bg-[rgb(255_122_122/0.07)] p-4">
+          <p className="mb-3 text-sm">Its sets will be removed and it won't count towards your lifts.</p>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => save([], [])}
+              className="min-h-10 cursor-pointer rounded-[10px] bg-[#FF7A7A] px-4 text-sm font-semibold text-[#0A0B0E] transition-colors duration-150 hover:bg-[#FF9B9B] disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              Don't count it
+            </button>
+            <SmallButton className="min-h-10" disabled={busy} onClick={() => setDiscarding(false)}>Keep it</SmallButton>
           </div>
         </div>
       ) : (
-        <div className="mt-5 flex flex-wrap items-center gap-3">
+        <div className="mt-5 flex flex-wrap items-center gap-2.5 border-t border-[#1E2129] pt-4">
           <MainButton disabled={busy} onClick={approve}>{busy ? 'Saving…' : approved ? 'Save' : 'Approve'}</MainButton>
-          <GhostButton disabled={busy} onClick={onClose}>Cancel</GhostButton>
-          <button type="button" disabled={busy} onClick={() => setDiscarding(true)} className={`${textButton} ml-auto text-zinc-400`}>Don't count this session</button>
+          <SmallButton className="min-h-10" disabled={busy} onClick={onClose}>Cancel</SmallButton>
+          <button type="button" disabled={busy} onClick={() => setDiscarding(true)} className={`${textButton} gh-quiet ml-auto text-[#9BA1AE]`}>Don't count this session</button>
         </div>
       )}
     </Modal>

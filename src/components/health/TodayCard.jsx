@@ -1,9 +1,6 @@
 import { useState } from 'react'
-import { motion } from 'framer-motion'
-import Card from '../Card'
-import ProgressBar from '../ProgressBar'
-import { tapScale } from '../motion'
-import { GhostButton, inputClass } from './parts'
+import { CardLabel, Segmented } from '../greyhounds/ui'
+import { FIELD } from '../bets/look'
 
 const WATER_STEPS = [
   { label: '400 ml', ml: 400 },
@@ -24,14 +21,25 @@ function readTaps() {
 
 const litres = (ml) => `${(ml / 1000).toFixed(2).replace(/0$/, '')} L`
 
-function Progress({ label, value, target, text }) {
+// How far through a day's target, as the dogs' thin chance bar.
+function Meter({ label, value, target, text }) {
+  const pct = target > 0 ? Math.max(0, Math.min(100, ((value ?? 0) / target) * 100)) : 0
   return (
     <div>
-      <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
-        <span className="text-zinc-400">{label}</span>
-        <span className="font-medium text-zinc-100">{text}</span>
+      <div className="mb-2 flex items-baseline justify-between gap-3 text-[13px]">
+        <span className="text-[#9BA1AE]">{label}</span>
+        <span className="gh-num font-semibold">{text}</span>
       </div>
-      <ProgressBar value={target > 0 ? ((value ?? 0) / target) * 100 : 0} />
+      <div
+        className="h-1.5 overflow-hidden rounded-[3px] bg-[rgb(142_162_255/0.14)]"
+        role="progressbar"
+        aria-label={label}
+        aria-valuenow={Math.round(pct)}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
+        <div className="h-full rounded-[3px] bg-[#8EA2FF] transition-[width] duration-300" style={{ width: `${pct}%` }} />
+      </div>
     </div>
   )
 }
@@ -81,65 +89,62 @@ export default function TodayCard({ today, yesterday, days, settings, onWater, o
   }
 
   return (
-    <Card title="Log" className="h-full">
-      <div className="mb-4 grid grid-cols-2 gap-2">
-        {['today', 'yesterday'].map((k) => (
-          <button
-            key={k}
-            type="button"
-            aria-pressed={which === k}
-            onClick={() => setWhich(k)}
-            className={`min-h-11 cursor-pointer rounded-lg border text-sm font-medium capitalize ${
-              which === k
-                ? 'border-neon-green text-neon-green'
-                : 'border-white/15 text-zinc-400'
-            }`}
-          >
-            {k}
-          </button>
-        ))}
+    <section aria-label="Log" className="flex flex-1 flex-col rounded-2xl border border-[#2A3150] bg-[linear-gradient(160deg,#1A1F33_0%,#111318_70%)] p-[22px]">
+      <CardLabel tone="accent" as="h2">Log</CardLabel>
+      <div className="mt-3.5 flex">
+        <Segmented
+          small
+          label="Day to log"
+          value={which}
+          onChange={setWhich}
+          items={[{ value: 'today', label: 'Today' }, { value: 'yesterday', label: 'Yesterday' }]}
+        />
       </div>
 
-      <div className="flex flex-col gap-4">
+      <div className="mt-5 flex flex-col gap-5">
         <div>
-          <Progress label="Water" value={water} target={Number(settings.water_target_ml)} text={`${litres(water)} of ${litres(Number(settings.water_target_ml))}`} />
+          <Meter label="Water" value={water} target={Number(settings.water_target_ml)} text={`${litres(water)} of ${litres(Number(settings.water_target_ml))}`} />
           <div className="mt-3 grid grid-cols-4 gap-2">
             {WATER_STEPS.map(({ label, ml }) => (
-              <motion.button
-                {...tapScale}
+              <button
                 key={label}
                 type="button"
                 aria-label={`Add ${ml} ml`}
                 onClick={() => changeWater(ml)}
-                className="min-h-12 cursor-pointer rounded-lg text-sm font-medium transition-colors duration-150 bg-neon-green/15 text-neon-green hover:bg-neon-green/25"
+                className="min-h-12 cursor-pointer rounded-[10px] bg-[rgb(142_162_255/0.12)] px-1 text-sm font-semibold text-[#C9D3FF] shadow-[inset_0_0_0_1px_rgb(142_162_255/0.32)] transition-colors duration-150 hover:bg-[rgb(142_162_255/0.22)]"
               >
                 <span className="block leading-tight">+{label}</span>
-                {label !== `${ml} ml` && <span className="block text-xs leading-tight font-normal">{ml} ml</span>}
-              </motion.button>
+                {label !== `${ml} ml` && <span className="gh-num block text-[11px] leading-tight font-medium text-[#8EA2FF]">{ml} ml</span>}
+              </button>
             ))}
-            <motion.button
-              {...tapScale}
+            <button
               type="button"
               aria-label={`Take off ${takeOff} ml`}
               disabled={water === 0}
               onClick={() => changeWater(-takeOff)}
-              className="min-h-12 cursor-pointer rounded-lg border text-sm font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50 border-white/15 text-zinc-300 hover:bg-white/5"
+              className="gh-quiet gh-num min-h-12 cursor-pointer rounded-[10px] border border-[#2A3150] text-sm font-semibold text-[#9BA1AE] transition-colors duration-150 hover:bg-[rgb(255_255_255/0.04)] disabled:cursor-not-allowed disabled:opacity-45"
             >
               −{takeOff}
-            </motion.button>
+            </button>
           </div>
         </div>
-        <Progress label="Calories" value={Number(day.kcal) || 0} target={kcalTarget} text={`${(Number(day.kcal) || 0).toLocaleString('en-GB')} of ${kcalTarget.toLocaleString('en-GB')}`} />
-        <Progress label="Protein" value={Number(day.protein_g) || 0} target={Number(settings.protein_target)} text={`${Number(day.protein_g) || 0} of ${Number(settings.protein_target)} g`} />
-        <form onSubmit={saveWaist} className="flex items-end gap-2">
-          <label className="min-w-0 flex-1 text-sm">
-            <span className="mb-1 block text-zinc-400">Waist in cm{day.waist_cm ? ` (saved: ${Number(day.waist_cm)})` : ', on Sundays'}</span>
-            <input type="number" inputMode="decimal" min="40" max="200" step="0.1" value={waist} onChange={(e) => setWaist(e.target.value)} className={inputClass} />
+        <Meter label="Calories" value={Number(day.kcal) || 0} target={kcalTarget} text={`${(Number(day.kcal) || 0).toLocaleString('en-GB')} of ${kcalTarget.toLocaleString('en-GB')}`} />
+        <Meter label="Protein" value={Number(day.protein_g) || 0} target={Number(settings.protein_target)} text={`${Number(day.protein_g) || 0} of ${Number(settings.protein_target)} g`} />
+        <form onSubmit={saveWaist} className="flex items-end gap-2 border-t border-[rgb(42_49_80/0.8)] pt-5">
+          <label className="min-w-0 flex-1">
+            <span className="mb-1.5 block text-[13px] text-[#9BA1AE]">Waist in cm{day.waist_cm ? ` (saved: ${Number(day.waist_cm)})` : ', on Sundays'}</span>
+            <input type="number" inputMode="decimal" min="40" max="200" step="0.1" value={waist} onChange={(e) => setWaist(e.target.value)} className={FIELD} />
           </label>
-          <GhostButton type="submit" disabled={!(Number(waist) > 0)}>Save</GhostButton>
+          <button
+            type="submit"
+            disabled={!(Number(waist) > 0)}
+            className="min-h-11 cursor-pointer rounded-[10px] border border-[#8EA2FF] bg-[rgb(142_162_255/0.12)] px-4 text-sm font-semibold text-[#E8EAF0] transition-colors duration-150 hover:bg-[rgb(142_162_255/0.22)] disabled:cursor-not-allowed disabled:border-[#262A34] disabled:bg-transparent disabled:text-[#6E7584]"
+          >
+            Save
+          </button>
         </form>
-        {error && <p className="text-sm text-neon-red">{error}</p>}
+        {error && <p className="text-[13px] text-[#FF7A7A]">{error}</p>}
       </div>
-    </Card>
+    </section>
   )
 }

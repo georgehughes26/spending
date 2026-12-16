@@ -6,15 +6,18 @@ import { addDays, datesFrom, dayMonth, mondayOf, todayStr, weekDates } from '../
 import { weightSeries, weightSummary } from '../lib/health/weight'
 import { dayRows, foodSummary } from '../lib/health/days'
 import { countedLifts, gymSessions, liftGroups, unlinkedKeys } from '../lib/health/lifts'
-import { FadeInItem, FadeInStagger } from '../components/motion'
-import { WeightChart, WeightHero } from '../components/health/WeightCards'
+import { Segmented } from '../components/greyhounds/ui'
+import { useGhFonts } from '../components/greyhounds/fonts'
+import { SmallButton } from '../components/bets/parts'
+import WeightPanel from '../components/health/WeightCards'
 import DayBars from '../components/health/DayBars'
 import RecoveryCard from '../components/health/RecoveryCard'
 import TodayCard from '../components/health/TodayCard'
 import LiftsCard from '../components/health/LiftsCard'
 import TargetsModal from '../components/health/TargetsModal'
 import DaysTable from '../components/health/DaysTable'
-import { GhostButton, inputClass, Strong } from '../components/health/parts'
+import { Strong } from '../components/health/look'
+import '../components/greyhounds/greyhounds.css'
 
 function ago(time) {
   if (!time) return null
@@ -29,24 +32,66 @@ function SyncLine({ sync }) {
   const garmin = ago(sync?.garmin_ok_at)
   const mfp = ago(sync?.mfp_ok_at)
   return (
-    <div className="mt-1 text-sm text-zinc-400">
-      <p>Garmin: {garmin ? `updated ${garmin}` : 'not connected yet'} · MyFitnessPal: {mfp ? `updated ${mfp}` : 'not connected yet'}</p>
-      {sync?.garmin_error && <p className="text-neon-yellow">{sync.garmin_error}</p>}
-      {sync?.mfp_error && <p className="text-neon-yellow">{sync.mfp_error}</p>}
+    <>
+      <p className="mt-1.5 text-[#9BA1AE]">Garmin: {garmin ? `updated ${garmin}` : 'not connected yet'} · MyFitnessPal: {mfp ? `updated ${mfp}` : 'not connected yet'}</p>
+      {sync?.garmin_error && <p className="mt-1.5 text-[13px] text-[#F5B841]">{sync.garmin_error}</p>}
+      {sync?.mfp_error && <p className="mt-1.5 text-[13px] text-[#F5B841]">{sync.mfp_error}</p>}
+    </>
+  )
+}
+
+const RECENT_WEEKS = 2 // this week and the one before as a switch; older weeks in a list beside it
+
+// The week everything below shows, as the Bet Tracker's period: the latest weeks and the whole plan as a switch,
+// older weeks in a list.
+function WeekPicker({ weeks, thisWeek, week, onWeek }) {
+  const name = (m) => (m === thisWeek ? 'This week' : `From ${dayMonth(m)}`)
+  const older = weeks.slice(RECENT_WEEKS)
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <Segmented
+        small
+        label="Week"
+        value={week}
+        onChange={onWeek}
+        items={[...weeks.slice(0, RECENT_WEEKS).map((m) => ({ value: m, label: name(m) })), { value: 'all', label: 'Whole plan' }]}
+      />
+      {older.length > 0 && (
+        <select
+          aria-label="An earlier week"
+          value={older.includes(week) ? week : ''}
+          onChange={(e) => e.target.value && onWeek(e.target.value)}
+          className={`min-h-9 cursor-pointer rounded-lg border bg-transparent px-2.5 text-[13px] font-semibold outline-none [color-scheme:dark] ${
+            older.includes(week) ? 'border-[#3A3F4C] bg-[#1A1D24] text-[#E8EAF0]' : 'border-[#1E2129] text-[#9BA1AE]'
+          }`}
+        >
+          <option value="">Earlier</option>
+          {older.map((m) => <option key={m} value={m}>{name(m)}</option>)}
+        </select>
+      )}
     </div>
   )
 }
 
-export default function HealthPage() {
-  const { user } = useAuth()
-  const health = useHealth(user?.id)
+// The page's frame in the Greyhounds page's look: the heading, and what's under it.
+function Frame({ children }) {
+  return (
+    <div className="gh min-h-svh">
+      <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pt-7 pb-16 sm:px-6">{children}</div>
+    </div>
+  )
+}
+
+const Heading = () => <h2 className="gh-display text-[34px] leading-tight font-semibold tracking-[-0.02em]">Health</h2>
+
+// Everything the page shows, from useHealth's data and actions: the page below loads them.
+export function HealthView({ health, today }) {
   const { settings, days, exercises, lifts, workouts, sync, loading, error } = health
   const [picked, setPicked] = useState(null)
   const [editingTargets, setEditingTargets] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [refreshNote, setRefreshNote] = useState(null)
 
-  const today = todayStr()
   const thisWeek = mondayOf(today)
   const week = picked ?? thisWeek
   const wholePlan = week === 'all'
@@ -88,16 +133,23 @@ export default function HealthPage() {
     if (changed != null) setRefreshNote(changed ? 'New numbers loaded.' : 'Nothing new since the last update.')
   }
 
-  if (loading) return <p className="mx-auto max-w-6xl px-6 py-6 text-sm text-zinc-400">Loading your health data…</p>
+  if (loading) {
+    return (
+      <Frame>
+        <Heading />
+        <p className="text-sm text-[#9BA1AE]">Loading your health data…</p>
+      </Frame>
+    )
+  }
 
   if (!settings) {
     return (
-      <div className="mx-auto max-w-6xl px-6 py-6">
-        <h2 className="text-lg font-semibold text-zinc-100">Health</h2>
-        <p className="mt-2 text-sm text-zinc-400">
+      <Frame>
+        <Heading />
+        <p className="max-w-[70ch] text-sm text-[#9BA1AE]">
           {error ? `Couldn't load your health data: ${error}. ` : ''}Health isn't set up yet. Follow the steps in HEALTH_SETUP.md.
         </p>
-      </div>
+      </Frame>
     )
   }
 
@@ -107,42 +159,27 @@ export default function HealthPage() {
   const bars = { rows, wholePlan }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold text-zinc-100">Health</h2>
+    <Frame>
+      <header className="flex flex-wrap items-end gap-4">
+        <div className="min-w-0 flex-[1_1_320px]">
+          <Heading />
           <SyncLine sync={sync} />
-          <p role="status" className="text-sm text-zinc-300">{refreshNote}</p>
+          <p role="status" className={refreshNote ? 'mt-1.5 text-[13px] text-[#C9CEDA]' : ''}>{refreshNote}</p>
         </div>
-        <div className="flex gap-2">
-          <GhostButton onClick={() => setEditingTargets(true)}>Targets</GhostButton>
-          <GhostButton onClick={refresh} disabled={refreshing}>{refreshing ? 'Refreshing…' : 'Refresh'}</GhostButton>
+        <div className="flex w-full flex-col items-start gap-3 sm:w-auto sm:items-end">
+          <div className="flex gap-2">
+            <SmallButton onClick={() => setEditingTargets(true)}>Targets</SmallButton>
+            <SmallButton onClick={refresh} disabled={refreshing}>{refreshing ? 'Refreshing…' : 'Refresh'}</SmallButton>
+          </div>
+          <WeekPicker weeks={weeks} thisWeek={thisWeek} week={week} onWeek={setPicked} />
         </div>
-      </div>
+      </header>
 
-      {error && <p className="mb-4 text-sm text-neon-red">Couldn't refresh: {error}</p>}
+      {error && <p className="text-[13px] text-[#FF7A7A]">Couldn't refresh: {error}</p>}
 
-      <FadeInStagger className="flex flex-col gap-5">
-        <FadeInItem>
-          {summary
-            ? <WeightHero summary={summary} settings={settings} waist={waist} />
-            : <p className="text-sm text-zinc-400">No weigh-ins yet.</p>}
-        </FadeInItem>
-
-        <FadeInItem>
-          <label className="flex items-center gap-3 text-sm text-zinc-400">
-            Week
-            <span className="w-44">
-              <select value={week} onChange={(e) => setPicked(e.target.value)} className={inputClass}>
-                {weeks.map((m) => <option key={m} value={m}>{m === thisWeek ? 'This week' : `From ${dayMonth(m)}`}</option>)}
-                <option value="all">Whole plan</option>
-              </select>
-            </span>
-          </label>
-        </FadeInItem>
-
-        <FadeInItem className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-          <div className="min-w-0 lg:col-span-2"><WeightChart series={view.series} settings={settings} wholePlan={wholePlan} /></div>
+      <div className="flex flex-wrap gap-5">
+        <WeightPanel summary={summary} settings={settings} waist={waist} series={view.series} wholePlan={wholePlan} />
+        <aside className="flex min-w-0 flex-[1_1_300px] flex-col" aria-label="Log today or yesterday">
           <TodayCard
             today={today}
             yesterday={addDays(today, -1)}
@@ -151,66 +188,69 @@ export default function HealthPage() {
             onWater={health.addWater}
             onWaist={(date, cm) => health.saveDay(date, { waist_cm: cm })}
           />
-        </FadeInItem>
+        </aside>
+      </div>
 
-        <FadeInItem className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-          <DayBars
-            {...bars}
-            title="Calories"
-            note={food.kcal == null ? 'No finished days logged yet.' : <>Average <Strong>{num(food.kcal)}</Strong> against {num(food.kcalTarget)}.{food.missing > 0 && ` ${food.missing} day${food.missing === 1 ? '' : 's'} not logged.`}</>}
-            dataKey="kcal"
-            missedKey="kcalMissed"
-            target={Number(settings.kcal_target)}
-            targetOf={(r) => r.kcalTarget}
-            format={(v) => `${num(Math.round(v))} kcal`}
-            short={(v) => num(Math.round(v))}
-            label={(v) => `${(v / 1000).toFixed(1)}k`}
-            metText="On target"
-            missedText="Over by 100+"
-          />
-          <DayBars
-            {...bars}
-            title="Protein"
-            note={food.protein == null ? 'No finished days logged yet.' : <>Average <Strong>{food.protein} g</Strong> against {Number(settings.protein_target)} g.</>}
-            dataKey="protein"
-            missedKey="proteinMissed"
-            target={Number(settings.protein_target)}
-            format={(v) => `${Math.round(v)} g`}
-            short={(v) => `${Math.round(v)}`}
-            metText="On target"
-            missedText="Under"
-          />
-          <DayBars
-            {...bars}
-            title="Water"
-            note={food.water == null ? 'No finished days logged yet.' : <>Average <Strong>{litres(food.water)}</Strong> against {litres(Number(settings.water_target_ml))}.</>}
-            dataKey="water"
-            missedKey="waterMissed"
-            target={Number(settings.water_target_ml)}
-            format={litres}
-            short={(v) => (v / 1000).toFixed(1)}
-            metText="On target"
-            missedText="Under"
-          />
-        </FadeInItem>
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        <DayBars
+          {...bars}
+          title="Calories"
+          note={food.kcal == null ? 'No finished days logged yet.' : <>Average <Strong>{num(food.kcal)}</Strong> against {num(food.kcalTarget)}.{food.missing > 0 && ` ${food.missing} day${food.missing === 1 ? '' : 's'} not logged.`}</>}
+          dataKey="kcal"
+          missedKey="kcalMissed"
+          target={Number(settings.kcal_target)}
+          targetOf={(r) => r.kcalTarget}
+          format={(v) => `${num(Math.round(v))} kcal`}
+          short={(v) => num(Math.round(v))}
+          label={(v) => `${(v / 1000).toFixed(1)}k`}
+          metText="On target"
+          missedText="Over by 100+"
+        />
+        <DayBars
+          {...bars}
+          title="Protein"
+          note={food.protein == null ? 'No finished days logged yet.' : <>Average <Strong>{food.protein} g</Strong> against {Number(settings.protein_target)} g.</>}
+          dataKey="protein"
+          missedKey="proteinMissed"
+          target={Number(settings.protein_target)}
+          format={(v) => `${Math.round(v)} g`}
+          short={(v) => `${Math.round(v)}`}
+          metText="On target"
+          missedText="Under"
+        />
+        <DayBars
+          {...bars}
+          title="Water"
+          note={food.water == null ? 'No finished days logged yet.' : <>Average <Strong>{litres(food.water)}</Strong> against {litres(Number(settings.water_target_ml))}.</>}
+          dataKey="water"
+          missedKey="waterMissed"
+          target={Number(settings.water_target_ml)}
+          format={litres}
+          short={(v) => (v / 1000).toFixed(1)}
+          metText="On target"
+          missedText="Under"
+        />
+      </div>
 
-        <FadeInItem>
-          <RecoveryCard rows={rows} wholePlan={wholePlan} onNightOut={(date, out) => health.saveDay(date, { night_out: out })} />
-        </FadeInItem>
+      <RecoveryCard rows={rows} wholePlan={wholePlan} onNightOut={(date, out) => health.saveDay(date, { night_out: out })} />
 
-        <FadeInItem><DaysTable rows={rows} /></FadeInItem>
+      <DaysTable rows={rows} />
 
-        <FadeInItem>
-          <LiftsCard
-            groups={groups} unlinked={unlinked} exercises={exercises} sessions={sessions}
-            onSave={health.saveExercise} onAdd={health.addExercise} onSaveSession={health.saveSession}
-          />
-        </FadeInItem>
-      </FadeInStagger>
+      <LiftsCard
+        groups={groups} unlinked={unlinked} exercises={exercises} sessions={sessions}
+        onSave={health.saveExercise} onAdd={health.addExercise} onSaveSession={health.saveSession}
+      />
 
       <AnimatePresence>
         {editingTargets && <TargetsModal settings={settings} onSave={health.saveSettings} onClose={() => setEditingTargets(false)} />}
       </AnimatePresence>
-    </div>
+    </Frame>
   )
+}
+
+export default function HealthPage() {
+  useGhFonts()
+  const { user } = useAuth()
+  const health = useHealth(user?.id)
+  return <HealthView health={health} today={todayStr()} />
 }

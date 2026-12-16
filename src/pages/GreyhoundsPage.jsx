@@ -5,22 +5,8 @@ import BetsTab from '../components/greyhounds/BetsTab'
 import RacesTab from '../components/greyhounds/RacesTab'
 import HowTab from '../components/greyhounds/HowTab'
 import { MoneyProvider, Segmented } from '../components/greyhounds/ui'
+import { useGhFonts } from '../components/greyhounds/fonts'
 import '../components/greyhounds/greyhounds.css'
-
-// The page's own faces (GREYHOUNDS_UI_HANDOVER.md), loaded when it first opens. The rest of the app keeps its own.
-const FONTS =
-  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500;600&display=swap'
-
-function useFonts() {
-  useEffect(() => {
-    if (document.getElementById('gh-fonts')) return
-    const link = document.createElement('link')
-    link.id = 'gh-fonts'
-    link.rel = 'stylesheet'
-    link.href = FONTS
-    document.head.appendChild(link)
-  }, [])
-}
 
 // A display choice remembered on this device only.
 function useSaved(key, fallback, parse = (v) => v) {
@@ -129,7 +115,7 @@ export function GreyhoundsView({ model, modelError, bets, betsError, races, race
 }
 
 export default function GreyhoundsPage() {
-  useFonts()
+  useGhFonts()
   const now = useNow()
   const today = ukDay(now)
   const [tab, setTab] = useSaved('greyhounds_tab', 'bets', (v) => (TABS.some((t) => t.value === v) ? v : 'bets'))

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { AnimatePresence } from 'framer-motion'
 import { useAuth } from '../context/AuthContext'
 import { useResaleLog } from '../hooks/useResaleLog'
@@ -14,22 +14,8 @@ import PendingCard from '../components/bets/PendingCard'
 import { WeeklyProfitCard } from '../components/bets/ProfitCharts'
 import { MainButton } from '../components/bets/parts'
 import { IN_POUNDS } from '../components/bets/look'
+import { useGhFonts } from '../components/greyhounds/fonts'
 import '../components/greyhounds/greyhounds.css'
-
-// The Greyhounds and Horses pages' look and faces (GREYHOUNDS_UI_HANDOVER.md), loaded when the page first opens.
-const FONTS =
-  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500;600&display=swap'
-
-function useFonts() {
-  useEffect(() => {
-    if (document.getElementById('gh-fonts')) return
-    const link = document.createElement('link')
-    link.id = 'gh-fonts'
-    link.rel = 'stylesheet'
-    link.href = FONTS
-    document.head.appendChild(link)
-  }, [])
-}
 
 // Everything the page shows, from the bets it's given: the page below loads them, and it can be shown with any.
 export function BetsView({ entries, loading, error, today, onAdd, onUpdate, onDelete }) {
@@ -154,7 +140,7 @@ export function BetsView({ entries, loading, error, today, onAdd, onUpdate, onDe
 }
 
 export default function BetsPage() {
-  useFonts()
+  useGhFonts()
   const { user } = useAuth()
   const { entries, loading, error, addEntry, updateEntry, deleteEntry } = useResaleLog(user?.id, 'bets', 'bet_date')
   return (

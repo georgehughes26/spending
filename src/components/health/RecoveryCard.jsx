@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { Bar, CartesianGrid, Cell, ComposedChart, LabelList, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import Card from '../Card'
+import { Panel } from '../greyhounds/ui'
 import { dayMonth, longDay, weekday } from '../../lib/health/dates'
 import { averageOf } from '../../lib/health/days'
-import { axisTick, chartTheme, niceTicks } from './chartTheme'
-import { Legend, Note, TooltipBox } from './parts'
+import { niceTicks } from './chartTheme'
+import { T, tick } from './ghTheme'
+import { Legend, Note, PartLabel, Title, TooltipBox } from './look'
 
 const whole = (v) => Math.round(v).toLocaleString('en-GB')
 const short = (v) => (v >= 1000 ? `${v / 1000}k` : v)
@@ -78,8 +79,8 @@ function Dot({ cx, cy, payload, value, t, r = 4 }) {
 function Figure({ label, value, stat }) {
   return (
     <div>
-      <div className="text-lg leading-tight font-semibold text-zinc-100">{value == null ? '—' : formatOf(stat)(value)}</div>
-      <div className="text-xs text-zinc-400">{label}</div>
+      <div className="gh-num text-lg leading-tight font-semibold">{value == null ? '—' : formatOf(stat)(value)}</div>
+      <div className="mt-0.5 text-xs text-[#9BA1AE]">{label}</div>
     </div>
   )
 }
@@ -104,7 +105,7 @@ function Mini({ stat, rows, t, wholePlan }) {
   const bar = { maxBarSize: 20, isAnimationActive: false }
   return (
     <div className="min-w-0">
-      <div className="mb-1.5 text-sm text-zinc-400">{stat.label}</div>
+      <div className="mb-2 text-sm font-semibold">{stat.label}</div>
       {logged.length > 0 && (
         <div className="flex gap-6">
           {today && <Figure stat={stat} value={today[stat.key]} label={stat.soFar ? 'Today so far' : 'Today'} />}
@@ -112,23 +113,23 @@ function Mini({ stat, rows, t, wholePlan }) {
         </div>
       )}
       {logged.length === 0 ? (
-        <p className="py-8 text-sm text-zinc-400">Nothing from Garmin yet.</p>
+        <p className="py-8 text-sm text-[#9BA1AE]">Nothing from Garmin yet.</p>
       ) : (
-        <div className="mt-2 h-28 w-full sm:h-36">
+        <div className="mt-3 h-28 w-full sm:h-36">
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={rows} margin={{ top: 8, right: 10, bottom: 0, left: -26 }}>
               <CartesianGrid stroke={t.grid} vertical={false} />
               <XAxis
                 dataKey="date"
                 tickFormatter={(d) => (wholePlan ? dayMonth(d) : weekday(d).slice(0, 2))}
-                tick={axisTick(t)}
+                tick={tick}
                 axisLine={false}
                 tickLine={false}
                 minTickGap={wholePlan ? 24 : 0}
                 interval={wholePlan ? 'preserveStartEnd' : 0}
                 padding={fromZero ? undefined : { left: 8, right: 8 }}
               />
-              <YAxis domain={[ticks[0], ticks[ticks.length - 1]]} ticks={ticks} interval={0} tickFormatter={short} tick={axisTick(t)} axisLine={false} tickLine={false} />
+              <YAxis domain={[ticks[0], ticks[ticks.length - 1]]} ticks={ticks} interval={0} tickFormatter={short} tick={tick} axisLine={false} tickLine={false} />
               <Tooltip content={<StatTip stat={stat} />} cursor={fromZero ? { fill: t.weekend } : { stroke: t.muted }} />
               {!fromZero && <Line dataKey={stat.key} stroke={t.muted} strokeWidth={2} isAnimationActive={false} dot={<Dot t={t} />} activeDot={<Dot t={t} r={6} />} />}
               {stat.kind === 'bar' && (
@@ -137,7 +138,7 @@ function Mini({ stat, rows, t, wholePlan }) {
                   {stat.hitKey && !wholePlan && <LabelList content={<Tick rows={rows} hitKey={stat.hitKey} t={t} />} />}
                 </Bar>
               )}
-              {goal && <ReferenceLine y={goal} stroke={t.axis} strokeWidth={1.5} />}
+              {goal && <ReferenceLine y={goal} stroke={t.line} strokeWidth={1.5} strokeDasharray="4 4" />}
               {stat.kind === 'sleep' && STAGES.map(([name, key], i) => (
                 <Bar key={key} name={name} dataKey={key} stackId="night" fill={t.sleep[i]} stroke={t.surface} strokeWidth={1} {...bar} />
               ))}
@@ -148,12 +149,12 @@ function Mini({ stat, rows, t, wholePlan }) {
       )}
       {stat.hitKey && logged.length > 0 && (
         <>
-          <p className="mt-2 text-sm text-zinc-300">Goal hit {judged.filter((r) => r[stat.hitKey]).length} of {judged.length} day{judged.length === 1 ? '' : 's'}</p>
+          <p className="mt-2 text-[13px] text-[#C9CEDA]">Goal hit {judged.filter((r) => r[stat.hitKey]).length} of {judged.length} day{judged.length === 1 ? '' : 's'}</p>
           <Legend
             items={[
               { kind: 'bar', color: t.accent, label: wholePlan ? 'Hit' : 'Hit ✓' },
               { kind: 'bar', color: t.muted, label: 'Not hit' },
-              { kind: 'line', color: t.axis, label: `Goal ${whole(goal)}` },
+              { kind: 'line', color: t.line, label: `Goal ${whole(goal)}` },
             ]}
           />
         </>
@@ -171,7 +172,7 @@ function Mini({ stat, rows, t, wholePlan }) {
 }
 
 export default function RecoveryCard({ rows, wholePlan, onNightOut }) {
-  const t = chartTheme
+  const t = T
   const [error, setError] = useState(null)
 
   const toggle = async (row) => {
@@ -184,13 +185,14 @@ export default function RecoveryCard({ rows, wholePlan, onNightOut }) {
   }
 
   return (
-    <Card title="Sleep, recovery and activity">
-      <Note>From Garmin. Hover or tap a chart for more.</Note>
-      <div className="flex flex-col gap-6">
-        {SECTIONS.map(([name, stats]) => (
-          <section key={name}>
-            <h3 className="mb-3 text-sm font-semibold text-zinc-100">{name}</h3>
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
+    <Panel className="p-5 sm:p-6">
+      <Title>Sleep, recovery and activity</Title>
+      <Note className="mb-5">From Garmin. Hover or tap a chart for more.</Note>
+      <div className="flex flex-col">
+        {SECTIONS.map(([name, stats], i) => (
+          <section key={name} className={i ? 'mt-6 border-t border-[#1A1D24] pt-5' : ''}>
+            <div className="mb-3.5"><PartLabel>{name}</PartLabel></div>
+            <div className="grid grid-cols-1 gap-x-8 gap-y-7 sm:grid-cols-3">
               {stats.map((stat) => <Mini key={stat.key} stat={stat} rows={rows} t={t} wholePlan={wholePlan} />)}
             </div>
             {name === 'Recovery' && (
@@ -200,8 +202,8 @@ export default function RecoveryCard({ rows, wholePlan, onNightOut }) {
         ))}
       </div>
       {!wholePlan && (
-        <div className="mt-4 border-t pt-4 border-white/10">
-          <p className="mb-2 text-sm text-zinc-400">Tap the morning after a night out</p>
+        <div className="mt-6 border-t border-[#1A1D24] pt-5">
+          <p className="mb-2.5 text-[13px] text-[#9BA1AE]">Tap the morning after a night out</p>
           <div className="grid grid-cols-7 gap-1.5 sm:flex">
             {rows.map((r) => (
               <button
@@ -211,19 +213,19 @@ export default function RecoveryCard({ rows, wholePlan, onNightOut }) {
                 aria-pressed={r.nightOut}
                 aria-label={`${longDay(r.date)}: after a night out`}
                 onClick={() => toggle(r)}
-                className={`min-h-11 cursor-pointer rounded-lg border text-sm font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 sm:px-4 ${
+                className={`min-h-11 cursor-pointer rounded-lg border text-[13px] font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 sm:px-4 ${
                   r.nightOut
-                    ? 'border-neon-yellow bg-neon-yellow/20 text-neon-yellow'
-                    : 'border-white/15 text-zinc-300'
+                    ? 'border-[rgb(245_184_65/0.6)] bg-[rgb(245_184_65/0.14)] text-[#F5C661]'
+                    : 'gh-quiet border-[#1E2129] text-[#9BA1AE]'
                 }`}
               >
                 {weekday(r.date)}
               </button>
             ))}
           </div>
-          {error && <p className="mt-2 text-sm text-neon-red">{error}</p>}
+          {error && <p className="mt-2 text-[13px] text-[#FF7A7A]">{error}</p>}
         </div>
       )}
-    </Card>
+    </Panel>
   )
 }

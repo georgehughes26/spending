@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { GhostButton, inputClass, MainButton, Modal } from './parts'
+import { MainButton, Modal, SmallButton } from '../bets/parts'
+import { FIELD } from '../bets/look'
 
 const FIELDS = [
   ['goal_weight', 'Goal weight (kg)', 'number'],
@@ -31,17 +32,24 @@ export default function TargetsModal({ settings, onSave, onClose }) {
 
   return (
     <Modal title="Targets" onClose={onClose}>
-      <form onSubmit={save} className="grid grid-cols-2 gap-3">
+      <form onSubmit={save} className="grid grid-cols-2 gap-x-3 gap-y-4">
         {FIELDS.map(([key, label, type]) => (
-          <label key={key} className="text-sm">
-            <span className="mb-1 block text-zinc-400">{label}</span>
-            <input type={type} step="any" min={type === 'number' ? 0 : undefined} value={form[key]} onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))} className={inputClass} />
+          <label key={key} className="min-w-0">
+            <span className="mb-1.5 block text-[13px] text-[#9BA1AE]">{label}</span>
+            <input
+              type={type}
+              step="any"
+              min={type === 'number' ? 0 : undefined}
+              value={form[key]}
+              onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
+              className={`${FIELD} ${type === 'number' ? 'gh-num' : ''}`}
+            />
           </label>
         ))}
-        {error && <p className="col-span-2 text-sm text-neon-red">{error}</p>}
-        <div className="col-span-2 flex gap-3">
+        {error && <p className="col-span-2 text-[13px] text-[#FF7A7A]">{error}</p>}
+        <div className="col-span-2 mt-1 flex flex-wrap items-center gap-2.5 border-t border-[#1E2129] pt-4">
           <MainButton type="submit">Save</MainButton>
-          <GhostButton onClick={onClose}>Cancel</GhostButton>
+          <SmallButton className="min-h-10" onClick={onClose}>Cancel</SmallButton>
         </div>
       </form>
     </Modal>
