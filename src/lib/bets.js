@@ -1,7 +1,7 @@
 import { addDays, datesFrom, mondayOf } from './health/dates'
 
 export const START_DATE = '2026-12-01'
-export const SPORTS = ['Football', 'Horses', 'Dogs', 'NBA']
+export const SPORTS = ['Football', 'Horses', 'Dogs', 'NBA', 'Darts']
 export const RESULTS = [
   { value: 'pending', label: 'Pending' },
   { value: 'won', label: 'Won', short: 'W' },
