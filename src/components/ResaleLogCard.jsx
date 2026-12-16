@@ -1,12 +1,9 @@
 import { useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence } from 'framer-motion'
 import Card from './Card'
 import CardAddButton from './CardAddButton'
-import { tapScale } from './motion'
+import { GhostButton, inputClass, MainButton, Modal } from './health/parts'
 import { formatGBP } from '../utils/format'
-
-const inputClass =
-  'min-h-11 w-full rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-zinc-100 outline-none focus:border-neon-green'
 
 const today = () => new Date().toISOString().slice(0, 10)
 
@@ -18,7 +15,7 @@ function optionsWith(options, current) {
 
 function TypeSelect({ config, value, onChange }) {
   return (
-    <select value={value} onChange={(e) => onChange(e.target.value)} className={inputClass}>
+    <select aria-label={config.typeLabel} value={value} onChange={(e) => onChange(e.target.value)} className={`${inputClass} cursor-pointer`}>
       {optionsWith(config.options, value).map((o) => (
         <option key={o.value} value={o.value}>{o.hint ? `${o.value} (${o.hint})` : o.value}</option>
       ))}
@@ -28,20 +25,30 @@ function TypeSelect({ config, value, onChange }) {
 
 function ValueInput({ config, value, onChange, autoFocus = false }) {
   return (
-    <div className="flex h-11 items-center rounded-lg border border-white/15 bg-white/5 px-3 text-sm focus-within:border-neon-green">
+    <div className="flex h-11 items-center rounded-lg border border-gh-edge bg-gh-field px-3 text-sm transition-colors duration-150 focus-within:border-gh-accent">
       <input
         type="number"
         min="0"
         step={config.step}
         inputMode="decimal"
         autoFocus={autoFocus}
+        aria-label={config.valueLabel}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder="0"
-        className="w-full bg-transparent text-zinc-100 outline-none"
+        className="gh-num w-full bg-transparent text-gh-ink outline-none"
       />
-      <span className="shrink-0 text-zinc-400">{config.unitSuffix}</span>
+      <span className="gh-num shrink-0 text-gh-muted">{config.unitSuffix}</span>
     </div>
+  )
+}
+
+function Field({ label, children }) {
+  return (
+    <label className="block">
+      <span className="mb-1.5 block text-[13px] text-gh-muted">{label}</span>
+      {children}
+    </label>
   )
 }
 
@@ -68,53 +75,28 @@ function AddEntryModal({ config, onAdd, onClose }) {
   }
 
   return (
-    <motion.div
-      className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-6"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      onClick={onClose}
-    >
-      <motion.form
-        onSubmit={handleSubmit}
-        className="w-full max-w-sm rounded-t-2xl p-5 bg-[var(--surface-dark)] sm:rounded-2xl"
-        initial={{ y: 40, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        exit={{ y: 40, opacity: 0 }}
-        transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h3 className="mb-4 text-lg font-semibold text-zinc-100">{config.addTitle}</h3>
-        <div className="mb-4 flex flex-col gap-3">
-          <label className="text-sm">
-            <span className="mb-1 block text-zinc-400">Date</span>
+    <Modal title={config.addTitle} onClose={onClose}>
+      <form onSubmit={handleSubmit}>
+        <div className="mb-5 flex flex-col gap-3.5">
+          <Field label="Date">
             <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputClass} />
-          </label>
-          <label className="text-sm">
-            <span className="mb-1 block text-zinc-400">{config.typeLabel}</span>
+          </Field>
+          <Field label={config.typeLabel}>
             <TypeSelect config={config} value={type} onChange={setType} />
-          </label>
-          <label className="text-sm">
-            <span className="mb-1 block text-zinc-400">{config.valueLabel}</span>
+          </Field>
+          <Field label={config.valueLabel}>
             <ValueInput config={config} value={value} onChange={setValue} autoFocus />
-          </label>
+          </Field>
         </div>
-        {error && <p className="mb-3 text-sm text-neon-red">{error}</p>}
-        <div className="flex items-center gap-3">
-          <motion.button
-            {...tapScale}
-            type="submit"
-            disabled={saving || !valid}
-            className="min-h-11 flex-1 cursor-pointer rounded-lg bg-neon-green text-sm font-medium text-zinc-950 disabled:cursor-not-allowed disabled:opacity-50"
-          >
+        {error && <p className="mb-3 text-[13px] text-gh-red">{error}</p>}
+        <div className="flex items-center gap-2.5 border-t border-gh-line pt-4">
+          <MainButton type="submit" disabled={saving || !valid}>
             {saving ? 'Adding…' : 'Add'}
-          </motion.button>
-          <motion.button {...tapScale} type="button" onClick={onClose} className="min-h-11 cursor-pointer px-3 text-sm text-zinc-400">
-            Cancel
-          </motion.button>
+          </MainButton>
+          <GhostButton onClick={onClose}>Cancel</GhostButton>
         </div>
-      </motion.form>
-    </motion.div>
+      </form>
+    </Modal>
   )
 }
 
@@ -152,38 +134,36 @@ function EntryRow({ config, entry, onUpdate, onDelete }) {
       <li className="flex flex-col gap-2 py-3">
         <TypeSelect config={config} value={type} onChange={setType} />
         <div className="grid grid-cols-2 gap-2">
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputClass} />
+          <input type="date" aria-label="Date" value={date} onChange={(e) => setDate(e.target.value)} className={inputClass} />
           <ValueInput config={config} value={value} onChange={setValue} />
         </div>
-        {error && <p className="text-sm text-neon-red">{error}</p>}
-        <div className="flex items-center gap-3">
-          <motion.button {...tapScale} type="button" onClick={handleSave} disabled={saving || !date} className="min-h-9 cursor-pointer whitespace-nowrap rounded-lg bg-neon-green px-4 text-sm font-medium text-zinc-950 disabled:opacity-50">
+        {error && <p className="text-[13px] text-gh-red">{error}</p>}
+        <div className="flex items-center gap-2 pt-1">
+          <MainButton onClick={handleSave} disabled={saving || !date} className="min-h-9">
             Save
-          </motion.button>
-          <motion.button {...tapScale} type="button" onClick={cancel} className="min-h-9 cursor-pointer px-2 text-sm text-zinc-400">
-            Cancel
-          </motion.button>
+          </MainButton>
+          <GhostButton onClick={cancel} className="min-h-9">Cancel</GhostButton>
         </div>
       </li>
     )
   }
 
   return (
-    <li className="flex items-center justify-between gap-3 py-2 text-sm">
-      <span className="min-w-0 text-zinc-300">
-        {entry[config.typeField]} <span className="text-xs text-zinc-400">· {entry[config.dateField]}</span>
+    <li className="flex items-center justify-between gap-3 py-2.5 text-sm">
+      <span className="min-w-0 text-gh-soft">
+        {entry[config.typeField]} <span className="text-xs text-gh-faint">· <span className="gh-num whitespace-nowrap">{entry[config.dateField]}</span></span>
       </span>
       <span className="flex shrink-0 items-center gap-3">
         <span className="text-right">
-          <span className="block font-medium text-zinc-100">{config.format(Number(entry[config.valueField]) || 0)}</span>
+          <span className="gh-num block font-semibold text-gh-ink">{config.format(Number(entry[config.valueField]) || 0)}</span>
           {config.money && (
-            <span className="block text-xs text-zinc-400">{formatGBP(config.money(entry[config.valueField]), { pence: true })}</span>
+            <span className="gh-num block text-xs text-gh-muted">{formatGBP(config.money(entry[config.valueField]), { pence: true })}</span>
           )}
         </span>
-        <button type="button" onClick={() => setEditing(true)} className="cursor-pointer text-xs font-medium text-neon-green hover:underline">
+        <button type="button" onClick={() => setEditing(true)} className="cursor-pointer text-xs font-semibold text-gh-accent transition-colors duration-150 hover:text-gh-accent-soft">
           Edit
         </button>
-        <button type="button" onClick={() => onDelete(entry.id)} className="cursor-pointer text-xs font-medium text-neon-red hover:underline">
+        <button type="button" onClick={() => onDelete(entry.id)} className="cursor-pointer text-xs font-semibold text-gh-red/85 transition-colors duration-150 hover:text-gh-red">
           Remove
         </button>
       </span>
@@ -211,29 +191,29 @@ export default function ResaleLogCard({ config, log }) {
       className="h-full"
       action={<CardAddButton label={config.addTitle} onClick={() => setAdding(true)} />}
     >
-      <p className="mb-3 text-sm text-zinc-400">{config.description}</p>
+      <p className="-mt-2.5 mb-3 max-w-[70ch] text-[13px] text-gh-muted">{config.description}</p>
 
       {error ? (
-        <p className="text-sm text-neon-red">
+        <p className="text-[13px] text-gh-red">
           Couldn't load {config.title.toLowerCase()}: {error}. If this says the table is missing, run
           supabase/migration_resale_mileage_hours.sql in the Supabase SQL Editor.
         </p>
       ) : loading && entries.length === 0 ? (
-        <p className="text-sm text-zinc-400">Loading…</p>
+        <p className="text-[13px] text-gh-faint">Loading…</p>
       ) : entries.length > 0 ? (
-        <ul className="flex max-h-96 flex-col divide-y overflow-y-auto divide-white/10">
+        <ul className="flex max-h-96 flex-col divide-y divide-gh-divider overflow-y-auto">
           {entries.map((entry) => (
             <EntryRow key={entry.id} config={config} entry={entry} onUpdate={updateEntry} onDelete={deleteEntry} />
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-zinc-400">{config.emptyLabel}</p>
+        <p className="text-[13px] text-gh-faint">{config.emptyLabel}</p>
       )}
 
       {entries.length > 0 && (
-        <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-3 text-sm">
-          <span className="text-zinc-400">Total</span>
-          <span className="font-medium text-zinc-100">
+        <div className="mt-3 flex items-center justify-between border-t border-gh-line pt-3 text-sm">
+          <span className="text-gh-muted">Total</span>
+          <span className="gh-num font-semibold text-gh-ink">
             {config.format(total)}
             {totalMoney != null && ` · ${formatGBP(totalMoney, { pence: true })}`}
           </span>

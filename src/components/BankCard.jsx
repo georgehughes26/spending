@@ -49,31 +49,31 @@ export default function BankCard({ userId }) {
   }
 
   const line = (name, ok, problem) => (
-    <p className="text-sm text-zinc-300">
-      {name}: {ok ? `updated ${ago(ok)}` : 'not connected yet'}
-      {problem && <span className="block text-neon-yellow">{problem}</span>}
+    <p className="text-sm text-gh-soft">
+      <span className="font-semibold text-gh-ink">{name}</span>: {ok ? `updated ${ago(ok)}` : 'not connected yet'}
+      {problem && <span className="block text-[13px] text-gh-amber">{problem}</span>}
     </p>
   )
 
   return (
-    <Card title="Bank connections" className="mb-5">
+    <Card title="Bank connections">
       {error ? (
-        <p className="text-sm text-neon-red">Couldn't load: {error}. If this says a table or column is missing, run supabase/migration_money.sql in the Supabase SQL Editor.</p>
+        <p className="text-[13px] text-gh-red">Couldn't load: {error}. If this says a table or column is missing, run supabase/migration_money.sql in the Supabase SQL Editor.</p>
       ) : !data ? (
-        <p className="text-sm text-zinc-400">Loading…</p>
+        <p className="text-[13px] text-gh-faint">Loading…</p>
       ) : (
         <>
-          <div className="mb-4 flex flex-col gap-1">
+          <div className="mb-5 flex flex-col gap-1.5">
             {line('Monzo', data.sync?.monzo_ok_at, data.sync?.monzo_error)}
             {line('Trading 212', data.sync?.t212_ok_at, data.sync?.t212_error)}
           </div>
-          <h3 className="mb-1 text-sm font-semibold text-zinc-100">Savings pots</h3>
-          <p className="mb-3 text-sm text-zinc-400">Pick the balance each pot follows. Linked pots update by themselves. The rest stay typed in by hand.</p>
+          <h3 className="mb-1.5 border-t border-gh-divider pt-4 text-xs font-semibold tracking-[0.08em] text-gh-muted uppercase">Savings pots</h3>
+          <p className="mb-3 text-[13px] text-gh-muted">Pick the balance each pot follows. Linked pots update by themselves. The rest stay typed in by hand.</p>
           <ul className="flex flex-col gap-3">
             {data.pots.map((pot) => (
               <li key={pot.id} className="grid grid-cols-1 items-center gap-1 sm:grid-cols-2 sm:gap-3">
-                <span className="text-sm font-medium text-zinc-100">{pot.name}</span>
-                <select aria-label={`Balance for ${pot.name}`} value={pot.live_source ?? ''} onChange={(e) => link(pot, e.target.value)} className={inputClass}>
+                <span className="text-sm font-medium text-gh-ink">{pot.name}</span>
+                <select aria-label={`Balance for ${pot.name}`} value={pot.live_source ?? ''} onChange={(e) => link(pot, e.target.value)} className={`${inputClass} cursor-pointer`}>
                   <option value="">Typed in by hand</option>
                   {data.balances.map((b) => (
                     <option key={`${b.source}:${b.account}`} value={`${b.source}:${b.account}`}>{b.name} · {formatGBP(Number(b.balance), { pence: true })}</option>
@@ -83,8 +83,8 @@ export default function BankCard({ userId }) {
               </li>
             ))}
           </ul>
-          {data.balances.length === 0 && <p className="mt-3 text-sm text-zinc-400">Balances show here once Monzo or Trading 212 has updated.</p>}
-          {saved && <p className="mt-3 text-sm text-neon-green" role="status">{saved}</p>}
+          {data.balances.length === 0 && <p className="mt-3 text-[13px] text-gh-muted">Balances show here once Monzo or Trading 212 has updated.</p>}
+          {saved && <p className="mt-3 text-[13px] text-gh-green" role="status">{saved}</p>}
         </>
       )}
     </Card>

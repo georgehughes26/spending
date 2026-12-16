@@ -5,8 +5,8 @@ import NumberField from '../components/NumberField'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabaseClient'
 import { formatGBP } from '../utils/format'
-import { motion } from 'framer-motion'
-import { tapScale } from '../components/motion'
+import { GhostButton, inputClass, MainButton } from '../components/health/parts'
+import { SmallButton } from '../components/bets/parts'
 
 const DEFAULT_CATEGORIES = ['Food', 'Drinking', 'Shopping', 'Entertainment', 'Transport', 'Health', 'Other']
 
@@ -23,46 +23,47 @@ function PotsStep({ pots, setPots }) {
 
   return (
     <Card title="Your savings pots">
-      <p className="mb-4 text-sm text-zinc-400">
+      <p className="-mt-2.5 mb-4 max-w-[70ch] text-[13px] text-gh-muted">
         List the pots you save into (LISA, cash, investments, whatever you've got), how much is in each right
         now, and what % of your monthly leftover should go into it. Percentages need to add up to 100%.
       </p>
-      <p className="mb-4 text-sm text-zinc-400">
+      <p className="mb-4 max-w-[70ch] text-[13px] text-gh-muted">
         Each month you'll enter the pot's real closing balance, so growth or loss shows up automatically.
         Contributions get tracked separately as their own dashboard stat.
       </p>
       <div className="flex flex-col gap-4">
         {pots.map((pot, i) => (
-          <div key={i} className="rounded-lg border border-white/10 p-4">
+          <div key={i} className="rounded-xl border border-gh-line bg-gh-inset p-4">
             <div className="mb-3 flex items-center justify-between gap-3">
               <input
                 type="text"
                 value={pot.name}
                 onChange={(e) => update(i, 'name')(e.target.value)}
                 placeholder="Pot name, e.g. LISA"
-                className="min-h-11 min-w-0 flex-1 rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-zinc-100 outline-none focus:border-neon-green"
+                aria-label="Pot name"
+                className={`${inputClass} flex-1`}
               />
-              <motion.button {...tapScale}
+              <button
                 type="button"
                 onClick={() => setPots((prev) => prev.filter((_, idx) => idx !== i))}
-                className="min-h-11 cursor-pointer rounded-lg px-3 text-sm font-medium text-neon-red transition-colors duration-150 hover:bg-neon-red/10"
+                className="min-h-11 cursor-pointer rounded-lg px-3 text-[13px] font-semibold text-gh-red/85 transition-colors duration-150 hover:bg-gh-red/10 hover:text-gh-red"
               >
                 Remove
-              </motion.button>
+              </button>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <label className="text-sm">
-                <span className="mb-1 block text-zinc-400">% of leftover</span>
-                <div className="flex min-h-11 items-center rounded-lg border border-white/15 bg-white/5 px-3">
+              <label className="block">
+                <span className="mb-1.5 block text-[13px] text-gh-muted">% of leftover</span>
+                <div className="flex min-h-11 items-center rounded-lg border border-gh-edge bg-gh-field px-3 text-sm transition-colors duration-150 focus-within:border-gh-accent">
                   <input
                     type="number"
                     min="0"
                     max="100"
                     value={pot.percentage}
                     onChange={(e) => update(i, 'percentage')(Number(e.target.value))}
-                    className="w-full bg-transparent text-zinc-100 outline-none"
+                    className="gh-num w-full min-w-0 bg-transparent text-gh-ink outline-none"
                   />
-                  <span className="text-zinc-400">%</span>
+                  <span className="gh-num text-gh-muted">%</span>
                 </div>
               </label>
               <NumberField
@@ -77,13 +78,13 @@ function PotsStep({ pots, setPots }) {
                 value={pot.target}
                 onChange={update(i, 'target')}
               />
-              <label className="text-sm">
-                <span className="mb-1 block text-zinc-400">Target date (optional)</span>
+              <label className="block">
+                <span className="mb-1.5 block text-[13px] text-gh-muted">Target date (optional)</span>
                 <input
                   type="date"
                   value={pot.targetDate}
                   onChange={(e) => update(i, 'targetDate')(e.target.value)}
-                  className="min-h-11 w-full rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-zinc-100 outline-none focus:border-neon-green"
+                  className={`${inputClass} gh-num`}
                 />
               </label>
             </div>
@@ -91,17 +92,13 @@ function PotsStep({ pots, setPots }) {
         ))}
       </div>
 
-      <motion.button {...tapScale}
-        type="button"
-        onClick={() => setPots((prev) => [...prev, emptyPot()])}
-        className="mt-4 min-h-11 cursor-pointer rounded-lg border border-neon-green/40 px-4 text-sm font-medium text-neon-green transition-colors duration-150 hover:bg-neon-green/10"
-      >
+      <SmallButton tone="accent" onClick={() => setPots((prev) => [...prev, emptyPot()])} className="mt-4 min-h-10">
         + Add a pot
-      </motion.button>
+      </SmallButton>
 
-      <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-4 text-sm">
-        <span className="text-zinc-400">Total percentage</span>
-        <span className={`font-medium ${totalPct === 100 ? 'text-neon-green' : 'text-neon-yellow'}`}>
+      <div className="mt-4 flex items-center justify-between border-t border-gh-line pt-4 text-sm">
+        <span className="text-gh-muted">Total percentage</span>
+        <span className={`gh-num font-semibold ${totalPct === 100 ? 'text-gh-green' : 'text-gh-amber'}`}>
           {totalPct}%
         </span>
       </div>
@@ -120,26 +117,27 @@ function CategoriesStep({ categories, setCategories }) {
 
   return (
     <Card title="Your spending categories">
-      <p className="mb-4 text-sm text-zinc-400">
+      <p className="-mt-2.5 mb-4 max-w-[70ch] text-[13px] text-gh-muted">
         Pick the categories you want to track weekly spending against. We've suggested some common ones. Edit,
         remove, or add your own.
       </p>
-      <ul className="mb-4 flex flex-col divide-y divide-white/10">
+      <ul className="mb-4 flex flex-col divide-y divide-gh-divider">
         {categories.map((cat, i) => (
           <li key={i} className="flex items-center justify-between gap-3 py-2 text-sm">
             <input
               type="text"
               value={cat}
               onChange={(e) => setCategories((prev) => prev.map((c, idx) => (idx === i ? e.target.value : c)))}
-              className="min-h-11 min-w-0 flex-1 rounded-lg border border-white/15 bg-white/5 px-3 text-zinc-100 outline-none focus:border-neon-green"
+              aria-label={`Category ${i + 1}`}
+              className={`${inputClass} flex-1`}
             />
-            <motion.button {...tapScale}
+            <button
               type="button"
               onClick={() => setCategories((prev) => prev.filter((_, idx) => idx !== i))}
-              className="min-h-11 cursor-pointer rounded-lg px-3 text-sm font-medium text-neon-red transition-colors duration-150 hover:bg-neon-red/10"
+              className="min-h-11 cursor-pointer rounded-lg px-3 text-[13px] font-semibold text-gh-red/85 transition-colors duration-150 hover:bg-gh-red/10 hover:text-gh-red"
             >
               Remove
-            </motion.button>
+            </button>
           </li>
         ))}
       </ul>
@@ -150,15 +148,12 @@ function CategoriesStep({ categories, setCategories }) {
           onChange={(e) => setNewCategory(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add() } }}
           placeholder="e.g. Gifts"
-          className="min-h-11 min-w-0 flex-1 rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-zinc-100 outline-none focus:border-neon-green"
+          aria-label="New category"
+          className={`${inputClass} flex-1`}
         />
-        <motion.button {...tapScale}
-          type="button"
-          onClick={add}
-          className="min-h-11 cursor-pointer rounded-lg bg-neon-green px-4 text-sm font-medium text-zinc-950 transition-colors duration-150 hover:bg-neon-green/85"
-        >
+        <MainButton onClick={add} className="min-h-11">
           Add
-        </motion.button>
+        </MainButton>
       </div>
     </Card>
   )
@@ -179,24 +174,24 @@ function FixedCostsStep({ fixedCosts, setFixedCosts }) {
 
   return (
     <Card title="Your fixed monthly costs">
-      <p className="mb-4 text-sm text-zinc-400">
+      <p className="-mt-2.5 mb-4 max-w-[70ch] text-[13px] text-gh-muted">
         Recurring costs like rent, subscriptions, or council tax. The same total applies every month until you
         change something later.
       </p>
       {fixedCosts.length > 0 && (
-        <ul className="mb-4 flex flex-col divide-y divide-white/10">
+        <ul className="mb-4 flex flex-col divide-y divide-gh-divider">
           {fixedCosts.map((cost, i) => (
             <li key={i} className="flex items-center justify-between gap-3 py-2 text-sm">
-              <span className="text-zinc-200">{cost.name}</span>
+              <span className="text-gh-soft">{cost.name}</span>
               <div className="flex items-center gap-3">
-                <span className="font-medium text-zinc-100">{formatGBP(cost.amount)}</span>
-                <motion.button {...tapScale}
+                <span className="gh-num font-semibold text-gh-ink">{formatGBP(cost.amount)}</span>
+                <button
                   type="button"
                   onClick={() => setFixedCosts((prev) => prev.filter((_, idx) => idx !== i))}
-                  className="min-h-11 cursor-pointer rounded-lg px-3 text-sm font-medium text-neon-red transition-colors duration-150 hover:bg-neon-red/10"
+                  className="min-h-11 cursor-pointer rounded-lg px-3 text-[13px] font-semibold text-gh-red/85 transition-colors duration-150 hover:bg-gh-red/10 hover:text-gh-red"
                 >
                   Remove
-                </motion.button>
+                </button>
               </div>
             </li>
           ))}
@@ -208,11 +203,12 @@ function FixedCostsStep({ fixedCosts, setFixedCosts }) {
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
           placeholder="e.g. Rent"
-          className="min-h-11 min-w-0 flex-1 rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-zinc-100 outline-none focus:border-neon-green"
+          aria-label="New fixed cost"
+          className={`${inputClass} sm:flex-1`}
         />
         <div className="flex items-center gap-2">
-          <div className="flex min-h-11 w-28 items-center rounded-lg border border-white/15 bg-white/5 px-2 text-sm">
-            <span className="text-zinc-400">£</span>
+          <div className="flex min-h-11 w-32 shrink-0 items-center rounded-lg border border-gh-edge bg-gh-field px-3 text-sm transition-colors duration-150 focus-within:border-gh-accent">
+            <span className="gh-num text-gh-muted">£</span>
             <input
               type="number"
               min="0"
@@ -220,21 +216,18 @@ function FixedCostsStep({ fixedCosts, setFixedCosts }) {
               value={newAmount}
               onChange={(e) => setNewAmount(e.target.value)}
               placeholder="0"
-              className="w-full bg-transparent px-1 text-zinc-100 outline-none"
+              aria-label="New fixed cost amount"
+              className="gh-num w-full min-w-0 bg-transparent px-1 text-gh-ink outline-none"
             />
           </div>
-          <motion.button {...tapScale}
-            type="button"
-            onClick={add}
-            className="min-h-11 flex-1 cursor-pointer rounded-lg bg-neon-green px-4 text-sm font-medium text-zinc-950 transition-colors duration-150 hover:bg-neon-green/85 sm:flex-none"
-          >
+          <MainButton onClick={add} className="min-h-11 flex-1 sm:flex-none">
             Add
-          </motion.button>
+          </MainButton>
         </div>
       </div>
-      <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-4 text-sm">
-        <span className="text-zinc-400">Total fixed costs</span>
-        <span className="font-medium text-zinc-100">{formatGBP(total)}</span>
+      <div className="mt-4 flex items-center justify-between border-t border-gh-line pt-4 text-sm">
+        <span className="text-gh-muted">Total fixed costs</span>
+        <span className="gh-num font-semibold text-gh-ink">{formatGBP(total)}</span>
       </div>
     </Card>
   )
@@ -297,23 +290,30 @@ export default function OnboardingPage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-6 py-10">
-      <h1 className="mb-1 text-lg font-semibold text-zinc-100">Welcome, {user?.name}</h1>
-      <p className="mb-6 text-sm text-zinc-400">
-        Let's set up your dashboard. Step {step + 1} of {STEPS.length}.
-      </p>
+    <div className="mx-auto flex max-w-2xl flex-col gap-5 px-4 pt-10 pb-16 sm:px-6">
+      <header>
+        <h1 className="gh-display text-[34px] leading-tight font-semibold tracking-[-0.02em]">Welcome, {user?.name}</h1>
+        <p className="mt-1.5 text-gh-muted">
+          Let's set up your dashboard. Step {step + 1} of {STEPS.length}.
+        </p>
+        <ol className="mt-4 grid grid-cols-4 gap-1.5" aria-hidden="true">
+          {STEPS.map((s, i) => (
+            <li key={s} className={`h-1 rounded-full ${i <= step ? 'bg-gh-accent' : 'bg-gh-line'}`} />
+          ))}
+        </ol>
+      </header>
 
       {step === 0 && <PotsStep pots={pots} setPots={setPots} />}
       {step === 1 && <CategoriesStep categories={categories} setCategories={setCategories} />}
       {step === 2 && <FixedCostsStep fixedCosts={fixedCosts} setFixedCosts={setFixedCosts} />}
       {step === 3 && (
         <Card title="Review">
-          <p className="mb-4 text-sm text-zinc-400">This is what we'll create.</p>
+          <p className="-mt-2.5 mb-4 max-w-[70ch] text-[13px] text-gh-muted">This is what we'll create.</p>
           <div className="mb-4">
-            <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-zinc-400">
-              Pots ({potsTotal}%)
+            <h3 className="mb-2 text-xs font-semibold tracking-[0.08em] text-gh-muted uppercase">
+              Pots <span className="gh-num">({potsTotal}%)</span>
             </h3>
-            <ul className="text-sm text-zinc-300">
+            <ul className="text-sm text-gh-soft">
               {pots.map((p, i) => (
                 <li key={i}>
                   {p.name}: {p.percentage}%, {formatGBP(Number(p.startingBalance) || 0)} so far
@@ -322,15 +322,15 @@ export default function OnboardingPage() {
             </ul>
           </div>
           <div className="mb-4">
-            <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-zinc-400">Categories</h3>
-            <p className="text-sm text-zinc-300">{categories.join(', ')}</p>
+            <h3 className="mb-2 text-xs font-semibold tracking-[0.08em] text-gh-muted uppercase">Categories</h3>
+            <p className="text-sm text-gh-soft">{categories.join(', ')}</p>
           </div>
           <div>
-            <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-zinc-400">Fixed costs</h3>
+            <h3 className="mb-2 text-xs font-semibold tracking-[0.08em] text-gh-muted uppercase">Fixed costs</h3>
             {fixedCosts.length === 0 ? (
-              <p className="text-sm text-zinc-400">None added.</p>
+              <p className="text-[13px] text-gh-faint">None added.</p>
             ) : (
-              <ul className="text-sm text-zinc-300">
+              <ul className="text-sm text-gh-soft">
                 {fixedCosts.map((c, i) => (
                   <li key={i}>{c.name}: {formatGBP(c.amount)}</li>
                 ))}
@@ -340,36 +340,21 @@ export default function OnboardingPage() {
         </Card>
       )}
 
-      {error && <p className="mt-4 text-sm text-neon-red">{error}</p>}
+      {error && <p className="text-[13px] text-gh-red">{error}</p>}
 
-      <div className="mt-6 flex items-center justify-between">
-        <motion.button {...tapScale}
-          type="button"
-          onClick={() => setStep((s) => Math.max(0, s - 1))}
-          disabled={step === 0}
-          className="min-h-11 cursor-pointer rounded-lg px-4 text-sm font-medium text-zinc-400 transition-colors duration-150 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-40"
-        >
+      <div className="flex items-center justify-between">
+        <GhostButton onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0} className="min-h-11">
           Back
-        </motion.button>
+        </GhostButton>
 
         {step < STEPS.length - 1 ? (
-          <motion.button {...tapScale}
-            type="button"
-            onClick={() => setStep((s) => s + 1)}
-            disabled={!canGoNext}
-            className="min-h-11 cursor-pointer rounded-lg bg-neon-green px-5 text-sm font-medium text-zinc-950 transition-colors duration-150 hover:bg-neon-green/85 disabled:cursor-not-allowed disabled:opacity-50"
-          >
+          <MainButton onClick={() => setStep((s) => s + 1)} disabled={!canGoNext} className="min-h-11 px-5">
             Next
-          </motion.button>
+          </MainButton>
         ) : (
-          <motion.button {...tapScale}
-            type="button"
-            onClick={handleFinish}
-            disabled={submitting}
-            className="min-h-11 cursor-pointer rounded-lg bg-neon-green px-5 text-sm font-medium text-zinc-950 transition-colors duration-150 hover:bg-neon-green/85 disabled:cursor-not-allowed disabled:opacity-50"
-          >
+          <MainButton onClick={handleFinish} disabled={submitting} className="min-h-11 px-5">
             {submitting ? 'Setting up…' : 'Finish setup'}
-          </motion.button>
+          </MainButton>
         )}
       </div>
     </div>

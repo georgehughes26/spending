@@ -7,8 +7,7 @@ import { useAuth } from '../context/AuthContext'
 import { useSavingsPots } from '../hooks/useSavingsPots'
 import { useSpendingCategories } from '../hooks/useSpendingCategories'
 import { useFixedCosts } from '../hooks/useFixedCosts'
-import { motion } from 'framer-motion'
-import { tapScale } from '../components/motion'
+import { GhostButton, inputClass, MainButton } from '../components/health/parts'
 import { exportSpendingToExcel } from '../utils/spendingExport'
 import { downloadFullBackup } from '../utils/fullBackup'
 
@@ -39,56 +38,54 @@ function PotsCard() {
   }
 
   return (
-    <Card title="Savings Pots" className="mb-5">
-      <p className="mb-4 text-sm text-zinc-400">
+    <Card title="Savings Pots">
+      <p className="-mt-2.5 mb-4 max-w-[70ch] text-[13px] text-gh-muted">
         These are the pots your monthly leftover splits into. Percentages should add up to 100%.
       </p>
       {pots.length === 0 ? (
-        <p className="mb-4 text-sm text-zinc-400">No pots yet.</p>
+        <p className="mb-4 text-[13px] text-gh-faint">No pots yet.</p>
       ) : (
-        <ul className="mb-4 flex flex-col divide-y divide-white/10">
+        <ul className="mb-4 flex flex-col divide-y divide-gh-divider">
           {pots.map((pot) => (
             <PotRow key={pot.id} pot={pot} onUpdate={updatePot} onDelete={deletePot} />
           ))}
         </ul>
       )}
 
-      {error && <p className="mb-3 text-sm text-neon-red">{error}</p>}
+      {error && <p className="mb-3 text-[13px] text-gh-red">{error}</p>}
 
       <form onSubmit={handleAdd} className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <input
           type="text"
+          aria-label="New pot name"
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
           placeholder="Pot name"
-          className="min-h-11 min-w-0 flex-1 rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-zinc-100 outline-none focus:border-neon-green"
+          className={`${inputClass} sm:flex-1`}
         />
         <div className="flex items-center gap-2">
-          <div className="flex min-h-11 w-24 items-center rounded-lg border border-white/15 bg-white/5 px-2 text-sm">
+          <div className="flex min-h-11 w-24 shrink-0 items-center rounded-lg border border-gh-edge bg-gh-field px-3 text-sm transition-colors duration-150 focus-within:border-gh-accent">
             <input
               type="number"
               min="0"
               max="100"
+              aria-label="New pot's % of leftover"
               value={newPct}
               onChange={(e) => setNewPct(e.target.value)}
               placeholder="0"
-              className="w-full bg-transparent px-1 text-zinc-100 outline-none"
+              className="gh-num w-full min-w-0 bg-transparent text-gh-ink outline-none"
             />
-            <span className="text-zinc-400">%</span>
+            <span className="gh-num text-gh-muted">%</span>
           </div>
-          <motion.button {...tapScale}
-            type="submit"
-            disabled={adding || !newName.trim()}
-            className="min-h-11 flex-1 cursor-pointer rounded-lg bg-neon-green px-4 text-sm font-medium text-zinc-950 transition-colors duration-150 hover:bg-neon-green/85 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
-          >
+          <MainButton type="submit" disabled={adding || !newName.trim()} className="min-h-11 flex-1 sm:flex-none">
             Add
-          </motion.button>
+          </MainButton>
         </div>
       </form>
 
-      <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-4 text-sm">
-        <span className="text-zinc-400">Total percentage</span>
-        <span className={`font-medium ${totalPct === 100 ? 'text-neon-green' : 'text-neon-yellow'}`}>
+      <div className="mt-4 flex items-center justify-between border-t border-gh-line pt-4 text-sm">
+        <span className="text-gh-muted">Total percentage</span>
+        <span className={`gh-num font-semibold ${totalPct === 100 ? 'text-gh-green' : 'text-gh-amber'}`}>
           {totalPct}%
         </span>
       </div>
@@ -115,29 +112,30 @@ function CategoriesCard() {
   }
 
   return (
-    <Card title="Spending Categories" className="mb-5">
-      <p className="mb-4 text-sm text-zinc-400">The categories you log weekly spending against.</p>
+    <Card title="Spending Categories">
+      <p className="-mt-2.5 mb-4 max-w-[70ch] text-[13px] text-gh-muted">The categories you log weekly spending against. Tap or click a name to rename it.</p>
       {categories.length === 0 ? (
-        <p className="mb-4 text-sm text-zinc-400">No categories yet.</p>
+        <p className="mb-4 text-[13px] text-gh-faint">No categories yet.</p>
       ) : (
-        <ul className="mb-4 flex flex-col divide-y divide-white/10">
+        <ul className="mb-4 flex flex-col divide-y divide-gh-divider">
           {categories.map((cat) => (
-            <li key={cat.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+            <li key={cat.id} className="flex items-center justify-between gap-3 py-1.5 text-sm">
               <input
                 type="text"
+                aria-label={`Rename ${cat.name}`}
                 defaultValue={cat.name}
                 onBlur={(e) => {
                   if (e.target.value.trim() && e.target.value !== cat.name) renameCategory(cat.id, e.target.value.trim())
                 }}
-                className="min-h-11 min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-3 text-zinc-200 outline-none focus:border-neon-green focus:bg-[var(--surface-dark)]"
+                className="-ml-3 min-h-11 min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-3 text-gh-soft outline-none transition-colors duration-150 hover:border-gh-line focus:border-gh-accent focus:bg-gh-field focus:text-gh-ink"
               />
-              <motion.button {...tapScale}
+              <button
                 type="button"
                 onClick={() => deleteCategory(cat.id)}
-                className="min-h-11 cursor-pointer rounded-lg px-3 text-sm font-medium text-neon-red transition-colors duration-150 hover:bg-neon-red/10"
+                className="min-h-11 cursor-pointer rounded-lg px-3 text-[13px] font-semibold text-gh-red/85 transition-colors duration-150 hover:bg-gh-red/10 hover:text-gh-red"
               >
                 Delete
-              </motion.button>
+              </button>
             </li>
           ))}
         </ul>
@@ -145,18 +143,15 @@ function CategoriesCard() {
       <form onSubmit={handleAdd} className="flex items-center gap-2">
         <input
           type="text"
+          aria-label="New category"
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
           placeholder="e.g. Gifts"
-          className="min-h-11 min-w-0 flex-1 rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-zinc-100 outline-none focus:border-neon-green"
+          className={`${inputClass} flex-1`}
         />
-        <motion.button {...tapScale}
-          type="submit"
-          disabled={adding || !newName.trim()}
-          className="min-h-11 cursor-pointer rounded-lg bg-neon-green px-4 text-sm font-medium text-zinc-950 transition-colors duration-150 hover:bg-neon-green/85 disabled:cursor-not-allowed disabled:opacity-50"
-        >
+        <MainButton type="submit" disabled={adding || !newName.trim()} className="min-h-11">
           Add
-        </motion.button>
+        </MainButton>
       </form>
     </Card>
   )
@@ -180,22 +175,16 @@ function ExportCard() {
   }
 
   return (
-    <Card title="Your Data" className="mb-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-zinc-400">
+    <Card title="Your Data" className="h-full">
+      <div className="flex flex-col items-start gap-4">
+        <p className="text-[13px] text-gh-muted">
           Download all your spending data as an Excel file: every month, every logged week, fixed costs, and savings pots.
         </p>
-        <motion.button
-          {...tapScale}
-          type="button"
-          onClick={handleExport}
-          disabled={exporting || !user}
-          className="min-h-11 shrink-0 cursor-pointer rounded-lg border border-white/15 px-4 text-sm font-medium text-zinc-300 transition-colors duration-150 hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-50"
-        >
+        <GhostButton onClick={handleExport} disabled={exporting || !user}>
           {exporting ? 'Exporting…' : 'Export to Excel'}
-        </motion.button>
+        </GhostButton>
       </div>
-      {error && <p className="mt-3 text-sm text-neon-red">{error}</p>}
+      {error && <p className="mt-3 text-[13px] text-gh-red">{error}</p>}
     </Card>
   )
 }
@@ -220,29 +209,22 @@ function BackupCard() {
   }
 
   return (
-    <Card title="Full backup" className="mb-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-md text-sm text-zinc-400">
+    <Card title="Full backup" className="h-full">
+      <div className="flex flex-col items-start gap-4">
+        <p className="text-[13px] text-gh-muted">
           One file with everything: spending, reselling, health and bets. It's private, so keep it somewhere safe.
         </p>
-        <motion.button
-          {...tapScale}
-          type="button"
-          onClick={handleBackup}
-          disabled={working}
-          className="min-h-11 cursor-pointer rounded-lg border border-white/15 px-4 text-sm font-medium text-zinc-200 transition-colors duration-150 hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-50"
-        >
+        <GhostButton onClick={handleBackup} disabled={working}>
           {working ? 'Saving…' : 'Download backup'}
-        </motion.button>
+        </GhostButton>
       </div>
-      {message && <p role="status" className="mt-3 text-sm text-neon-green">{message}</p>}
-      {error && <p role="alert" className="mt-3 text-sm text-neon-red">{error}</p>}
+      {message && <p role="status" className="mt-3 text-[13px] text-gh-green">{message}</p>}
+      {error && <p role="alert" className="mt-3 text-[13px] text-gh-red">{error}</p>}
     </Card>
   )
 }
 
 const MIN_PASSWORD = 12
-const passwordClass = 'min-h-11 w-full rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-zinc-100 outline-none focus:border-neon-green'
 
 function PasswordForm({ onDone }) {
   const { changePassword } = useAuth()
@@ -265,24 +247,19 @@ function PasswordForm({ onDone }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-4 grid gap-3 border-t border-white/10 pt-4 sm:grid-cols-2">
-      <label className="text-sm">
-        <span className="mb-1 block text-zinc-400">Current password</span>
-        <input type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} className={passwordClass} />
+    <form onSubmit={handleSubmit} className="mt-4 grid gap-3 border-t border-gh-line pt-4 sm:grid-cols-2">
+      <label className="block">
+        <span className="mb-1.5 block text-[13px] text-gh-muted">Current password</span>
+        <input type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} className={inputClass} />
       </label>
-      <label className="text-sm">
-        <span className="mb-1 block text-zinc-400">New password ({MIN_PASSWORD} or more characters)</span>
-        <input type="password" autoComplete="new-password" minLength={MIN_PASSWORD} value={next} onChange={(e) => setNext(e.target.value)} className={passwordClass} />
+      <label className="block">
+        <span className="mb-1.5 block text-[13px] text-gh-muted">New password ({MIN_PASSWORD} or more characters)</span>
+        <input type="password" autoComplete="new-password" minLength={MIN_PASSWORD} value={next} onChange={(e) => setNext(e.target.value)} className={inputClass} />
       </label>
-      {error && <p role="alert" className="text-sm text-neon-red sm:col-span-2">{error}</p>}
-      <motion.button
-        {...tapScale}
-        type="submit"
-        disabled={saving || !current || next.length < MIN_PASSWORD}
-        className="min-h-11 cursor-pointer rounded-lg bg-neon-green px-4 text-sm font-medium text-zinc-950 disabled:cursor-not-allowed disabled:opacity-50 sm:w-fit"
-      >
+      {error && <p role="alert" className="text-[13px] text-gh-red sm:col-span-2">{error}</p>}
+      <MainButton type="submit" disabled={saving || !current || next.length < MIN_PASSWORD} className="min-h-11 sm:w-fit">
         {saving ? 'Saving…' : 'Change password'}
-      </motion.button>
+      </MainButton>
     </form>
   )
 }
@@ -296,35 +273,31 @@ function AccountCard() {
   const [changed, setChanged] = useState(false)
 
   return (
-    <Card title="Account" className="mb-5">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <div className="text-sm font-medium text-zinc-100">{user?.name}</div>
-          <p className="text-sm text-zinc-400">Signed in on this device</p>
+    <Card title="Account">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-sm font-semibold text-gh-ink">{user?.name}</div>
+          <p className="text-[13px] text-gh-muted">Signed in on this device</p>
         </div>
         <div className="flex flex-wrap justify-end gap-2">
-          <motion.button
-            {...tapScale}
-            type="button"
+          <GhostButton
             onClick={() => {
               setChanging((c) => !c)
               setChanged(false)
             }}
-            className="min-h-11 cursor-pointer rounded-lg border border-white/15 px-4 text-sm font-medium text-zinc-200 transition-colors duration-150 hover:bg-white/5"
           >
             {changing ? 'Cancel' : 'Change password'}
-          </motion.button>
-          <motion.button
-            {...tapScale}
+          </GhostButton>
+          <button
             type="button"
             onClick={signOut}
-            className="min-h-11 cursor-pointer rounded-lg border px-4 text-sm font-medium transition-colors duration-150 border-neon-red/30 text-neon-red hover:bg-neon-red/10"
+            className="min-h-10 cursor-pointer rounded-full border border-gh-red/35 px-4 text-[13px] font-semibold text-gh-red transition-colors duration-150 hover:bg-gh-red/10"
           >
             Sign out
-          </motion.button>
+          </button>
         </div>
       </div>
-      {changed && <p role="status" className="mt-3 text-sm text-neon-green">Password changed. Your other devices are signed out.</p>}
+      {changed && <p role="status" className="mt-3 text-[13px] text-gh-green">Password changed. Your other devices are signed out.</p>}
       {changing && (
         <PasswordForm
           onDone={() => {
@@ -344,28 +317,36 @@ export default function SettingsPage() {
   const ongoingTotal = ongoingCosts.reduce((t, c) => t + (Number(c.amount) || 0), 0)
 
   return (
-    <div className="mx-auto max-w-4xl px-6 py-6">
-      <div className="mb-6">
-        <h2 className="text-lg font-semibold text-zinc-100">Settings</h2>
-        <p className="mt-1 text-sm text-zinc-400">Manage your pots, categories, and fixed costs any time.</p>
-      </div>
+    <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pt-7 pb-16 sm:px-6">
+      <header>
+        <h2 className="gh-display text-[34px] leading-tight font-semibold tracking-[-0.02em]">Settings</h2>
+        <p className="mt-1.5 text-gh-muted">Manage your pots, categories, and fixed costs any time.</p>
+      </header>
 
-      <PotsCard />
-      <BankCard userId={user?.id} />
-      <CategoriesCard />
-      <FixedCostsCard
-        costs={ongoingCosts}
-        total={ongoingTotal}
-        addCost={addCost}
-        updateCost={updateCost}
-        onRemove={deleteCost}
-        removeLabel="Delete"
-        showRange
-        description="Costs still applying each month. New ones start from this month onward. Deleting here removes a cost completely, including past months, so use it only to fix a mistake."
-        emptyLabel="No ongoing fixed costs."
-      />
-      <ExportCard />
-      <BackupCard />
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-5">
+          <PotsCard />
+          <CategoriesCard />
+        </div>
+        <div className="flex min-w-0 flex-col gap-5">
+          <BankCard userId={user?.id} />
+          <FixedCostsCard
+            costs={ongoingCosts}
+            total={ongoingTotal}
+            addCost={addCost}
+            updateCost={updateCost}
+            onRemove={deleteCost}
+            removeLabel="Delete"
+            showRange
+            description="Costs still applying each month. New ones start from this month onward. Deleting here removes a cost completely, including past months, so use it only to fix a mistake."
+            emptyLabel="No ongoing fixed costs."
+          />
+        </div>
+      </div>
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+        <ExportCard />
+        <BackupCard />
+      </div>
       <AccountCard />
     </div>
   )

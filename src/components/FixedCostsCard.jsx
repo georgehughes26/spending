@@ -1,8 +1,26 @@
 import { useState } from 'react'
 import Card from './Card'
+import { GhostButton, inputClass, MainButton } from './health/parts'
 import { formatGBP, formatMonthYear } from '../utils/format'
-import { motion } from 'framer-motion'
-import { tapScale } from './motion'
+
+function AmountInput({ value, onChange, placeholder, label }) {
+  return (
+    <div className="flex h-11 w-32 shrink-0 items-center rounded-lg border border-gh-edge bg-gh-field px-3 text-sm transition-colors duration-150 focus-within:border-gh-accent">
+      <span className="gh-num text-gh-muted">£</span>
+      <input
+        type="number"
+        min="0"
+        step="0.01"
+        inputMode="decimal"
+        aria-label={label}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className="gh-num w-full min-w-0 bg-transparent px-1 text-gh-ink outline-none"
+      />
+    </div>
+  )
+}
 
 function FixedCostRow({ cost, onUpdate, onRemove, removeLabel, showRange }) {
   const [editing, setEditing] = useState(false)
@@ -23,50 +41,22 @@ function FixedCostRow({ cost, onUpdate, onRemove, removeLabel, showRange }) {
   if (editing) {
     return (
       <li className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center">
-        <input
-          type="text"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          className="min-w-0 flex-1 rounded-lg border border-white/15 bg-white/5 px-3 py-2.5 text-sm text-zinc-100 outline-none focus:border-neon-green"
-        />
+        <input type="text" aria-label="Name" value={name} onChange={(e) => setName(e.target.value)} className={`${inputClass} sm:flex-1`} />
         <div className="flex items-center gap-2">
-          <div className="flex w-28 items-center rounded-lg border border-white/15 bg-white/5 px-2 py-2.5 focus-within:border-neon-green">
-            <span className="text-zinc-400">£</span>
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              className="w-full bg-transparent px-1 text-sm text-zinc-100 outline-none"
-            />
-          </div>
-          <motion.button {...tapScale}
-            type="button"
-            onClick={handleSave}
-            disabled={saving}
-            className="min-h-11 cursor-pointer whitespace-nowrap rounded-lg bg-neon-green px-4 py-2.5 text-sm font-medium text-zinc-950 transition-colors duration-150 hover:bg-neon-green/85 disabled:opacity-50"
-          >
-            Save
-          </motion.button>
-          <motion.button {...tapScale}
-            type="button"
-            onClick={() => setEditing(false)}
-            className="min-h-11 cursor-pointer whitespace-nowrap px-2 text-sm text-zinc-400 transition-colors duration-150 hover:text-zinc-200"
-          >
-            Cancel
-          </motion.button>
+          <AmountInput label="Amount" value={amount} onChange={setAmount} />
+          <MainButton onClick={handleSave} disabled={saving} className="min-h-11">Save</MainButton>
+          <GhostButton onClick={() => setEditing(false)} className="min-h-11">Cancel</GhostButton>
         </div>
       </li>
     )
   }
 
   return (
-    <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2 text-sm">
-      <div>
-        <span className="text-zinc-200">{cost.name}</span>
+    <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2 text-sm">
+      <div className="min-w-0">
+        <span className="text-gh-soft">{cost.name}</span>
         {showRange && cost.start_month && (
-          <div className="text-xs text-zinc-400">
+          <div className="text-xs text-gh-faint">
             {cost.end_month
               ? `${formatMonthYear(cost.start_month)} – ${formatMonthYear(cost.end_month)}`
               : `Since ${formatMonthYear(cost.start_month)}`}
@@ -74,21 +64,21 @@ function FixedCostRow({ cost, onUpdate, onRemove, removeLabel, showRange }) {
         )}
       </div>
       <div className="flex items-center gap-1">
-        <span className="mr-2 font-medium text-zinc-100">{formatGBP(cost.amount)}</span>
-        <motion.button {...tapScale}
+        <span className="gh-num mr-2 font-semibold text-gh-ink">{formatGBP(cost.amount)}</span>
+        <button
           type="button"
           onClick={() => setEditing(true)}
-          className="min-h-11 min-w-11 cursor-pointer rounded-lg px-3 text-sm font-medium text-neon-green transition-colors duration-150 hover:bg-neon-green/10 hover:text-neon-green"
+          className="min-h-11 min-w-11 cursor-pointer rounded-lg px-3 text-[13px] font-semibold text-gh-accent transition-colors duration-150 hover:bg-[rgb(142_162_255/0.10)]"
         >
           Edit
-        </motion.button>
-        <motion.button {...tapScale}
+        </button>
+        <button
           type="button"
           onClick={() => onRemove(cost.id)}
-          className="min-h-11 cursor-pointer whitespace-nowrap rounded-lg px-3 text-sm font-medium text-neon-red transition-colors duration-150 hover:bg-neon-red/10 hover:text-neon-red"
+          className="min-h-11 cursor-pointer rounded-lg px-3 text-[13px] font-semibold whitespace-nowrap text-gh-red/85 transition-colors duration-150 hover:bg-gh-red/10 hover:text-gh-red"
         >
           {removeLabel}
-        </motion.button>
+        </button>
       </div>
     </li>
   )
@@ -123,13 +113,13 @@ export default function FixedCostsCard({
   }
 
   return (
-    <Card title="Fixed Monthly Costs" className="mb-5">
-      <p className="mb-3 text-sm text-zinc-400">{description}</p>
+    <Card title="Fixed Monthly Costs">
+      <p className="-mt-2.5 mb-4 max-w-[70ch] text-[13px] text-gh-muted">{description}</p>
 
       {costs.length === 0 ? (
-        <p className="mb-4 text-sm text-zinc-400">{emptyLabel}</p>
+        <p className="mb-4 text-[13px] text-gh-faint">{emptyLabel}</p>
       ) : (
-        <ul className="mb-4 flex flex-col divide-y divide-white/10">
+        <ul className="mb-4 flex flex-col divide-y divide-gh-divider">
           {costs.map((cost) => (
             <FixedCostRow
               key={cost.id}
@@ -146,37 +136,23 @@ export default function FixedCostsCard({
       <form onSubmit={handleAdd} className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <input
           type="text"
+          aria-label="New fixed cost"
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
           placeholder="e.g. Rent"
-          className="min-w-0 flex-1 rounded-lg border border-white/15 bg-white/5 px-3 py-2.5 text-sm text-zinc-100 outline-none focus:border-neon-green"
+          className={`${inputClass} sm:flex-1`}
         />
         <div className="flex items-center gap-2">
-          <div className="flex w-28 items-center rounded-lg border border-white/15 bg-white/5 px-2 py-2.5 text-sm focus-within:border-neon-green">
-            <span className="text-zinc-400">£</span>
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              value={newAmount}
-              onChange={(e) => setNewAmount(e.target.value)}
-              placeholder="0"
-              className="w-full bg-transparent px-1 text-zinc-100 outline-none"
-            />
-          </div>
-          <motion.button {...tapScale}
-            type="submit"
-            disabled={adding || !newName.trim()}
-            className="min-h-11 flex-1 cursor-pointer whitespace-nowrap rounded-lg bg-neon-green px-4 py-2.5 text-sm font-medium text-zinc-950 transition-colors duration-150 hover:bg-neon-green/85 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
-          >
+          <AmountInput label="New fixed cost amount" value={newAmount} onChange={setNewAmount} placeholder="0" />
+          <MainButton type="submit" disabled={adding || !newName.trim()} className="min-h-11 flex-1 sm:flex-none">
             Add
-          </motion.button>
+          </MainButton>
         </div>
       </form>
 
-      <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-4 text-sm">
-        <span className="text-zinc-400">Total fixed costs</span>
-        <span className="font-medium text-zinc-100">{formatGBP(total)}</span>
+      <div className="mt-4 flex items-center justify-between border-t border-gh-line pt-4 text-sm">
+        <span className="text-gh-muted">Total fixed costs</span>
+        <span className="gh-num font-semibold text-gh-ink">{formatGBP(total)}</span>
       </div>
     </Card>
   )

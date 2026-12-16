@@ -53,45 +53,45 @@ export default function SplitModal({ payment, categories, rules, onSave, onClose
 
   return (
     <Modal title={payment.merchant} onClose={onClose}>
-      <p className="mb-4 text-sm text-zinc-400">
-        {refund ? 'Money back' : 'Paid'} <span className="font-semibold text-zinc-100">{money(total)}</span> on {paidWhen(payment)}
+      <p className="-mt-3 mb-4 text-[13px] text-gh-muted">
+        {refund ? 'Money back' : 'Paid'} <span className="gh-num font-semibold text-gh-ink">{money(total)}</span> on {paidWhen(payment)}
       </p>
       <form onSubmit={submit} className="flex flex-col gap-3">
-        <span className="text-sm text-zinc-400">{refund ? 'Take it off' : 'Count it as'}</span>
+        <span className="text-[13px] text-gh-muted">{refund ? 'Take it off' : 'Count it as'}</span>
         {parts.map((p, i) => (
           <div key={i} className="flex items-center gap-2">
-            <select aria-label={`Category ${i + 1}`} value={p.category} onChange={set(i, 'category')} className={`${inputClass} flex-1`}>
+            <select aria-label={`Category ${i + 1}`} value={p.category} onChange={set(i, 'category')} className={`${inputClass} flex-1 cursor-pointer`}>
               {options.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
-            <span className="flex h-11 w-28 shrink-0 items-center rounded-lg border border-white/15 bg-white/5 px-3 text-sm focus-within:border-neon-green">
-              <span className="text-zinc-400">£</span>
-              <input aria-label={`Amount ${i + 1}`} type="number" min="0" step="0.01" inputMode="decimal" value={p.amount} onChange={set(i, 'amount')} className="w-full bg-transparent px-1 text-zinc-100 outline-none" />
+            <span className="flex h-11 w-28 shrink-0 items-center rounded-lg border border-gh-edge bg-gh-field px-3 text-sm transition-colors duration-150 focus-within:border-gh-accent">
+              <span className="gh-num text-gh-muted">£</span>
+              <input aria-label={`Amount ${i + 1}`} type="number" min="0" step="0.01" inputMode="decimal" value={p.amount} onChange={set(i, 'amount')} className="gh-num w-full min-w-0 bg-transparent px-1 text-gh-ink outline-none" />
             </span>
             {parts.length > 1 && (
-              <button type="button" aria-label={`Remove category ${i + 1}`} onClick={() => setParts((list) => list.filter((_, n) => n !== i))} className="h-11 w-8 shrink-0 cursor-pointer text-lg text-zinc-400 hover:text-neon-red">×</button>
+              <button type="button" aria-label={`Remove category ${i + 1}`} onClick={() => setParts((list) => list.filter((_, n) => n !== i))} className="h-11 w-8 shrink-0 cursor-pointer text-lg text-gh-muted transition-colors duration-150 hover:text-gh-red">×</button>
             )}
           </div>
         ))}
-        <button type="button" onClick={() => setParts((list) => [...list, { category: options.find((c) => !list.some((p) => p.category === c)) ?? options[0], amount: left > 0 ? String(left / 100) : '' }])} className="self-start cursor-pointer text-sm font-medium text-neon-green hover:underline">
+        <button type="button" onClick={() => setParts((list) => [...list, { category: options.find((c) => !list.some((p) => p.category === c)) ?? options[0], amount: left > 0 ? String(left / 100) : '' }])} className="min-h-9 self-start cursor-pointer text-[13px] font-semibold text-gh-accent transition-colors duration-150 hover:text-gh-accent-soft">
           + Split into another category
         </button>
 
-        <p className="text-sm text-zinc-300" role="status">
-          {left < 0 ? <span className="text-neon-yellow">That's {money(-left / 100)} more than the payment.</span>
-            : left > 0 ? <>Not counted: <span className="font-semibold text-zinc-100">{money(left / 100)}</span> (like money a friend paid back)</>
+        <p className="text-[13px] text-gh-soft" role="status">
+          {left < 0 ? <span className="text-gh-amber">That's {money(-left / 100)} more than the payment.</span>
+            : left > 0 ? <>Not counted: <span className="gh-num font-semibold text-gh-ink">{money(left / 100)}</span> (like money a friend paid back)</>
               : 'All of it counted.'}
         </p>
 
-        <label className="text-sm">
-          <span className="mb-1 block text-zinc-400">Note (optional)</span>
+        <label className="block">
+          <span className="mb-1.5 block text-[13px] text-gh-muted">Note (optional)</span>
           <input type="text" maxLength={120} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Half was Sam's" className={inputClass} />
         </label>
 
-        {error && <p className="text-sm text-neon-red">{error}</p>}
-        <div className="mt-1 flex flex-wrap items-center gap-3">
+        {error && <p className="text-[13px] text-gh-red">{error}</p>}
+        <div className="mt-1 flex flex-wrap items-center gap-2.5 border-t border-gh-line pt-4">
           <MainButton type="submit" disabled={saving || !valid}>{saving ? 'Saving…' : 'Save'}</MainButton>
           <GhostButton onClick={onClose}>Cancel</GhostButton>
-          <button type="button" disabled={saving} onClick={notSpending} className="ml-auto min-h-11 cursor-pointer px-2 text-sm font-medium text-zinc-300 hover:underline disabled:opacity-50">
+          <button type="button" disabled={saving} onClick={notSpending} className="gh-quiet ml-auto min-h-10 cursor-pointer px-2 text-[13px] font-semibold text-gh-muted disabled:opacity-50">
             Not spending
           </button>
         </div>

@@ -3,9 +3,9 @@ import { Bar, CartesianGrid, Cell, ComposedChart, LabelList, Line, ReferenceLine
 import { Panel } from '../greyhounds/ui'
 import { dayMonth, longDay, weekday } from '../../lib/health/dates'
 import { averageOf } from '../../lib/health/days'
-import { niceTicks } from './chartTheme'
-import { T, tick } from './ghTheme'
-import { Legend, Note, PartLabel, Title, TooltipBox } from './look'
+import { chartTheme as T, niceTicks, tick } from './chartTheme'
+import { Legend, TooltipBox } from './parts'
+import { Note, PartLabel, Title } from './look'
 
 const whole = (v) => Math.round(v).toLocaleString('en-GB')
 const short = (v) => (v >= 1000 ? `${v / 1000}k` : v)

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { C, useMoney } from '../greyhounds/ui'
 import { silkUrl } from '../../lib/horses'
 
-// The Horses page uses the Greyhounds page's pieces and look (../greyhounds/ui.jsx, greyhounds.css). These are
+// The Horses page uses the Greyhounds page's pieces and look (../greyhounds/ui.jsx, index.css). These are
 // the few a horse needs that a dog doesn't.
 
 // The horse's silk (Sporting Life's image) with its saddle-cloth number in the corner, as a dog's trap colour and

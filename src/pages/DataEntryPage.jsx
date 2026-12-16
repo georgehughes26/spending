@@ -18,8 +18,8 @@ import { useSpendingCategories } from '../hooks/useSpendingCategories'
 import { formatGBP, formatMonthYear } from '../utils/format'
 import { listText } from '../utils/ago'
 import { defaultPeriod } from '../lib/money/insights'
-import { motion } from 'framer-motion'
-import { tapScale } from '../components/motion'
+import { inputClass, MainButton } from '../components/health/parts'
+import { SmallButton } from '../components/bets/parts'
 
 const FIXED_COSTS_CATEGORY = 'Fixed Monthly Costs'
 
@@ -330,33 +330,35 @@ export default function DataEntryPage() {
   }
 
   const dataLoading = potsLoading || categoriesLoading
+  const monthLabel = formatMonthYear(monthValueToDate(selectedMonth))
+  const actualTotal = Object.values(actualSplit).reduce((t, v) => t + (Number(v) || 0), 0)
 
   return (
-    <div className="mx-auto max-w-4xl px-6 py-6">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h2 className="text-lg font-semibold text-zinc-100">Monthly Data Entry</h2>
-          <p className="mt-1 text-sm text-zinc-400">Enter your figures for a month to update the dashboard.</p>
+    <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pt-7 pb-16 sm:px-6">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h2 className="gh-display text-[34px] leading-tight font-semibold tracking-[-0.02em]">Monthly Data Entry</h2>
+          <p className="mt-1.5 text-gh-muted">Enter your figures for a month to update the dashboard.</p>
         </div>
-        <label className="text-sm">
-          <span className="mb-1 block text-zinc-400">Month</span>
+        <label className="block w-full sm:w-52">
+          <span className="mb-1.5 block text-[13px] text-gh-muted">Month</span>
           <input
             type="month"
             value={selectedMonth}
             onChange={(e) => setSelectedMonth(e.target.value)}
-            className="min-h-11 w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-zinc-100 outline-none focus:border-neon-green"
+            className={`${inputClass} gh-num cursor-pointer`}
           />
         </label>
-      </div>
+      </header>
 
       {error && (
-        <p className="mb-4 rounded-lg border border-neon-red/30 bg-neon-red/10 px-4 py-3 text-sm text-neon-red">
+        <p className="rounded-xl border border-gh-red/30 bg-gh-red/10 px-4 py-3 text-[13px] text-gh-red">
           Couldn't load existing entries: {error}
         </p>
       )}
 
       {dataLoading ? (
-        <p className="text-sm text-zinc-400">Loading your setup…</p>
+        <p className="text-[13px] text-gh-faint">Loading your setup…</p>
       ) : (
         <>
           <FixedCostsCard
@@ -365,7 +367,7 @@ export default function DataEntryPage() {
             addCost={addFixedCost}
             updateCost={updateFixedCost}
             onRemove={endFixedCost}
-            removeLabel={`Remove from ${formatMonthYear(monthValueToDate(selectedMonth))}`}
+            removeLabel={`Remove from ${monthLabel}`}
             showRange
             description="Recurring costs like rent, subscriptions, or council tax. Adding one here applies it from this month onward and leaves earlier months untouched. Removing it stops it from this month onward too."
             emptyLabel="No fixed costs for this month yet."
@@ -385,13 +387,13 @@ export default function DataEntryPage() {
             onChange={changePayments}
           />
 
-          <Card title="Weekly Spending" className="mb-5">
-            <p className="mb-3 text-sm text-zinc-400">
+          <Card title="Weekly Spending">
+            <p className="-mt-2.5 mb-4 max-w-[70ch] text-[13px] text-gh-muted">
               Log spending week by week. No need to wait until the month's over.
             </p>
-            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <label className="text-sm">
-                <span className="mb-1 block text-zinc-400">Payday from</span>
+            <div className="mb-4 grid grid-cols-2 gap-3 sm:flex sm:items-center">
+              <label className="block sm:w-48">
+                <span className="mb-1.5 block text-[13px] text-gh-muted">Payday from</span>
                 <input
                   type="date"
                   value={periodStart}
@@ -399,11 +401,11 @@ export default function DataEntryPage() {
                     periodEditedRef.current = true
                     setPeriodStart(e.target.value)
                   }}
-                  className="min-h-11 w-full rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-zinc-100 outline-none focus:border-neon-green"
+                  className={`${inputClass} gh-num`}
                 />
               </label>
-              <label className="text-sm">
-                <span className="mb-1 block text-zinc-400">Payday to</span>
+              <label className="block sm:w-48">
+                <span className="mb-1.5 block text-[13px] text-gh-muted">Payday to</span>
                 <input
                   type="date"
                   value={periodEnd}
@@ -411,20 +413,20 @@ export default function DataEntryPage() {
                     periodEditedRef.current = true
                     setPeriodEnd(e.target.value)
                   }}
-                  className="min-h-11 w-full rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-zinc-100 outline-none focus:border-neon-green"
+                  className={`${inputClass} gh-num`}
                 />
               </label>
             </div>
-            {weeksError && <p className="mb-3 text-sm text-neon-red">{weeksError}</p>}
-            {weekSaveError && <p className="mb-3 text-sm text-neon-red">{weekSaveError}</p>}
+            {weeksError && <p className="mb-3 text-[13px] text-gh-red">{weeksError}</p>}
+            {weekSaveError && <p className="mb-3 text-[13px] text-gh-red">{weekSaveError}</p>}
             {weeksLoading ? (
-              <p className="text-sm text-zinc-400">Loading…</p>
+              <p className="text-[13px] text-gh-faint">Loading…</p>
             ) : categories.length === 0 ? (
-              <p className="text-sm text-zinc-400">
+              <p className="text-[13px] text-gh-muted">
                 No spending categories yet. Add some in Settings first.
               </p>
             ) : (
-              <ul className="flex flex-col divide-y divide-white/10">
+              <ul className="flex flex-col divide-y divide-gh-divider border-t border-gh-divider">
                 {buckets.map((bucket) => (
                   <WeekEntryRow
                     key={bucket.weekStart}
@@ -438,99 +440,98 @@ export default function DataEntryPage() {
                 ))}
               </ul>
             )}
-            <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-4 text-sm">
-              <span className="text-zinc-400">Weekly spending total</span>
-              <span className="font-medium text-zinc-100">{formatGBP(weeklyTotal)}</span>
+            <div className="mt-2 flex items-center justify-between border-t border-gh-line pt-4 text-sm">
+              <span className="text-gh-muted">Weekly spending total</span>
+              <span className="gh-num font-semibold text-gh-ink">{formatGBP(weeklyTotal)}</span>
             </div>
           </Card>
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-            <Card title="Income">
-              <NumberField
-                id="income"
-                label="Income"
-                value={form.income}
-                onChange={(v) => setForm((prev) => ({ ...prev, income: v }))}
-              />
-              <div className="mt-4 flex flex-col gap-2 border-t border-white/10 pt-4 text-sm">
-                <div className="flex items-center justify-between">
-                  <span className="text-zinc-400">Total spent (weekly + fixed costs)</span>
-                  <span className="font-medium text-zinc-100">{formatGBP(totalSpending)}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-zinc-400">Saved this month</span>
-                  <span className={`font-medium ${saved_ >= 0 ? 'text-neon-green' : 'text-neon-red'}`}>
-                    {formatGBP(saved_)}
-                  </span>
-                </div>
-              </div>
-            </Card>
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+              <Card title="Income" className="h-full">
+                <NumberField
+                  id="income"
+                  label="Income"
+                  value={form.income}
+                  onChange={(v) => setForm((prev) => ({ ...prev, income: v }))}
+                />
+                <dl className="mt-4 flex flex-col gap-2 border-t border-gh-line pt-4 text-sm">
+                  <div className="flex items-center justify-between gap-3">
+                    <dt className="text-gh-muted">Total spent (weekly + fixed costs)</dt>
+                    <dd className="gh-num font-semibold text-gh-ink">{formatGBP(totalSpending)}</dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <dt className="text-gh-muted">Saved this month</dt>
+                    <dd className={`gh-num text-lg font-semibold ${saved_ >= 0 ? 'text-gh-green' : 'text-gh-red'}`}>
+                      {formatGBP(saved_)}
+                    </dd>
+                  </div>
+                </dl>
+              </Card>
 
-            {pots.length > 0 && (
-              <Card title="Pot Closing Balances (end of month)">
-                <p className="mb-4 text-sm text-zinc-400">
-                  Enter each pot's real closing balance from wherever it's held. This drives Total Savings and
-                  the Goal Tracker, so growth or loss shows up automatically. Each starts from the last balance
-                  you entered.
-                </p>
-                {autoPots.length > 0 && (
-                  <p className="mb-4 text-sm text-zinc-300">
-                    {listText(autoPots.map((p) => p.name))} update{autoPots.length === 1 ? 's' : ''} by themselves from your bank, so {autoPots.length === 1 ? "it isn't" : "they aren't"} listed here. Change that in Settings, Bank connections.
+              {pots.length === 0 ? (
+                <Card title="Savings Split" className="h-full">
+                  <p className="text-[13px] text-gh-muted">
+                    No savings pots yet. Add some in Settings first.
                   </p>
-                )}
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  {handPots.map((pot) => (
-                    <NumberField
-                      key={pot.id}
-                      id={`closing-${pot.id}`}
-                      label={pot.name}
-                      value={closingBalances[pot.id] ?? 0}
-                      onChange={(v) => {
-                        editedBalancePotsRef.current.add(pot.id)
-                        setClosingBalances((prev) => ({ ...prev, [pot.id]: v }))
-                      }}
-                    />
-                  ))}
-                </div>
-              </Card>
-            )}
-
-            {pots.length === 0 ? (
-              <Card title="Savings Split">
-                <p className="text-sm text-zinc-400">
-                  No savings pots yet. Add some in Settings first.
-                </p>
-              </Card>
-            ) : (
-              <>
-                <Card title="Savings Split (guide)">
-                  <p className="mb-4 text-sm text-zinc-400">
-                    Whatever's left after spending ({formatGBP(saved_)}) would split like this. It's a guide,
+                </Card>
+              ) : (
+                <Card title="Savings Split (guide)" className="h-full">
+                  <p className="-mt-2.5 mb-3 max-w-[70ch] text-[13px] text-gh-muted">
+                    Whatever's left after spending (<span className="gh-num">{formatGBP(saved_)}</span>) would split like this. It's a guide,
                     not what actually happened.
                   </p>
-                  <ul className="flex flex-col divide-y divide-white/10">
+                  <ul className="flex flex-col divide-y divide-gh-divider">
                     {pots.map((pot) => (
-                      <li key={pot.id} className="flex items-center justify-between py-2 text-sm">
-                        <span className="text-zinc-300">
-                          {pot.name} <span className="text-xs text-zinc-400">({Math.round(pot.percentage * 100)}%)</span>
+                      <li key={pot.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                        <span className="text-gh-soft">
+                          {pot.name} <span className="gh-num text-xs text-gh-faint">({Math.round(pot.percentage * 100)}%)</span>
                         </span>
-                        <span className="font-medium text-zinc-100">
+                        <span className="gh-num font-semibold text-gh-ink">
                           {formatGBP(Math.max(0, saved_) * pot.percentage)}
                         </span>
                       </li>
                     ))}
                   </ul>
                 </Card>
+              )}
 
-                <Card title="Actual Savings Split">
-                  <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <p className="text-sm text-zinc-400">
-                      At the end of the month, enter what actually went into each pot. This feeds the
-                      Contributions total on your dashboard. It doesn't affect the pot's balance, which comes
-                      from the closing balance above.
+              {pots.length > 0 && (
+                <Card title="Pot Closing Balances (end of month)" className="h-full">
+                  <p className="-mt-2.5 mb-4 max-w-[70ch] text-[13px] text-gh-muted">
+                    Enter each pot's real closing balance from wherever it's held. This drives Total Savings and
+                    the Goal Tracker, so growth or loss shows up automatically. Each starts from the last balance
+                    you entered.
+                  </p>
+                  {autoPots.length > 0 && (
+                    <p className="mb-4 rounded-[10px] border border-gh-line bg-gh-inset px-3 py-2 text-[13px] text-gh-soft">
+                      {listText(autoPots.map((p) => p.name))} update{autoPots.length === 1 ? 's' : ''} by themselves from your bank, so {autoPots.length === 1 ? "it isn't" : "they aren't"} listed here. Change that in Settings, Bank connections.
                     </p>
-                    <motion.button {...tapScale}
-                      type="button"
+                  )}
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    {handPots.map((pot) => (
+                      <NumberField
+                        key={pot.id}
+                        id={`closing-${pot.id}`}
+                        label={pot.name}
+                        value={closingBalances[pot.id] ?? 0}
+                        onChange={(v) => {
+                          editedBalancePotsRef.current.add(pot.id)
+                          setClosingBalances((prev) => ({ ...prev, [pot.id]: v }))
+                        }}
+                      />
+                    ))}
+                  </div>
+                </Card>
+              )}
+
+              {pots.length > 0 && (
+                <Card
+                  title="Actual Savings Split"
+                  className="h-full"
+                  action={
+                    <SmallButton
+                      tone="accent"
                       onClick={() => {
                         for (const p of pots) editedSplitPotsRef.current.add(p.id)
                         setActualSplit(
@@ -539,11 +540,16 @@ export default function DataEntryPage() {
                           ),
                         )
                       }}
-                      className="min-h-11 shrink-0 cursor-pointer whitespace-nowrap rounded-lg border border-neon-green/40 px-3 text-sm font-medium text-neon-green transition-colors duration-150 hover:bg-neon-green/10"
                     >
                       Copy guide amounts
-                    </motion.button>
-                  </div>
+                    </SmallButton>
+                  }
+                >
+                  <p className="-mt-2.5 mb-4 max-w-[70ch] text-[13px] text-gh-muted">
+                    At the end of the month, enter what actually went into each pot. This feeds the
+                    Contributions total on your dashboard. It doesn't affect the pot's balance, which comes
+                    from the closing balance above.
+                  </p>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     {pots.map((pot) => (
                       <NumberField
@@ -558,74 +564,76 @@ export default function DataEntryPage() {
                       />
                     ))}
                   </div>
-                  <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-4 text-sm">
-                    <span className="text-zinc-400">Total actually saved</span>
-                    <span className="font-medium text-zinc-100">
-                      {formatGBP(Object.values(actualSplit).reduce((t, v) => t + (Number(v) || 0), 0))}
-                    </span>
+                  <div className="mt-4 flex items-center justify-between border-t border-gh-line pt-4 text-sm">
+                    <span className="text-gh-muted">Total actually saved</span>
+                    <span className="gh-num font-semibold text-gh-ink">{formatGBP(actualTotal)}</span>
                   </div>
                 </Card>
-              </>
-            )}
+              )}
+            </div>
 
             <Card title="Notes">
               <textarea
+                aria-label="Notes"
                 value={form.notes}
                 onChange={(e) => setForm((prev) => ({ ...prev, notes: e.target.value }))}
                 placeholder="e.g. Stayed £150 under food budget, shopping increased by £200..."
                 rows={3}
-                className="w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-neon-green"
+                className={`${inputClass} py-2.5`}
               />
             </Card>
 
-            {saveError && <p className="text-sm text-neon-red">{saveError}</p>}
-            {saved && <p className="text-sm text-neon-green">Saved {formatMonthYear(monthValueToDate(selectedMonth))}.</p>}
+            {saveError && <p className="text-[13px] text-gh-red">{saveError}</p>}
+            {saved && <p className="text-[13px] text-gh-green" role="status">Saved {monthLabel}.</p>}
 
             <div className="flex flex-wrap items-center gap-3">
-              <motion.button {...tapScale}
-                type="submit"
-                disabled={saving || loading}
-                className="min-h-11 cursor-pointer rounded-lg bg-neon-green px-5 py-2.5 text-sm font-medium text-zinc-950 transition-colors duration-150 hover:bg-neon-green/85 disabled:cursor-not-allowed disabled:opacity-50"
-              >
+              <MainButton type="submit" disabled={saving || loading} className="min-h-11 px-5">
                 {saving ? 'Saving…' : existingEntry ? 'Update month' : 'Save month'}
-              </motion.button>
+              </MainButton>
               {existingEntry && (
-                <motion.button {...tapScale}
+                <button
                   type="button"
                   onClick={handleDelete}
-                  className="min-h-11 cursor-pointer rounded-lg px-3 text-sm font-medium text-neon-red transition-colors duration-150 hover:bg-neon-red/10 hover:text-neon-red"
+                  className="min-h-11 cursor-pointer rounded-full px-4 text-[13px] font-semibold text-gh-red/85 transition-colors duration-150 hover:bg-gh-red/10 hover:text-gh-red"
                 >
                   Delete this month's entry
-                </motion.button>
+                </button>
               )}
             </div>
           </form>
         </>
       )}
 
-      <div className="mt-8">
-        <h3 className="mb-3 text-sm font-medium uppercase tracking-wide text-zinc-400">Past entries</h3>
+      <section className="mt-3" aria-labelledby="past-entries">
+        <h3 id="past-entries" className="mb-3 text-xs font-semibold tracking-[0.08em] text-gh-muted uppercase">Past entries</h3>
         {loading ? (
-          <p className="text-sm text-zinc-400">Loading…</p>
+          <p className="text-[13px] text-gh-faint">Loading…</p>
         ) : entries.length === 0 ? (
-          <p className="text-sm text-zinc-400">No entries yet.</p>
+          <p className="text-[13px] text-gh-muted">No entries yet.</p>
         ) : (
-          <ul className="flex flex-col divide-y divide-white/10 rounded-xl border border-white/10">
-            {[...entries].reverse().map((e) => (
-              <li key={e.id} className="flex items-center justify-between py-1 pl-4 pr-2 text-sm">
-                <span className="text-zinc-200">{formatMonthYear(e.month)}</span>
-                <motion.button {...tapScale}
-                  type="button"
-                  onClick={() => setSelectedMonth(dateToMonthValue(e.month))}
-                  className="min-h-11 cursor-pointer rounded-lg px-3 font-medium text-neon-green transition-colors duration-150 hover:bg-neon-green/10 hover:text-neon-green"
-                >
-                  Edit
-                </motion.button>
-              </li>
-            ))}
+          <ul className="grid grid-cols-1 overflow-hidden rounded-2xl border border-gh-line bg-gh-panel sm:grid-cols-2 lg:grid-cols-3">
+            {[...entries].reverse().map((e) => {
+              const current = dateToMonthValue(e.month) === selectedMonth
+              return (
+                <li key={e.id} className="-mt-px -ml-px flex items-center justify-between border-t border-l border-gh-divider py-1 pr-2 pl-4 text-sm">
+                  <span className={current ? 'font-semibold text-gh-ink' : 'text-gh-soft'}>
+                    {formatMonthYear(e.month)}
+                    {current && <span className="ml-2 text-xs font-normal text-gh-accent">Open</span>}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedMonth(dateToMonthValue(e.month))}
+                    aria-current={current ? 'true' : undefined}
+                    className="min-h-11 cursor-pointer rounded-lg px-3 text-[13px] font-semibold text-gh-accent transition-colors duration-150 hover:bg-[rgb(142_162_255/0.10)]"
+                  >
+                    Edit
+                  </button>
+                </li>
+              )
+            })}
           </ul>
         )}
-      </div>
+      </section>
     </div>
   )
 }

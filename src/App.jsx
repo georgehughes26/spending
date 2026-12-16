@@ -1,5 +1,5 @@
 import { Navigate, NavLink, Route, HashRouter as Router, Routes, useLocation } from 'react-router-dom'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence } from 'framer-motion'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import DashboardPage from './pages/DashboardPage'
 import DataEntryPage from './pages/DataEntryPage'
@@ -11,7 +11,8 @@ import HealthPage from './pages/HealthPage'
 import BetsPage from './pages/BetsPage'
 import GreyhoundsPage from './pages/GreyhoundsPage'
 import HorsesPage from './pages/HorsesPage'
-import { PageTransition, tapScale } from './components/motion'
+import { PageTransition } from './components/motion'
+import Wordmark from './components/Wordmark'
 
 const iconProps = { viewBox: '0 0 20 20', className: 'h-5 w-5 shrink-0', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round' }
 
@@ -71,11 +72,12 @@ const icons = {
   ),
 }
 
+// The page you're on: a lighter panel with the icon in the accent colour, like a picked chip.
 const navItemClass = ({ isActive }) =>
-  `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors duration-150 ${
+  `flex items-center gap-3 rounded-[10px] border px-3 py-2.5 text-sm font-semibold transition-colors duration-150 ${
     isActive
-      ? 'bg-neon-green text-zinc-950'
-      : 'text-zinc-400 hover:bg-white/5 hover:text-zinc-100'
+      ? 'border-gh-edge bg-gh-hover text-gh-ink [&_svg]:text-gh-accent'
+      : 'border-transparent text-gh-muted hover:bg-gh-hover hover:text-gh-ink'
   }`
 
 // Thumb-reachable bottom tab bar for mobile -- a horizontally scrolling row
@@ -84,13 +86,13 @@ const navItemClass = ({ isActive }) =>
 // A fixed bottom bar keeps every destination visible and reachable at once,
 // which is the platform-standard mobile nav pattern.
 const mobileTabItemClass = ({ isActive }) =>
-  `flex flex-1 flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium whitespace-nowrap transition-colors duration-150 [&_svg]:h-5 [&_svg]:w-5 ${
-    isActive ? 'text-neon-green' : 'text-zinc-500'
+  `flex flex-1 flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-semibold whitespace-nowrap transition-colors duration-150 [&_svg]:h-5 [&_svg]:w-5 ${
+    isActive ? 'text-gh-ink [&_svg]:text-gh-accent' : 'text-gh-faint'
   }`
 
 function RequireAuth({ children }) {
   const { user, loading } = useAuth()
-  if (loading) return <p className="mx-auto max-w-7xl px-6 py-6 text-sm text-zinc-400">Loading…</p>
+  if (loading) return <p className="mx-auto max-w-[1240px] px-4 pt-7 text-[13px] text-gh-faint sm:px-6">Loading…</p>
   if (!user) return <Navigate to="/signin" replace />
   if (!user.onboarded) return <Navigate to="/onboarding" replace />
   return children
@@ -98,7 +100,7 @@ function RequireAuth({ children }) {
 
 function RequireResaleAccess({ children }) {
   const { user, loading } = useAuth()
-  if (loading) return <p className="mx-auto max-w-7xl px-6 py-6 text-sm text-zinc-400">Loading…</p>
+  if (loading) return <p className="mx-auto max-w-[1240px] px-4 pt-7 text-[13px] text-gh-faint sm:px-6">Loading…</p>
   if (!user) return <Navigate to="/signin" replace />
   if (!user.onboarded) return <Navigate to="/onboarding" replace />
   if (!user.resale_access) return <Navigate to="/" replace />
@@ -110,7 +112,7 @@ function RequireResaleAccess({ children }) {
 // version of the Health idea.
 function RequirePersonalAccess({ children }) {
   const { user, loading } = useAuth()
-  if (loading) return <p className="mx-auto max-w-7xl px-6 py-6 text-sm text-zinc-400">Loading…</p>
+  if (loading) return <p className="mx-auto max-w-[1240px] px-4 pt-7 text-[13px] text-gh-faint sm:px-6">Loading…</p>
   if (!user) return <Navigate to="/signin" replace />
   if (!user.onboarded) return <Navigate to="/onboarding" replace />
   if (!user.running_access) return <Navigate to="/" replace />
@@ -119,7 +121,7 @@ function RequirePersonalAccess({ children }) {
 
 function RequireSignedIn({ children }) {
   const { user, loading } = useAuth()
-  if (loading) return <p className="mx-auto max-w-7xl px-6 py-6 text-sm text-zinc-400">Loading…</p>
+  if (loading) return <p className="mx-auto max-w-[1240px] px-4 pt-7 text-[13px] text-gh-faint sm:px-6">Loading…</p>
   if (!user) return <Navigate to="/signin" replace />
   return children
 }
@@ -169,40 +171,36 @@ function Shell({ children }) {
     <div className="min-h-svh lg:flex">
       {/* Desktop sidebar -- unchanged from before, just scoped to lg+ now
           that mobile has its own top header and bottom tab bar below. */}
-      <aside className="sticky top-0 z-10 hidden flex-shrink-0 bg-zinc-950 lg:flex lg:h-svh lg:w-64 lg:flex-col lg:justify-between">
-        <div className="px-6 py-6">
-          <h1 className="text-xl font-bold text-neon-green">
-            George
-          </h1>
-          <p className="mt-0.5 text-xs text-zinc-500">Smart Spending Management</p>
+      <aside className="sticky top-0 z-10 hidden flex-shrink-0 border-r border-gh-divider bg-gh-page lg:flex lg:h-svh lg:w-64 lg:flex-col lg:justify-between">
+        <div className="px-6 pt-7 pb-6">
+          <Wordmark className="text-[22px]" />
+          <p className="mt-1 text-xs text-gh-faint">Smart Spending Management</p>
         </div>
-        <nav className="flex flex-1 flex-col gap-1.5 px-4">{navItems}</nav>
+        <nav className="flex flex-1 flex-col gap-1 px-4">{navItems}</nav>
         {user && (
-          <div className="px-4 pb-6">
-            <motion.button {...tapScale}
+          <div className="border-t border-gh-divider px-4 py-4">
+            <button
               type="button"
               onClick={signOut}
-              className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-zinc-400 transition-colors duration-150 hover:bg-white/5 hover:text-neon-red"
+              className="flex w-full cursor-pointer items-center gap-3 rounded-[10px] border border-transparent px-3 py-2.5 text-sm font-semibold text-gh-muted transition-colors duration-150 hover:bg-gh-hover hover:text-gh-red"
             >
               {icons.signOut} Sign out
-            </motion.button>
+            </button>
           </div>
         )}
       </aside>
 
       {/* Mobile top header -- wordmark only, nav lives in the bottom tab
           bar so it doesn't compete for the same row. */}
-      <header className="sticky top-0 z-10 bg-zinc-950 px-5 py-4 lg:hidden">
-        <h1 className="text-xl font-bold text-neon-green">
-          George
-        </h1>
+      <header className="sticky top-0 z-10 border-b border-gh-divider bg-gh-page px-4 py-3.5 sm:px-6 lg:hidden">
+        <Wordmark className="text-xl" />
       </header>
 
       <div className="min-w-0 flex-1 pb-20 lg:pb-0">{children}</div>
 
       {/* Mobile bottom tab bar -- fixed, safe-area aware, every destination
           reachable without scrolling or wrapping. */}
-      <nav className="fixed inset-x-0 bottom-0 z-20 flex border-t border-white/10 bg-zinc-950 pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-20 flex border-t border-gh-line bg-gh-page pb-[env(safe-area-inset-bottom)] lg:hidden">
         <NavLink to="/" end className={mobileTabItemClass}>
           {icons.dashboard}
           Dashboard

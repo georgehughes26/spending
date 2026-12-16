@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react'
 import NumberField from './NumberField'
 import { formatGBP } from '../utils/format'
 import { formatWeekRange } from '../utils/weeks'
-import { motion } from 'framer-motion'
-import { tapScale } from './motion'
+import { MainButton } from './health/parts'
 
 function emptySpending(categories) {
   return Object.fromEntries(categories.map((c) => [c, 0]))
@@ -39,24 +38,25 @@ export default function WeekEntryRow({ weekStart, weekEnd, categories, initialSp
   }
 
   return (
-    <li className="py-3">
-      <motion.button {...tapScale}
+    <li className="py-1.5">
+      <button
         type="button"
         onClick={() => !fromPayments && setExpanded((v) => !v)}
-        className="flex min-h-11 w-full cursor-pointer items-center justify-between text-left text-sm"
+        aria-expanded={fromPayments ? undefined : expanded}
+        className={`-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center justify-between rounded-lg px-2 text-left text-sm transition-colors duration-150 ${fromPayments ? 'cursor-default' : 'cursor-pointer hover:bg-gh-hover'}`}
       >
-        <span className="flex items-center gap-2 text-zinc-200">
+        <span className="flex items-center gap-2 text-gh-soft">
           {formatWeekRange(weekStart, weekEnd)}
-          {hasData && <span className="h-1.5 w-1.5 rounded-full bg-neon-green" aria-hidden="true" />}
+          {hasData && <span className="h-1.5 w-1.5 rounded-full bg-gh-accent" aria-hidden="true" />}
         </span>
         <span className="flex items-center gap-3">
-          <span className="font-medium text-zinc-100">{formatGBP(total)}</span>
-          <span className="text-xs text-zinc-400">{fromPayments ? 'From payments' : expanded ? 'Hide' : hasData ? 'Edit' : 'Add'}</span>
+          <span className="gh-num font-semibold text-gh-ink">{formatGBP(total)}</span>
+          <span className={`w-24 text-right text-xs ${fromPayments ? 'text-gh-faint' : 'font-semibold text-gh-accent'}`}>{fromPayments ? 'From payments' : expanded ? 'Hide' : hasData ? 'Edit' : 'Add'}</span>
         </span>
-      </motion.button>
+      </button>
 
       {expanded && !fromPayments && (
-        <div className="mt-3 rounded-lg border border-white/10 bg-white/5 p-4">
+        <div className="mt-2 mb-2 rounded-xl border border-gh-line bg-gh-inset p-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {categories.map((category) => (
               <NumberField
@@ -68,15 +68,10 @@ export default function WeekEntryRow({ weekStart, weekEnd, categories, initialSp
               />
             ))}
           </div>
-          {error && <p className="mt-3 text-sm text-neon-red">{error}</p>}
-          <motion.button {...tapScale}
-            type="button"
-            onClick={handleSave}
-            disabled={saving}
-            className="mt-4 min-h-11 cursor-pointer rounded-lg bg-neon-green px-4 py-2 text-sm font-medium text-zinc-950 transition-colors duration-150 hover:bg-neon-green/85 disabled:cursor-not-allowed disabled:opacity-50"
-          >
+          {error && <p className="mt-3 text-[13px] text-gh-red">{error}</p>}
+          <MainButton onClick={handleSave} disabled={saving} className="mt-4">
             {saving ? 'Saving…' : 'Save week'}
-          </motion.button>
+          </MainButton>
         </div>
       )}
     </li>

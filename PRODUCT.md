@@ -28,7 +28,7 @@ Not a market-facing product — built solely for the owner's own use, never mark
 - Spending is logged progressively through the month (weekly entries), with income and final splits typically only finalized at month-end — dashboard figures must stay meaningful mid-month, not just after closing.
 - Pay period can run payday-to-payday rather than strict calendar month, while still being labeled by calendar month name.
 - Reselling stock is real physical inventory (clothing/footwear resale) that gets shipped to the owner (Evri/InPost/Royal Mail in) and then shipped out to buyers (same couriers out) — parcel numbers are handwritten onto real parcels, so that number must stay stable and never be reused.
-- Dark theme only, with three colours: neon green, neon yellow and neon red (`src/utils/colors.js`).
+- Dark theme only. Every page shares one look, set in `src/index.css` (the `gh-*` colours and the `gh-num`, `gh-display` styles); see Brand Commitments.
 - Used across both desktop and mobile; mobile is a frequent, first-class access pattern, not an edge case.
 
 ## Capabilities and Constraints
@@ -40,9 +40,10 @@ Not a market-facing product — built solely for the owner's own use, never mark
 ## Brand Commitments
 
 - Name: **George**. Tagline: "Smart Spending Management."
-- Wordmark: gradient text — pink→rose in light theme, emerald→teal in dark theme.
-- Primary accent color: pink-600 (light theme) / emerald-400 (dark theme).
-- Visual direction (2026-08-26, revised): after trying a pure "refine, don't replace" pass and two literal metaphor-world concepts (postal/sorting-office, exercise-book) that the user rejected as too gimmicky, the locked direction is a genuinely bolder but non-metaphorical modern look: two distinct-but-related color identities in one app — Spending/Savings keeps pink (light) / emerald (dark), Reselling gets its own accent (amber/orange) — reflecting that these are "really two separate products." Color strategy moves from Restrained to Committed on headline moments (solid-color hero treatment behind top numbers, bigger/bolder display type) while staying data-dense and scannable elsewhere. Craft bar: Monzo/Cash App/Copilot Money tier. User explicitly invited new analytical tiles/graphs for both Spending and Reselling if they'd be useful — functionality is additive here, not fixed.
+- Wordmark: "George" in Space Grotesk with a small periwinkle square in front (`src/components/Wordmark.jsx`).
+- One look across every page (2026-12-16), first made for the Greyhounds page: near-black page (#0A0B0E) with dark panels (#111318), Inter for text, Space Grotesk for titles, JetBrains Mono for numbers.
+- Colour meanings: periwinkle (#8EA2FF) for main buttons, links, what's selected and the measure in charts; green (#3DDC97) for profit, targets reached and "saved"; red (#FF7A7A) for losses and errors; amber (#F5B841) for warnings. Reselling uses the same periwinkle, with no accent of its own. No gradients, glows or count-up numbers.
+- Superseded visual direction (2026-08-26, kept for history): after trying a pure "refine, don't replace" pass and two literal metaphor-world concepts (postal/sorting-office, exercise-book) that the user rejected as too gimmicky, the locked direction is a genuinely bolder but non-metaphorical modern look: two distinct-but-related color identities in one app — Spending/Savings keeps pink (light) / emerald (dark), Reselling gets its own accent (amber/orange) — reflecting that these are "really two separate products." Color strategy moves from Restrained to Committed on headline moments (solid-color hero treatment behind top numbers, bigger/bolder display type) while staying data-dense and scannable elsewhere. Craft bar: Monzo/Cash App/Copilot Money tier. User explicitly invited new analytical tiles/graphs for both Spending and Reselling if they'd be useful — functionality is additive here, not fixed.
 
 ## Evidence on Hand
 

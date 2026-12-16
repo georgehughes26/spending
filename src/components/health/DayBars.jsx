@@ -1,9 +1,9 @@
 import { Bar, CartesianGrid, Cell, ComposedChart, LabelList, Line, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Panel } from '../greyhounds/ui'
 import { dayMonth, longDay, weekday } from '../../lib/health/dates'
-import { niceTicks } from './chartTheme'
-import { barLabel, T, tick } from './ghTheme'
-import { Legend, Note, Title, TooltipBox } from './look'
+import { barLabel, chartTheme as T, niceTicks, tick } from './chartTheme'
+import { Legend, TooltipBox } from './parts'
+import { Note, Title } from './look'
 
 function BarTip({ active, payload, dataKey, missedKey, targetOf, format, missedText }) {
   const p = payload?.[0]?.payload

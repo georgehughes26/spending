@@ -14,8 +14,6 @@ import PendingCard from '../components/bets/PendingCard'
 import { WeeklyProfitCard } from '../components/bets/ProfitCharts'
 import { MainButton } from '../components/bets/parts'
 import { IN_POUNDS } from '../components/bets/look'
-import { useGhFonts } from '../components/greyhounds/fonts'
-import '../components/greyhounds/greyhounds.css'
 
 // Everything the page shows, from the bets it's given: the page below loads them, and it can be shown with any.
 export function BetsView({ entries, loading, error, today, onAdd, onUpdate, onDelete }) {
@@ -52,7 +50,7 @@ export function BetsView({ entries, loading, error, today, onAdd, onUpdate, onDe
 
   return (
     <MoneyProvider value={IN_POUNDS}>
-      <div className="gh min-h-svh">
+      <div className="min-h-svh">
         <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pt-7 pb-16 sm:px-6">
           <div className="flex flex-wrap items-end gap-4">
             <div className="min-w-0 flex-[1_1_320px]">
@@ -140,7 +138,6 @@ export function BetsView({ entries, loading, error, today, onAdd, onUpdate, onDe
 }
 
 export default function BetsPage() {
-  useGhFonts()
   const { user } = useAuth()
   const { entries, loading, error, addEntry, updateEntry, deleteEntry } = useResaleLog(user?.id, 'bets', 'bet_date')
   return (

@@ -1,9 +1,9 @@
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Panel } from '../greyhounds/ui'
 import { dayMonth, longDay, weekday } from '../../lib/health/dates'
-import { niceTicks } from './chartTheme'
-import { T, tick } from './ghTheme'
-import { Legend, Note, Title, TooltipBox } from './look'
+import { chartTheme as T, niceTicks, tick } from './chartTheme'
+import { Legend, TooltipBox } from './parts'
+import { Note, Title } from './look'
 
 const kg = (n) => `${n.toFixed(1)} kg`
 

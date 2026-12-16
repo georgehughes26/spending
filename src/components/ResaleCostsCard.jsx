@@ -1,12 +1,9 @@
 import { useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence } from 'framer-motion'
 import Card from './Card'
 import CardAddButton from './CardAddButton'
-import { tapScale } from './motion'
+import { GhostButton, inputClass, MainButton, Modal } from './health/parts'
 import { formatGBP } from '../utils/format'
-
-const inputClass =
-  'min-h-11 w-full min-w-0 rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-zinc-100 outline-none focus:border-neon-green'
 
 const today = () => new Date().toISOString().slice(0, 10)
 
@@ -29,21 +26,31 @@ const COST_LISTS = {
   },
 }
 
-function AmountInput({ value, onChange }) {
+function AmountInput({ value, onChange, label }) {
   return (
-    <div className="flex h-11 items-center rounded-lg border border-white/15 bg-white/5 px-3 text-sm focus-within:border-neon-green">
-      <span className="text-zinc-400">£</span>
+    <div className="flex h-11 items-center rounded-lg border border-gh-edge bg-gh-field px-3 text-sm transition-colors duration-150 focus-within:border-gh-accent">
+      <span className="gh-num text-gh-muted">£</span>
       <input
         type="number"
         min="0"
         step="0.01"
         inputMode="decimal"
+        aria-label={label}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder="0"
-        className="w-full bg-transparent px-1 text-zinc-100 outline-none"
+        className="gh-num w-full bg-transparent px-1 text-gh-ink outline-none"
       />
     </div>
+  )
+}
+
+function Field({ label, children }) {
+  return (
+    <label className="block">
+      <span className="mb-1.5 block text-[13px] text-gh-muted">{label}</span>
+      {children}
+    </label>
   )
 }
 
@@ -71,59 +78,33 @@ function AddCostModal({ kind, onAdd, onClose }) {
   }
 
   return (
-    <motion.div
-      className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-6"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      onClick={onClose}
-    >
-      <motion.form
-        onSubmit={handleSubmit}
-        className="w-full max-w-sm rounded-t-2xl p-5 bg-[var(--surface-dark)] sm:rounded-2xl"
-        initial={{ y: 40, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        exit={{ y: 40, opacity: 0 }}
-        transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h3 className="mb-4 text-lg font-semibold text-zinc-100">{list.addTitle}</h3>
-        <div className="mb-4 flex flex-col gap-3">
-          <label className="text-sm">
-            <span className="mb-1 block text-zinc-400">What was it?</span>
+    <Modal title={list.addTitle} onClose={onClose}>
+      <form onSubmit={handleSubmit}>
+        <div className="mb-5 flex flex-col gap-3.5">
+          <Field label="What was it?">
             <input type="text" autoFocus value={label} onChange={(e) => setLabel(e.target.value)} placeholder={list.placeholder} className={inputClass} />
-          </label>
-          <label className="text-sm">
-            <span className="mb-1 block text-zinc-400">Bought from (optional)</span>
+          </Field>
+          <Field label="Bought from (optional)">
             <input type="text" value={boughtFrom} onChange={(e) => setBoughtFrom(e.target.value)} className={inputClass} />
-          </label>
+          </Field>
           <div className="grid grid-cols-2 gap-3">
-            <label className="text-sm">
-              <span className="mb-1 block text-zinc-400">Date</span>
+            <Field label="Date">
               <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputClass} />
-            </label>
-            <label className="text-sm">
-              <span className="mb-1 block text-zinc-400">Amount</span>
+            </Field>
+            <Field label="Amount">
               <AmountInput value={amount} onChange={setAmount} />
-            </label>
+            </Field>
           </div>
         </div>
-        {error && <p className="mb-3 text-sm text-neon-red">{error}</p>}
-        <div className="flex items-center gap-3">
-          <motion.button
-            {...tapScale}
-            type="submit"
-            disabled={saving || !label.trim()}
-            className="min-h-11 flex-1 cursor-pointer rounded-lg bg-neon-green text-sm font-medium text-zinc-950 disabled:cursor-not-allowed disabled:opacity-50"
-          >
+        {error && <p className="mb-3 text-[13px] text-gh-red">{error}</p>}
+        <div className="flex items-center gap-2.5 border-t border-gh-line pt-4">
+          <MainButton type="submit" disabled={saving || !label.trim()}>
             {saving ? 'Adding…' : 'Add'}
-          </motion.button>
-          <motion.button {...tapScale} type="button" onClick={onClose} className="min-h-11 cursor-pointer px-3 text-sm text-zinc-400">
-            Cancel
-          </motion.button>
+          </MainButton>
+          <GhostButton onClick={onClose}>Cancel</GhostButton>
         </div>
-      </motion.form>
-    </motion.div>
+      </form>
+    </Modal>
   )
 }
 
@@ -163,21 +144,24 @@ function CostRow({ cost, onUpdate, onDelete, moveTo }) {
   if (editing) {
     return (
       <li className="flex flex-col gap-2 py-3">
-        <input type="text" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Label" className={inputClass} />
-        <input type="text" value={boughtFrom} onChange={(e) => setBoughtFrom(e.target.value)} placeholder="Bought from (optional)" className={inputClass} />
+        <input type="text" aria-label="Label" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Label" className={inputClass} />
+        <input type="text" aria-label="Bought from" value={boughtFrom} onChange={(e) => setBoughtFrom(e.target.value)} placeholder="Bought from (optional)" className={inputClass} />
         <div className="grid grid-cols-2 gap-2">
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputClass} />
-          <AmountInput value={amount} onChange={setAmount} />
+          <input type="date" aria-label="Date" value={date} onChange={(e) => setDate(e.target.value)} className={inputClass} />
+          <AmountInput label="Amount" value={amount} onChange={setAmount} />
         </div>
-        {error && <p className="text-sm text-neon-red">{error}</p>}
-        <div className="flex items-center gap-3">
-          <motion.button {...tapScale} type="button" onClick={handleSave} disabled={saving || !label.trim()} className="min-h-9 cursor-pointer whitespace-nowrap rounded-lg bg-neon-green px-4 text-sm font-medium text-zinc-950 disabled:opacity-50">
+        {error && <p className="text-[13px] text-gh-red">{error}</p>}
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          <MainButton onClick={handleSave} disabled={saving || !label.trim()} className="min-h-9">
             Save
-          </motion.button>
-          <motion.button {...tapScale} type="button" onClick={() => setEditing(false)} className="min-h-9 cursor-pointer px-2 text-sm text-zinc-400">
-            Cancel
-          </motion.button>
-          <button type="button" onClick={handleMove} disabled={saving} className="ml-auto min-h-9 cursor-pointer px-2 text-xs font-medium text-neon-green hover:underline disabled:opacity-50">
+          </MainButton>
+          <GhostButton onClick={() => setEditing(false)} className="min-h-9">Cancel</GhostButton>
+          <button
+            type="button"
+            onClick={handleMove}
+            disabled={saving}
+            className="ml-auto min-h-9 cursor-pointer px-1 text-xs font-semibold text-gh-accent transition-colors duration-150 hover:text-gh-accent-soft disabled:opacity-50"
+          >
             Move to {COST_LISTS[moveTo].title}
           </button>
         </div>
@@ -186,16 +170,20 @@ function CostRow({ cost, onUpdate, onDelete, moveTo }) {
   }
 
   return (
-    <li className="flex items-center justify-between gap-3 py-2 text-sm">
-      <span className="min-w-0 text-zinc-300">
-        {cost.label} <span className="text-xs text-zinc-400">· {cost.cost_date}{cost.bought_from ? ` · ${cost.bought_from}` : ''}</span>
+    <li className="flex items-center justify-between gap-3 py-2.5 text-sm">
+      <span className="min-w-0 text-gh-soft">
+        {cost.label}{' '}
+        <span className="text-xs text-gh-faint">
+          · <span className="gh-num whitespace-nowrap">{cost.cost_date}</span>
+          {cost.bought_from ? ` · ${cost.bought_from}` : ''}
+        </span>
       </span>
       <span className="flex shrink-0 items-center gap-3">
-        <span className="font-medium text-zinc-100">{formatGBP(cost.amount, { pence: true })}</span>
-        <button type="button" onClick={() => setEditing(true)} className="cursor-pointer text-xs font-medium text-neon-green hover:underline">
+        <span className="gh-num font-semibold text-gh-ink">{formatGBP(cost.amount, { pence: true })}</span>
+        <button type="button" onClick={() => setEditing(true)} className="cursor-pointer text-xs font-semibold text-gh-accent transition-colors duration-150 hover:text-gh-accent-soft">
           Edit
         </button>
-        <button type="button" onClick={() => onDelete(cost.id)} className="cursor-pointer text-xs font-medium text-neon-red hover:underline">
+        <button type="button" onClick={() => onDelete(cost.id)} className="cursor-pointer text-xs font-semibold text-gh-red/85 transition-colors duration-150 hover:text-gh-red">
           Remove
         </button>
       </span>
@@ -216,20 +204,20 @@ export default function ResaleCostsCard({ kind, costs, onAdd, onUpdate, onDelete
 
   return (
     <Card title={list.title} className="h-full" action={<CardAddButton label={list.addTitle} onClick={() => setAdding(true)} />}>
-      <p className="mb-3 text-sm text-zinc-400">{list.description}</p>
+      <p className="-mt-2.5 mb-3 max-w-[70ch] text-[13px] text-gh-muted">{list.description}</p>
       {costs.length > 0 ? (
-        <ul className="flex max-h-96 flex-col divide-y overflow-y-auto divide-white/10">
+        <ul className="flex max-h-96 flex-col divide-y divide-gh-divider overflow-y-auto">
           {costs.map((cost) => (
             <CostRow key={cost.id} cost={cost} onUpdate={onUpdate} onDelete={onDelete} moveTo={otherKind} />
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-zinc-400">{list.emptyLabel}</p>
+        <p className="text-[13px] text-gh-faint">{list.emptyLabel}</p>
       )}
       {costs.length > 0 && (
-        <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-3 text-sm">
-          <span className="text-zinc-400">Total</span>
-          <span className="font-medium text-zinc-100">{formatGBP(total, { pence: true })}</span>
+        <div className="mt-3 flex items-center justify-between border-t border-gh-line pt-3 text-sm">
+          <span className="text-gh-muted">Total</span>
+          <span className="gh-num font-semibold text-gh-ink">{formatGBP(total, { pence: true })}</span>
         </div>
       )}
 

@@ -1,7 +1,26 @@
 import { useState } from 'react'
 import { formatGBP, formatMonthYear } from '../utils/format'
-import { motion } from 'framer-motion'
-import { tapScale } from './motion'
+import { GhostButton, inputClass, MainButton } from './health/parts'
+
+function Field({ label, children }) {
+  return (
+    <label className="block">
+      <span className="mb-1.5 block text-[13px] text-gh-muted">{label}</span>
+      {children}
+    </label>
+  )
+}
+
+// An input with a £ in front or a % after, in the same box as the other fields.
+function Boxed({ prefix, suffix, children }) {
+  return (
+    <div className="flex min-h-11 items-center rounded-lg border border-gh-edge bg-gh-field px-3 text-sm transition-colors duration-150 focus-within:border-gh-accent">
+      {prefix && <span className="gh-num text-gh-muted">{prefix}</span>}
+      {children}
+      {suffix && <span className="gh-num text-gh-muted">{suffix}</span>}
+    </div>
+  )
+}
 
 export default function PotRow({ pot, onUpdate, onDelete }) {
   const [editing, setEditing] = useState(false)
@@ -31,83 +50,30 @@ export default function PotRow({ pot, onUpdate, onDelete }) {
   if (editing) {
     return (
       <li className="py-3">
-        <div className="mb-3 flex items-center gap-2">
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="min-h-11 min-w-0 flex-1 rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-zinc-100 outline-none focus:border-neon-green"
-          />
-        </div>
+        <input type="text" aria-label="Pot name" value={name} onChange={(e) => setName(e.target.value)} className={`${inputClass} mb-3`} />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label className="text-sm">
-            <span className="mb-1 block text-zinc-400">% of leftover</span>
-            <div className="flex min-h-11 items-center rounded-lg border border-white/15 bg-white/5 px-3">
-              <input
-                type="number"
-                min="0"
-                max="100"
-                value={percentage}
-                onChange={(e) => setPercentage(e.target.value)}
-                className="w-full bg-transparent text-zinc-100 outline-none"
-              />
-              <span className="text-zinc-400">%</span>
-            </div>
-          </label>
-          <label className="text-sm">
-            <span className="mb-1 block text-zinc-400">Starting balance</span>
-            <div className="flex min-h-11 items-center rounded-lg border border-white/15 bg-white/5 px-3">
-              <span className="text-zinc-400">£</span>
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                value={startingBalance}
-                onChange={(e) => setStartingBalance(e.target.value)}
-                className="w-full bg-transparent px-1 text-zinc-100 outline-none"
-              />
-            </div>
-          </label>
-          <label className="text-sm">
-            <span className="mb-1 block text-zinc-400">Target (optional)</span>
-            <div className="flex min-h-11 items-center rounded-lg border border-white/15 bg-white/5 px-3">
-              <span className="text-zinc-400">£</span>
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                value={target}
-                onChange={(e) => setTarget(e.target.value)}
-                className="w-full bg-transparent px-1 text-zinc-100 outline-none"
-              />
-            </div>
-          </label>
-          <label className="text-sm">
-            <span className="mb-1 block text-zinc-400">Target date (optional)</span>
-            <input
-              type="date"
-              value={targetDate}
-              onChange={(e) => setTargetDate(e.target.value)}
-              className="min-h-11 w-full rounded-lg border border-white/15 bg-white/5 px-3 text-zinc-100 outline-none focus:border-neon-green"
-            />
-          </label>
+          <Field label="% of leftover">
+            <Boxed suffix="%">
+              <input type="number" min="0" max="100" value={percentage} onChange={(e) => setPercentage(e.target.value)} className="gh-num w-full min-w-0 bg-transparent text-gh-ink outline-none" />
+            </Boxed>
+          </Field>
+          <Field label="Starting balance">
+            <Boxed prefix="£">
+              <input type="number" min="0" step="0.01" value={startingBalance} onChange={(e) => setStartingBalance(e.target.value)} className="gh-num w-full min-w-0 bg-transparent px-1 text-gh-ink outline-none" />
+            </Boxed>
+          </Field>
+          <Field label="Target (optional)">
+            <Boxed prefix="£">
+              <input type="number" min="0" step="0.01" value={target} onChange={(e) => setTarget(e.target.value)} className="gh-num w-full min-w-0 bg-transparent px-1 text-gh-ink outline-none" />
+            </Boxed>
+          </Field>
+          <Field label="Target date (optional)">
+            <input type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} className={`${inputClass} gh-num`} />
+          </Field>
         </div>
-        <div className="mt-3 flex items-center gap-3">
-          <motion.button {...tapScale}
-            type="button"
-            onClick={handleSave}
-            disabled={saving}
-            className="min-h-11 cursor-pointer rounded-lg bg-neon-green px-4 text-sm font-medium text-zinc-950 transition-colors duration-150 hover:bg-neon-green/85 disabled:opacity-50"
-          >
-            Save
-          </motion.button>
-          <motion.button {...tapScale}
-            type="button"
-            onClick={() => setEditing(false)}
-            className="min-h-11 cursor-pointer px-2 text-sm text-zinc-400 transition-colors duration-150 hover:text-zinc-200"
-          >
-            Cancel
-          </motion.button>
+        <div className="mt-4 flex items-center gap-2.5">
+          <MainButton onClick={handleSave} disabled={saving}>Save</MainButton>
+          <GhostButton onClick={() => setEditing(false)}>Cancel</GhostButton>
         </div>
       </li>
     )
@@ -115,30 +81,30 @@ export default function PotRow({ pot, onUpdate, onDelete }) {
 
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3 text-sm">
-      <div>
-        <span className="text-zinc-200">{pot.name}</span>{' '}
-        <span className="text-xs text-zinc-400">({Math.round(pot.percentage * 100)}%)</span>
-        <div className="text-xs text-zinc-400">
-          {formatGBP(pot.starting_balance)} starting
-          {pot.target ? ` · target ${formatGBP(pot.target)}` : ''}
+      <div className="min-w-0">
+        <span className="font-semibold text-gh-ink">{pot.name}</span>{' '}
+        <span className="gh-num text-xs text-gh-faint">({Math.round(pot.percentage * 100)}%)</span>
+        <div className="mt-0.5 text-xs text-gh-muted">
+          <span className="gh-num">{formatGBP(pot.starting_balance)}</span> starting
+          {pot.target ? <> · target <span className="gh-num">{formatGBP(pot.target)}</span></> : ''}
           {pot.target_date ? ` by ${formatMonthYear(pot.target_date)}` : ''}
         </div>
       </div>
       <div className="flex items-center gap-1">
-        <motion.button {...tapScale}
+        <button
           type="button"
           onClick={() => setEditing(true)}
-          className="min-h-11 min-w-11 cursor-pointer rounded-lg px-3 text-sm font-medium text-neon-green transition-colors duration-150 hover:bg-neon-green/10 hover:text-neon-green"
+          className="min-h-11 min-w-11 cursor-pointer rounded-lg px-3 text-[13px] font-semibold text-gh-accent transition-colors duration-150 hover:bg-[rgb(142_162_255/0.10)]"
         >
           Edit
-        </motion.button>
-        <motion.button {...tapScale}
+        </button>
+        <button
           type="button"
           onClick={() => onDelete(pot.id)}
-          className="min-h-11 min-w-11 cursor-pointer rounded-lg px-3 text-sm font-medium text-neon-red transition-colors duration-150 hover:bg-neon-red/10 hover:text-neon-red"
+          className="min-h-11 min-w-11 cursor-pointer rounded-lg px-3 text-[13px] font-semibold text-gh-red/85 transition-colors duration-150 hover:bg-gh-red/10 hover:text-gh-red"
         >
           Delete
-        </motion.button>
+        </button>
       </div>
     </li>
   )

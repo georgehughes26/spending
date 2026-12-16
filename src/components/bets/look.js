@@ -1,4 +1,4 @@
-// The Bet Tracker in the Greyhounds page's look (../greyhounds/ui.jsx, greyhounds.css): what it needs that the dogs
+// The Bet Tracker in the Greyhounds page's look (../greyhounds/ui.jsx, index.css): what it needs that the dogs
 // don't. Money is always £ here, written as the dogs' P/L is in £ ('+£12.00', '−£3.50'), and never as a percentage.
 
 const twoDp = new Intl.NumberFormat('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })

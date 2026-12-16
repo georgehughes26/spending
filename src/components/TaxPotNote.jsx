@@ -9,17 +9,17 @@ export default function TaxPotNote({ preview, pending = false }) {
   if (!preview) return null
   const { label, add, after } = preview
   return (
-    <div className="mb-4 rounded-lg border border-white/10 bg-white/5 px-3 py-2.5 text-xs text-zinc-400">
+    <div className="mb-5 rounded-[10px] border border-gh-line bg-gh-inset px-3.5 py-3 text-[13px] text-gh-muted">
       {add > 0 ? (
         <p>
           {pending ? 'Once it completes, put ' : 'Put '}
-          <span className="font-semibold text-zinc-100">{pounds(add)}</span> in your tax pot.
+          <span className="gh-num font-semibold text-gh-ink">{pounds(add)}</span> in your tax pot.
         </p>
       ) : (
         <p>Nothing to put in your tax pot for this one. It's still covered by your costs or the £1,000 allowance.</p>
       )}
       <p className="mt-1">
-        Your tax pot should {pending ? 'then' : 'now'} hold <span className="font-semibold text-zinc-100">{pounds(after)}</span> for {label}.
+        Your tax pot should {pending ? 'then' : 'now'} hold <span className="gh-num font-semibold text-gh-ink">{pounds(after)}</span> for {label}.
         {add > 0 && ' If it already has that much (buying stock lowers it), you don\'t need to add more.'}
       </p>
     </div>

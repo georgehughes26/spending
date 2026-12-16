@@ -6,8 +6,6 @@ import ResultsTab from '../components/horses/ResultsTab'
 import PricesTab from '../components/horses/PricesTab'
 import HowTab from '../components/horses/HowTab'
 import { MoneyProvider, Segmented } from '../components/greyhounds/ui'
-import { useGhFonts } from '../components/greyhounds/fonts'
-import '../components/greyhounds/greyhounds.css'
 
 // A display choice remembered on this device only.
 function useSaved(key, fallback, parse = (v) => v) {
@@ -94,7 +92,7 @@ export function HorsesView({ bets, betsError, extras, extrasError, runs, runsErr
 
   return (
     <MoneyProvider value={money}>
-      <div className="gh min-h-svh">
+      <div className="min-h-svh">
         <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pt-7 pb-16 sm:px-6">
           <div className="flex flex-wrap items-end gap-4">
             <div className="min-w-0 flex-[1_1_320px]">
@@ -127,7 +125,6 @@ export function HorsesView({ bets, betsError, extras, extrasError, runs, runsErr
 }
 
 export default function HorsesPage() {
-  useGhFonts()
   const now = useNow()
   const today = ukDay(now)
   const [tab, setTab] = useSaved('horses_tab', 'bets', (v) => (TABS.some((t) => t.value === v) ? v : 'bets'))

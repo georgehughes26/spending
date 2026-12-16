@@ -1,10 +1,9 @@
 import { useState } from 'react'
-import { motion } from 'framer-motion'
 import { ResaleCardVisual, STAGE_META } from './ResaleCard'
 import ResaleDetailModal from './ResaleDetailModal'
 import SoldCaptureModal from './SoldCaptureModal'
 import CompleteCaptureModal from './CompleteCaptureModal'
-import { tapScale } from './motion'
+import { GhostButton } from './health/parts'
 import { itemAllInCost } from '../data/deriveResale'
 import { COLUMNS, fireConfetti, itemColumn, resolveMove, sortForColumn } from '../utils/resaleStages'
 import { formatGBP } from '../utils/format'
@@ -12,22 +11,18 @@ import { formatGBP } from '../utils/format'
 function StageTab({ status, label, count, active, onClick }) {
   const box = STAGE_META[status]?.box ?? STAGE_META.purchased.box
   return (
-    <motion.button
-      {...tapScale}
+    <button
       type="button"
+      aria-pressed={active}
       onClick={onClick}
-      className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition-colors duration-150 ${
-        active
-          ? 'border-neon-green bg-neon-green text-zinc-950'
-          : 'border-white/15 text-zinc-300'
+      className={`flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-lg border px-3 text-[13px] font-semibold whitespace-nowrap transition-colors duration-150 ${
+        active ? 'border-[#3A3F4C] bg-[#1A1D24] text-gh-ink' : 'gh-quiet border-gh-line text-gh-muted'
       }`}
     >
-      <span className={`h-2 w-2 rounded-[2px] ${active ? 'bg-zinc-950' : box}`} />
+      <span className={`h-2.5 w-2.5 rounded-[3px] ${box}`} aria-hidden="true" />
       {label}
-      <span className={`rounded-full px-1.5 text-xs ${active ? 'bg-zinc-950/20' : 'bg-white/10'}`}>
-        {count}
-      </span>
-    </motion.button>
+      <span className="gh-num rounded-full bg-gh-hover px-1.5 text-xs text-gh-soft">{count}</span>
+    </button>
   )
 }
 
@@ -88,20 +83,15 @@ export default function MobileResaleBoard({ items, onUpdate, onDelete, onMarkSol
 
   return (
     <div>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1 text-sm text-zinc-400">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1 text-[13px] text-gh-muted">
         <span>Tap a card to move it</span>
         <div className="flex items-center gap-3">
-          <span className="font-medium text-zinc-300">
-            {activeItems.length} in progress · {formatGBP(totalValue, { pence: true })} tied up
+          <span className="font-semibold text-gh-soft">
+            <span className="gh-num">{activeItems.length}</span> in progress · <span className="gh-num">{formatGBP(totalValue, { pence: true })}</span> tied up
           </span>
-          <motion.button
-            {...tapScale}
-            type="button"
-            onClick={onToggleHideCompleted}
-            className="min-h-9 cursor-pointer rounded-lg border border-white/15 px-3 text-xs font-medium text-zinc-300"
-          >
+          <GhostButton className="min-h-9" onClick={onToggleHideCompleted}>
             {hideCompleted ? 'Show completed' : 'Hide completed'}
-          </motion.button>
+          </GhostButton>
         </div>
       </div>
 
@@ -118,14 +108,14 @@ export default function MobileResaleBoard({ items, onUpdate, onDelete, onMarkSol
         ))}
       </div>
 
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2 rounded-2xl border border-gh-line bg-gh-panel p-3">
         {visibleItems.map((item) => (
           <button key={item.id} type="button" onClick={() => setOpenItem(item)} className="cursor-pointer text-left">
             <ResaleCardVisual item={item} />
           </button>
         ))}
         {visibleItems.length === 0 && (
-          <div className="rounded-xl border border-dashed p-6 text-center text-sm border-white/10 text-zinc-600">
+          <div className="rounded-xl border border-dashed border-gh-edge p-6 text-center text-sm text-gh-faint">
             Nothing here yet.
           </div>
         )}

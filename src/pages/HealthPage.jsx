@@ -7,7 +7,6 @@ import { weightSeries, weightSummary } from '../lib/health/weight'
 import { dayRows, foodSummary } from '../lib/health/days'
 import { countedLifts, gymSessions, liftGroups, unlinkedKeys } from '../lib/health/lifts'
 import { Segmented } from '../components/greyhounds/ui'
-import { useGhFonts } from '../components/greyhounds/fonts'
 import { SmallButton } from '../components/bets/parts'
 import WeightPanel from '../components/health/WeightCards'
 import DayBars from '../components/health/DayBars'
@@ -16,8 +15,7 @@ import TodayCard from '../components/health/TodayCard'
 import LiftsCard from '../components/health/LiftsCard'
 import TargetsModal from '../components/health/TargetsModal'
 import DaysTable from '../components/health/DaysTable'
-import { Strong } from '../components/health/look'
-import '../components/greyhounds/greyhounds.css'
+import { Strong } from '../components/health/parts'
 
 function ago(time) {
   if (!time) return null
@@ -76,7 +74,7 @@ function WeekPicker({ weeks, thisWeek, week, onWeek }) {
 // The page's frame in the Greyhounds page's look: the heading, and what's under it.
 function Frame({ children }) {
   return (
-    <div className="gh min-h-svh">
+    <div className="min-h-svh">
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pt-7 pb-16 sm:px-6">{children}</div>
     </div>
   )
@@ -249,7 +247,6 @@ export function HealthView({ health, today }) {
 }
 
 export default function HealthPage() {
-  useGhFonts()
   const { user } = useAuth()
   const health = useHealth(user?.id)
   return <HealthView health={health} today={todayStr()} />

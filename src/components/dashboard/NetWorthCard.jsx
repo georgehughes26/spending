@@ -1,7 +1,7 @@
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import Card from '../Card'
 import { axisTick, chartTheme, niceTicks } from '../health/chartTheme'
-import { Note, TooltipBox } from '../health/parts'
+import { TooltipBox } from '../health/parts'
 import { gbp, monthLong, monthShort, signedGbp } from './format'
 
 function Tip({ active, payload }) {
@@ -13,8 +13,8 @@ function Tip({ active, payload }) {
 function Row({ label, value, minus = false }) {
   return (
     <div className="flex items-baseline justify-between gap-3 py-1.5 text-sm">
-      <dt className="text-zinc-300">{label}</dt>
-      <dd className="font-medium text-zinc-100 tabular-nums">{minus ? `−${gbp(value)}` : gbp(value)}</dd>
+      <dt className="text-gh-soft">{label}</dt>
+      <dd className="gh-num font-semibold text-gh-ink">{minus ? `−${gbp(value)}` : gbp(value)}</dd>
     </div>
   )
 }
@@ -27,8 +27,8 @@ export default function NetWorthCard({ worth }) {
   const low = ticks.find((v, i) => ticks[i + 1] > Math.min(...values)) ?? 0
   return (
     <Card title="Net worth" className="h-full">
-      <div className="text-4xl font-bold tracking-tight text-zinc-100">{gbp(worth.total)}</div>
-      <p className="mb-4 text-sm text-zinc-400">
+      <div className="gh-num text-[40px] leading-[1.05] font-semibold tracking-[-0.03em] text-gh-ink">{gbp(worth.total)}</div>
+      <p className="mt-1.5 mb-4 text-[13px] text-gh-muted">
         {worth.change == null ? 'Your pots, Monzo account and debts.' : worth.change === 0 ? 'Pots the same as last month so far.' : `Pots ${signedGbp(worth.change)} since last month.`}
       </p>
       {worth.history.length > 1 && (
@@ -50,12 +50,12 @@ export default function NetWorthCard({ worth }) {
           </ResponsiveContainer>
         </div>
       )}
-      <dl className="mt-3 divide-y divide-white/10 border-t border-white/10">
+      <dl className="mt-3 divide-y divide-gh-divider border-t border-gh-line">
         {worth.pots.map((p) => <Row key={p.label} label={p.label} value={p.value} />)}
         {worth.accounts.map((a) => <Row key={a.label} label={a.label} value={a.value} />)}
         {worth.owed.map((o) => <Row key={o.label} label={o.label} value={o.value} minus />)}
       </dl>
-      {worth.accounts.length > 0 && <Note>The chart shows your pots. Your Monzo account is in the total, but not the chart.</Note>}
+      {worth.accounts.length > 0 && <p className="mt-3 text-xs text-gh-faint">The chart shows your pots. Your Monzo account is in the total, but not the chart.</p>}
     </Card>
   )
 }

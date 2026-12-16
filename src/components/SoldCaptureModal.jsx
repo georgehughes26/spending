@@ -1,7 +1,6 @@
 import { useState } from 'react'
-import { motion } from 'framer-motion'
-import { tapScale } from './motion'
 import TaxPotNote from './TaxPotNote'
+import { GhostButton, inputClass, MainButton, Modal } from './health/parts'
 
 const SHIPPING_COMPANIES = ['Evri', 'InPost', 'Royal Mail']
 const SOLD_ON_OPTIONS = ['Vinted', 'eBay', 'Website', 'Other']
@@ -12,73 +11,42 @@ export default function SoldCaptureModal({ item, onCancel, onConfirm, taxPreview
   const [shippingOut, setShippingOut] = useState('')
 
   return (
-    <motion.div
-      className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-6"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      onClick={onCancel}
-    >
-      <motion.div
-        className="w-full max-w-sm rounded-t-2xl p-5 bg-[var(--surface-dark)] sm:rounded-2xl"
-        initial={{ y: 40, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        exit={{ y: 40, opacity: 0 }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h3 className="mb-1 text-lg font-semibold text-zinc-100">Sold it! 🎉</h3>
-        <p className="mb-4 text-sm text-zinc-400">{item.name} — how much for?</p>
-        <div className={`${Number(soldPrice) > 0 ? 'mb-2' : 'mb-3'} flex h-11 items-center rounded-lg border border-white/15 bg-white/5 px-3`}>
-          <span className="text-zinc-400">£</span>
-          <input
-            type="number"
-            min="0"
-            step="0.01"
-            autoFocus
-            value={soldPrice}
-            onChange={(e) => setSoldPrice(e.target.value)}
-            className="w-full bg-transparent px-1 text-sm text-zinc-100 outline-none"
-          />
-        </div>
-        {Number(soldPrice) > 0 && taxPreview && (
-          <TaxPotNote pending preview={taxPreview(item, Number(soldPrice), new Date().toISOString().slice(0, 10))} />
-        )}
-        <label className="mb-3 block text-sm">
-          <span className="mb-1 block text-zinc-400">Sold on (optional)</span>
-          <select
-            value={soldOn}
-            onChange={(e) => setSoldOn(e.target.value)}
-            className="min-h-11 w-full rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-zinc-100 outline-none"
-          >
-            <option value="">—</option>
-            {SOLD_ON_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
-          </select>
-        </label>
-        <label className="mb-4 block text-sm">
-          <span className="mb-1 block text-zinc-400">Shipping out (optional)</span>
-          <select
-            value={shippingOut}
-            onChange={(e) => setShippingOut(e.target.value)}
-            className="min-h-11 w-full rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-zinc-100 outline-none"
-          >
-            <option value="">—</option>
-            {SHIPPING_COMPANIES.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
-        </label>
-        <div className="flex items-center gap-3">
-          <motion.button
-            {...tapScale}
-            type="button"
-            onClick={() => onConfirm(Number(soldPrice) || 0, shippingOut, soldOn)}
-            className="min-h-11 flex-1 cursor-pointer rounded-lg bg-neon-green text-sm font-medium text-zinc-950"
-          >
-            Confirm sale
-          </motion.button>
-          <motion.button {...tapScale} type="button" onClick={onCancel} className="min-h-11 cursor-pointer px-3 text-sm text-zinc-400">
-            Cancel
-          </motion.button>
-        </div>
-      </motion.div>
-    </motion.div>
+    <Modal title="Sold it! 🎉" onClose={onCancel}>
+      <p className="-mt-3 mb-4 text-[13px] text-gh-muted">{item.name} — how much for?</p>
+      <div className={`${Number(soldPrice) > 0 ? 'mb-2' : 'mb-4'} flex h-11 items-center rounded-lg border border-gh-edge bg-gh-field px-3 transition-colors duration-150 focus-within:border-gh-accent`}>
+        <span className="gh-num text-gh-muted">£</span>
+        <input
+          type="number"
+          min="0"
+          step="0.01"
+          autoFocus
+          aria-label="Sold for"
+          value={soldPrice}
+          onChange={(e) => setSoldPrice(e.target.value)}
+          className="gh-num w-full bg-transparent px-1 text-sm text-gh-ink outline-none"
+        />
+      </div>
+      {Number(soldPrice) > 0 && taxPreview && (
+        <TaxPotNote pending preview={taxPreview(item, Number(soldPrice), new Date().toISOString().slice(0, 10))} />
+      )}
+      <label className="mb-4 block">
+        <span className="mb-1.5 block text-[13px] text-gh-muted">Sold on (optional)</span>
+        <select value={soldOn} onChange={(e) => setSoldOn(e.target.value)} className={`${inputClass} cursor-pointer`}>
+          <option value="">—</option>
+          {SOLD_ON_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
+        </select>
+      </label>
+      <label className="mb-5 block">
+        <span className="mb-1.5 block text-[13px] text-gh-muted">Shipping out (optional)</span>
+        <select value={shippingOut} onChange={(e) => setShippingOut(e.target.value)} className={`${inputClass} cursor-pointer`}>
+          <option value="">—</option>
+          {SHIPPING_COMPANIES.map((c) => <option key={c} value={c}>{c}</option>)}
+        </select>
+      </label>
+      <div className="flex items-center gap-2.5 border-t border-gh-line pt-4">
+        <MainButton onClick={() => onConfirm(Number(soldPrice) || 0, shippingOut, soldOn)}>Confirm sale</MainButton>
+        <GhostButton onClick={onCancel}>Cancel</GhostButton>
+      </div>
+    </Modal>
   )
 }

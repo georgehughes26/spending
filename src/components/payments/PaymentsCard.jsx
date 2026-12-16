@@ -24,10 +24,10 @@ function Row({ payment, children }) {
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5 text-sm">
       <span className="min-w-0 flex-1 basis-40">
-        <span className="block truncate font-medium text-zinc-100">{payment.merchant}</span>
-        <span className="block text-xs text-zinc-400">{when(payment)}{payment.note ? ` · ${payment.note}` : ''}</span>
+        <span className="block truncate font-medium text-gh-ink">{payment.merchant}</span>
+        <span className="block text-xs text-gh-faint">{when(payment)}{payment.note ? ` · ${payment.note}` : ''}</span>
       </span>
-      <span className={`shrink-0 font-semibold tabular-nums ${Number(payment.amount) < 0 ? 'text-neon-green' : 'text-zinc-100'}`}>{amountText(payment)}</span>
+      <span className={`gh-num shrink-0 font-semibold ${Number(payment.amount) < 0 ? 'text-gh-green' : 'text-gh-ink'}`}>{amountText(payment)}</span>
       {children}
     </li>
   )
@@ -91,51 +91,50 @@ export default function PaymentsCard({ payments, rules, categories, toSortElsewh
   return (
     <Card
       title="Payments"
-      className="mb-5"
       action={<GhostButton onClick={() => fileInput.current?.click()} disabled={uploading}>{uploading ? 'Reading…' : 'Upload statement'}</GhostButton>}
     >
       <input ref={fileInput} type="file" accept="application/pdf,.pdf" onChange={upload} className="hidden" aria-label="Statement PDF" />
-      <p className="mb-3 text-sm text-zinc-400">
+      <p className="-mt-2.5 mb-4 max-w-[70ch] text-[13px] text-gh-muted">
         Monzo payments arrive here by themselves. For Trading 212 card payments, upload the card statement (a PDF). Sorted payments fill in that week's spending below, in place of anything typed in.
       </p>
 
       {notice?.added != null && (
-        <p className="mb-3 text-sm text-neon-green" role="status">
+        <p className="mb-3 text-[13px] text-gh-green" role="status">
           {notice.added} new payment{notice.added === 1 ? '' : 's'} added{notice.skipped ? `, ${notice.skipped} already in` : ''}.
         </p>
       )}
-      {notice?.problems?.map((p) => <p key={p} className="mb-3 text-sm text-neon-yellow">{p}</p>)}
-      {error && <p className="mb-3 text-sm text-neon-red">Couldn't load payments: {error}. If this says the table is missing, run supabase/migration_payments.sql in the Supabase SQL Editor.</p>}
-      {actionError && <p className="mb-3 text-sm text-neon-red">{actionError}</p>}
+      {notice?.problems?.map((p) => <p key={p} className="mb-3 text-[13px] text-gh-amber">{p}</p>)}
+      {error && <p className="mb-3 text-[13px] text-gh-red">Couldn't load payments: {error}. If this says the table is missing, run supabase/migration_payments.sql in the Supabase SQL Editor.</p>}
+      {actionError && <p className="mb-3 text-[13px] text-gh-red">{actionError}</p>}
       {Object.keys(otherMonths).length > 0 && (
-        <div className="mb-3 flex flex-wrap items-center gap-2 text-sm text-zinc-300">
+        <div className="mb-3 flex flex-wrap items-center gap-2 text-[13px] text-gh-soft">
           <span>Also to sort:</span>
           {Object.entries(otherMonths).sort().map(([month, n]) => (
-            <button key={month} type="button" onClick={() => onPickMonth?.(month)} className="min-h-9 cursor-pointer rounded-lg border border-neon-green/40 bg-neon-green/10 px-3 text-sm font-medium text-neon-green hover:bg-neon-green/20">
-              {monthName(month)} ({n})
+            <button key={month} type="button" onClick={() => onPickMonth?.(month)} className="min-h-9 cursor-pointer rounded-full border border-gh-accent bg-[rgb(142_162_255/0.12)] px-3.5 text-[13px] font-semibold text-gh-ink transition-colors duration-150 hover:bg-[rgb(142_162_255/0.22)]">
+              {monthName(month)} <span className="gh-num text-gh-accent-soft">({n})</span>
             </button>
           ))}
         </div>
       )}
       {between.length > 0 && (
-        <p className="mb-3 rounded-lg border border-neon-yellow/40 bg-neon-yellow/10 px-3 py-2 text-sm text-neon-yellow">
+        <p className="mb-3 rounded-[10px] border border-gh-amber/35 bg-gh-amber/10 px-3 py-2 text-[13px] text-gh-amber">
           {between.length} payment{between.length === 1 ? '' : 's'} on {[...new Set(between)].sort().map(dayMonth).join(', ')} {between.length === 1 ? "isn't" : "aren't"} in any month: {between.length === 1 ? 'it falls' : 'they fall'} between one month's payday and the next. Change that month's "Payday to", or the next month's "Payday from", to include {between.length === 1 ? 'it' : 'them'}.
         </p>
       )}
 
       {loading ? (
-        <p className="text-sm text-zinc-400">Loading…</p>
+        <p className="text-[13px] text-gh-faint">Loading…</p>
       ) : toSort.length === 0 ? (
-        <p className="text-sm text-zinc-400">{payments.length ? 'All sorted for this month.' : 'No payments for this month yet.'}</p>
+        <p className="text-[13px] text-gh-muted">{payments.length ? 'All sorted for this month.' : 'No payments for this month yet.'}</p>
       ) : (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h3 className="text-sm font-semibold text-zinc-100">To sort ({toSort.length})</h3>
+            <h3 className="text-xs font-semibold tracking-[0.08em] text-gh-muted uppercase">To sort <span className="gh-num">({toSort.length})</span></h3>
             {guessed.length > 1 && (
               <GhostButton disabled={busy} onClick={() => run(guessed.map(([p, g]) => sortAs(p, g)))}>Use all {guessed.length} suggestions</GhostButton>
             )}
           </div>
-          <ul className="divide-y divide-white/10">
+          <ul className="divide-y divide-gh-divider">
             {toSort.slice(0, shown).map((p) => {
               const guess = suggestionFor(p, rules)
               const known = guess === NOT_SPENDING || categories.includes(guess)
@@ -144,20 +143,20 @@ export default function PaymentsCard({ payments, rules, categories, toSortElsewh
                   <span className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
                     {known && (
                       <button type="button" disabled={busy} onClick={() => run([sortAs(p, guess)])} aria-label={`Sort ${p.merchant} as ${guess || 'not spending'}`}
-                        className="min-h-11 shrink-0 cursor-pointer rounded-lg border border-neon-green/50 bg-neon-green/10 px-3 text-sm font-medium text-neon-green disabled:opacity-50">
+                        className="min-h-11 shrink-0 cursor-pointer rounded-lg border border-gh-accent bg-[rgb(142_162_255/0.12)] px-3 text-[13px] font-semibold text-gh-ink transition-colors duration-150 hover:bg-[rgb(142_162_255/0.22)] disabled:opacity-50">
                         {guess || 'Not spending'} ✓
                       </button>
                     )}
                     <select aria-label={`Category for ${p.merchant}`} value="" disabled={busy}
                       onChange={(e) => e.target.value && run([sortAs(p, e.target.value === NONE ? NOT_SPENDING : e.target.value)])}
-                      className={`${inputClass} min-w-0 flex-1 sm:w-40`}>
+                      className={`${inputClass} min-w-0 flex-1 cursor-pointer sm:w-40`}>
                       <option value="">{known ? 'Other…' : 'Category…'}</option>
                       {categories.map((c) => <option key={c} value={c}>{c}</option>)}
                       <option value={NONE}>Not spending</option>
                     </select>
-                    <button type="button" onClick={() => setEditing(p)} className="min-h-11 shrink-0 cursor-pointer px-1 text-sm font-medium text-neon-green hover:underline">Split</button>
+                    <button type="button" onClick={() => setEditing(p)} className="min-h-11 shrink-0 cursor-pointer px-1 text-[13px] font-semibold text-gh-accent transition-colors duration-150 hover:text-gh-accent-soft">Split</button>
                     <button type="button" disabled={busy} onClick={() => run([{ id: p.id, date: p.date, status: 'deleted', parts: [] }])} aria-label={`Delete ${p.merchant}`}
-                      className="min-h-11 shrink-0 cursor-pointer px-1 text-sm font-medium text-neon-red hover:underline disabled:opacity-50">Delete</button>
+                      className="min-h-11 shrink-0 cursor-pointer px-1 text-[13px] font-semibold text-gh-red/85 transition-colors duration-150 hover:text-gh-red disabled:opacity-50">Delete</button>
                   </span>
                 </Row>
               )
@@ -170,18 +169,18 @@ export default function PaymentsCard({ payments, rules, categories, toSortElsewh
       )}
 
       {sorted.length > 0 && (
-        <div className="mt-4 border-t border-white/10 pt-3">
-          <button type="button" onClick={() => setShowSorted((v) => !v)} aria-expanded={showSorted} className="cursor-pointer text-sm font-semibold text-zinc-100">
-            Sorted ({sorted.length}) <span className="font-normal text-zinc-400">{showSorted ? 'Hide' : 'Show'}</span>
+        <div className="mt-4 border-t border-gh-line pt-3">
+          <button type="button" onClick={() => setShowSorted((v) => !v)} aria-expanded={showSorted} className="min-h-9 cursor-pointer text-xs font-semibold tracking-[0.08em] text-gh-muted uppercase">
+            Sorted <span className="gh-num">({sorted.length})</span> <span className="ml-1 tracking-normal text-gh-accent normal-case">{showSorted ? 'Hide' : 'Show'}</span>
           </button>
           {showSorted && (
-            <ul className="mt-1 divide-y divide-white/10">
+            <ul className="mt-1 divide-y divide-gh-divider">
               {sorted.map((p) => (
                 <Row key={p.id} payment={p}>
                   <span className="flex w-full items-center gap-3 sm:w-auto">
-                    <span className="min-w-0 flex-1 text-xs text-zinc-300 sm:w-44 sm:flex-none">{sortedText(p)}</span>
-                    <button type="button" onClick={() => setEditing(p)} className="min-h-9 shrink-0 cursor-pointer text-xs font-medium text-neon-green hover:underline">Edit</button>
-                    <button type="button" disabled={busy} onClick={() => run([{ id: p.id, date: p.date, status: 'to_sort', parts: [] }])} className="min-h-9 shrink-0 cursor-pointer text-xs font-medium text-zinc-400 hover:underline disabled:opacity-50">Undo</button>
+                    <span className="min-w-0 flex-1 text-xs text-gh-soft sm:w-44 sm:flex-none">{sortedText(p)}</span>
+                    <button type="button" onClick={() => setEditing(p)} className="min-h-9 shrink-0 cursor-pointer text-xs font-semibold text-gh-accent transition-colors duration-150 hover:text-gh-accent-soft">Edit</button>
+                    <button type="button" disabled={busy} onClick={() => run([{ id: p.id, date: p.date, status: 'to_sort', parts: [] }])} className="gh-quiet min-h-9 shrink-0 cursor-pointer text-xs font-semibold text-gh-muted disabled:opacity-50">Undo</button>
                   </span>
                 </Row>
               ))}
@@ -191,15 +190,15 @@ export default function PaymentsCard({ payments, rules, categories, toSortElsewh
       )}
 
       {deleted.length > 0 && (
-        <div className="mt-4 border-t border-white/10 pt-3">
-          <button type="button" onClick={() => setShowDeleted((v) => !v)} aria-expanded={showDeleted} className="cursor-pointer text-sm font-semibold text-zinc-100">
-            Deleted ({deleted.length}) <span className="font-normal text-zinc-400">{showDeleted ? 'Hide' : 'Show'}</span>
+        <div className="mt-4 border-t border-gh-line pt-3">
+          <button type="button" onClick={() => setShowDeleted((v) => !v)} aria-expanded={showDeleted} className="min-h-9 cursor-pointer text-xs font-semibold tracking-[0.08em] text-gh-muted uppercase">
+            Deleted <span className="gh-num">({deleted.length})</span> <span className="ml-1 tracking-normal text-gh-accent normal-case">{showDeleted ? 'Hide' : 'Show'}</span>
           </button>
           {showDeleted && (
-            <ul className="mt-1 divide-y divide-white/10">
+            <ul className="mt-1 divide-y divide-gh-divider">
               {deleted.map((p) => (
                 <Row key={p.id} payment={p}>
-                  <button type="button" disabled={busy} onClick={() => run([{ id: p.id, date: p.date, status: 'to_sort', parts: [] }])} className="min-h-9 shrink-0 cursor-pointer text-xs font-medium text-neon-green hover:underline disabled:opacity-50">Restore</button>
+                  <button type="button" disabled={busy} onClick={() => run([{ id: p.id, date: p.date, status: 'to_sort', parts: [] }])} className="min-h-9 shrink-0 cursor-pointer text-xs font-semibold text-gh-accent transition-colors duration-150 hover:text-gh-accent-soft disabled:opacity-50">Restore</button>
                 </Row>
               ))}
             </ul>

@@ -50,7 +50,7 @@ export default function SpendingCard({ spending }) {
             ...(top ? [{ kind: 'bar', color: t.missed, label: 'Most expensive' }] : []),
             ...(average != null ? [{ kind: 'line', color: t.ink, label: `Average, ${gbp(average)}` }] : []),
           ]} />
-          {rows.at(-1)?.current && <p className="mt-1 text-xs text-zinc-400">This month&apos;s bar is lighter: it&apos;s not over yet.</p>}
+          {rows.at(-1)?.current && <p className="mt-1 text-xs text-gh-muted">This month&apos;s bar is lighter: it&apos;s not over yet.</p>}
         </>
       )}
     </Card>

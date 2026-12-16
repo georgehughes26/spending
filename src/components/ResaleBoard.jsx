@@ -1,11 +1,10 @@
 import { useState } from 'react'
 import { DndContext, DragOverlay, PointerSensor, TouchSensor, useDroppable, useSensor, useSensors } from '@dnd-kit/core'
-import { motion } from 'framer-motion'
 import ResaleCard, { ResaleCardVisual, STAGE_META } from './ResaleCard'
 import ResaleDetailModal from './ResaleDetailModal'
 import SoldCaptureModal from './SoldCaptureModal'
 import CompleteCaptureModal from './CompleteCaptureModal'
-import { tapScale } from './motion'
+import { GhostButton } from './health/parts'
 import { itemAllInCost } from '../data/deriveResale'
 import { COLUMNS, fireConfetti, itemColumn, resolveMove, sortForColumn } from '../utils/resaleStages'
 import { formatGBP } from '../utils/format'
@@ -17,13 +16,13 @@ function Column({ status, label, items, onOpen, itemCount }) {
     <div
       ref={setNodeRef}
       className={`flex w-72 shrink-0 flex-col rounded-2xl border p-3 transition-colors duration-150 sm:w-auto sm:flex-1 ${
-        isOver ? 'border-neon-green/50 bg-neon-green/10' : 'border-white/10 bg-white/[0.03]'
+        isOver ? 'border-[rgb(142_162_255/0.5)] bg-[rgb(142_162_255/0.08)]' : 'border-gh-line bg-gh-panel'
       }`}
     >
-      <div className="mb-3 flex items-center gap-2 px-1">
-        <span className={`h-3 w-3 rounded-[3px] ${box}`} />
-        <span className="text-sm font-semibold text-zinc-300">{label}</span>
-        <span className="ml-auto rounded-full px-1.5 py-0.5 text-xs font-medium bg-white/10 text-zinc-400">
+      <div className="mb-3 flex items-center gap-2 px-1 pt-0.5">
+        <span className={`h-2.5 w-2.5 rounded-[3px] ${box}`} aria-hidden="true" />
+        <span className="text-xs font-semibold tracking-[0.08em] text-gh-muted uppercase">{label}</span>
+        <span className="gh-num ml-auto rounded-full bg-gh-hover px-2 py-0.5 text-xs font-semibold text-gh-soft">
           {itemCount}
         </span>
       </div>
@@ -32,7 +31,7 @@ function Column({ status, label, items, onOpen, itemCount }) {
           <ResaleCard key={item.id} item={item} onOpen={onOpen} />
         ))}
         {items.length === 0 && (
-          <div className="rounded-xl border border-dashed p-4 text-center text-xs border-white/10 text-zinc-600">
+          <div className="rounded-xl border border-dashed border-gh-edge p-4 text-center text-xs text-gh-faint">
             Drop here
           </div>
         )}
@@ -108,20 +107,15 @@ export default function ResaleBoard({ items, onUpdate, onDelete, onMarkSold, hid
 
   return (
     <div>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1 text-sm text-zinc-400">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1 text-[13px] text-gh-muted">
         <span>Drag a card either way to move it through the pipeline</span>
         <div className="flex items-center gap-3">
-          <span className="font-medium text-zinc-300">
-            {activeItems.length} in progress · {formatGBP(totalValue, { pence: true })} tied up
+          <span className="font-semibold text-gh-soft">
+            <span className="gh-num">{activeItems.length}</span> in progress · <span className="gh-num">{formatGBP(totalValue, { pence: true })}</span> tied up
           </span>
-          <motion.button
-            {...tapScale}
-            type="button"
-            onClick={onToggleHideCompleted}
-            className="min-h-9 cursor-pointer rounded-lg border border-white/15 px-3 text-xs font-medium text-zinc-300"
-          >
+          <GhostButton className="min-h-9" onClick={onToggleHideCompleted}>
             {hideCompleted ? 'Show completed' : 'Hide completed'}
-          </motion.button>
+          </GhostButton>
         </div>
       </div>
       <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>

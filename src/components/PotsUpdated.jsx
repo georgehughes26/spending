@@ -38,11 +38,11 @@ export default function PotsUpdated({ userId, pots }) {
   if (!linked.length) return null
 
   return (
-    <p className="-mt-3 mb-5 flex flex-wrap gap-x-4 text-sm text-zinc-400">
+    <p className="mt-1.5 flex flex-wrap gap-x-4 text-[13px] text-gh-muted">
       {linked.map((s) => {
         const late = isStale(sync[s.at]) || sync[s.error]
         return (
-          <span key={s.key} title={sync[s.error] ?? undefined} className={late ? 'text-neon-yellow' : ''}>
+          <span key={s.key} title={sync[s.error] ?? undefined} className={late ? 'text-gh-amber' : ''}>
             {s.label}: {sync[s.at] ? ago(sync[s.at]) : 'not updated yet'}{sync[s.error] ? ' (problem, see Settings)' : ''}
           </span>
         )

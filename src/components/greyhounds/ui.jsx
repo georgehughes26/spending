@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
 
-// The pieces the Greyhounds page is built from (GREYHOUNDS_UI_HANDOVER.md). Colours live here and in greyhounds.css.
+// The pieces the Greyhounds page is built from (GREYHOUNDS_UI_HANDOVER.md). Colours live here and in index.css.
 export const C = {
   text: '#E8EAF0',
   muted: '#9BA1AE',

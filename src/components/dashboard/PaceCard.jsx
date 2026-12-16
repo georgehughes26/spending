@@ -23,9 +23,9 @@ function Tip({ active, payload }) {
 function Stat({ label, value, note }) {
   return (
     <div>
-      <dt className="text-xs text-zinc-400">{label}</dt>
-      <dd className="text-lg font-semibold text-zinc-100">{value}</dd>
-      {note && <dd className="text-xs text-zinc-400">{note}</dd>}
+      <dt className="text-xs text-gh-muted">{label}</dt>
+      <dd className="gh-num mt-1 text-lg font-semibold text-gh-ink">{value}</dd>
+      {note && <dd className="mt-0.5 text-xs text-gh-faint">{note}</dd>}
     </div>
   )
 }
@@ -61,7 +61,7 @@ export default function PaceCard({ series, pace }) {
         </ResponsiveContainer>
       </div>
       <Legend items={[{ kind: 'line', color: t.accent, label: 'This month' }, { kind: 'line', color: t.muted, label: 'A normal month' }]} />
-      <dl className="mt-4 grid grid-cols-1 gap-3 border-t border-white/10 pt-4 text-sm sm:grid-cols-3">
+      <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-gh-line pt-4 text-sm sm:grid-cols-3">
         <Stat label="Biggest day" value={biggest ? gbp(biggest.day) : '—'} note={biggest ? longDay(biggest.date) : 'Nothing spent yet'} />
         <Stat label="Average day so far" value={gbp(pace.spent / pace.day)} note={`Over ${pace.day} day${pace.day === 1 ? '' : 's'}`} />
         <Stat label="A normal day" value={pace.normal == null ? '—' : gbp(pace.normal / pace.days)} note={pace.normal == null ? null : `${gbp(pace.normal)} over ${pace.days} days`} />
