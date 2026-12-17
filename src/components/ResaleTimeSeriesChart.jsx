@@ -73,8 +73,7 @@ export default function ResaleTimeSeriesChart({ data, granularity, onGranularity
 
   return (
     <Card title="Performance Over Time">
-      <div className="-mt-2.5 mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[13px] text-gh-muted">A sale's cost and revenue land together once it's completed.</p>
+      <div className="-mt-1 mb-4 flex">
         <Segmented small label="Show by" items={GRANULARITIES} value={granularity} onChange={onGranularityChange} />
       </div>
 

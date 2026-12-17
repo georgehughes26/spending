@@ -55,7 +55,6 @@ export function BetsView({ entries, loading, error, today, onAdd, onUpdate, onDe
           <div className="flex flex-wrap items-end gap-4">
             <div className="min-w-0 flex-[1_1_320px]">
               <h2 className="gh-display text-[44px] leading-[0.95] font-extrabold sm:text-[52px]">Bet Tracker</h2>
-              <p className="mt-1.5 text-gh-muted">Your own bets, in £ · tracked from 1 Dec 2026</p>
             </div>
             <MainButton onClick={add}>Add bet</MainButton>
           </div>

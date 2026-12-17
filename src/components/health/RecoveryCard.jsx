@@ -5,7 +5,7 @@ import { dayMonth, longDay, weekday } from '../../lib/health/dates'
 import { averageOf } from '../../lib/health/days'
 import { healthTheme as T, niceTicks, tick } from './chartTheme'
 import { Legend, TooltipBox } from './parts'
-import { Note, PartLabel, Title } from './look'
+import { PartLabel, Title } from './look'
 
 const whole = (v) => Math.round(v).toLocaleString('en-GB')
 const short = (v) => (v >= 1000 ? `${v / 1000}k` : v)
@@ -186,8 +186,7 @@ export default function RecoveryCard({ rows, wholePlan, onNightOut }) {
 
   return (
     <Panel className="p-5 sm:p-6">
-      <Title>Sleep, recovery and activity</Title>
-      <Note className="mb-5">From Garmin. Hover or tap a chart for more.</Note>
+      <div className="mb-5"><Title>Sleep, recovery and activity</Title></div>
       <div className="flex flex-col">
         {SECTIONS.map(([name, stats], i) => (
           <section key={name} className={i ? 'mt-6 border-t border-gh-divider pt-5' : ''}>

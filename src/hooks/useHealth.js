@@ -87,13 +87,24 @@ export function useHealth(userId) {
     [run, userId],
   )
 
-  // Saves a checked gym session and approves it, all at once. Then links any
-  // watch names you matched for the first time, so they're matched next time.
-  const saveSession = useCallback(async (activityId, lifts, learn = []) => {
-    await read(supabase.rpc('health_save_session', { p_activity: activityId, p_lifts: lifts }))
+  // Saves a checked gym session and approves it, all at once. Exercises you
+  // typed in are made first (or found, if a try before this one made them).
+  // Then links any watch names you matched for the first time, so they're
+  // matched next time.
+  const saveSession = useCallback(async (activityId, lifts, learn = [], create = []) => {
+    const made = new Map()
+    for (const e of create) {
+      const found = await read(supabase.from('health_exercises').select('id').eq('user_id', userId).eq('name', e.name).maybeSingle())
+      const row = found ?? await read(supabase.from('health_exercises')
+        .insert({ user_id: userId, name: e.name, session: e.session, sort_order: e.sort_order, garmin_keys: e.garmin_keys })
+        .select('id').single())
+      made.set(e.key, row.id)
+    }
+    const rows = lifts.map(({ new_key: key, ...l }) => (key ? { ...l, exercise_id: made.get(key) } : l))
+    await read(supabase.rpc('health_save_session', { p_activity: activityId, p_lifts: rows }))
     for (const { id, keys } of learn) await read(supabase.from('health_exercises').update({ garmin_keys: keys }).eq('id', id))
     await refresh()
-  }, [refresh])
+  }, [refresh, userId])
 
   return { ...data, loading, error, refresh, addWater, saveDay, saveSettings, saveExercise, addExercise, saveSession }
 }

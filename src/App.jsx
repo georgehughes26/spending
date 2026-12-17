@@ -180,7 +180,6 @@ function Shell({ children }) {
       <aside className="sticky top-0 z-10 hidden flex-shrink-0 border-r border-gh-divider bg-gh-page lg:flex lg:h-svh lg:w-64 lg:flex-col lg:justify-between">
         <div className="px-6 pt-7 pb-6">
           <Wordmark className="text-[30px]" />
-          <p className="mt-1 text-xs text-gh-faint">Smart Spending Management</p>
         </div>
         <nav className="flex flex-1 flex-col gap-1 px-4">{navItems}</nav>
         {user && (

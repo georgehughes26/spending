@@ -46,9 +46,7 @@ function BestPickTimeCard({ table, first, days }) {
   return (
     <Panel className="py-2">
       <Heading title="Best pick time">
-        Every price snapshot of each day scored exactly as the 09:30 picks are, from that snapshot’s prices, and settled at its bet365 price with
-        Best Odds Guaranteed. Since {shortDay(first)}, {count(days)} day{days === 1 ? '' : 's'}. “Against 09:30” compares the same days: above zero,
-        that time beat 09:30.
+        Since {shortDay(first)}, {count(days)} day{days === 1 ? '' : 's'}, at bet365 · BOG. Above zero against 09:30 means that time beat it.
       </Heading>
       <div role="table" aria-label="Each snapshot time's results against 09:30">
         <div role="row" className={`${grid} border-t border-gh-divider px-4 py-2 text-xs font-semibold text-gh-faint md:px-6 md:whitespace-nowrap`}>
@@ -97,9 +95,8 @@ function OverlapCard({ table }) {
   return (
     <Panel className="py-2">
       <Heading title="Pick overlap">
-        Is a time different because it backs different horses, or the same horses at different prices? <B>Same</B>: picks 09:30 made too.{' '}
-        <B>Extra</B>: picks only this time made. <B>Missed</B>: 09:30 picks it didn’t make. The two P/L columns add up to the difference against
-        09:30, at bet365 · BOG.
+        <B>Same</B>: 09:30 picked it too. <B>Extra</B>: only this time picked it. <B>Missed</B>: 09:30 picked it, this time didn’t.
+        The two P/L columns add up to the gap against 09:30.
       </Heading>
       <div role="table" aria-label="Each snapshot time's picks against 09:30's">
         <div role="row" className={`${grid} border-t border-gh-divider px-4 py-2 text-xs font-semibold text-gh-faint md:px-6 md:whitespace-nowrap`}>
@@ -172,7 +169,6 @@ function ReplayDayCard({ rows, runs, days }) {
       <div className="flex flex-wrap items-center gap-3 px-4 py-3.5 md:px-6">
         <div className="min-w-0">
           <h2 className="gh-display text-[26px] leading-none font-extrabold">{dayName(day)}, every pick time</h2>
-          <p className="mt-1 text-[13px] text-gh-muted">Each snapshot’s picks: bet365’s price then, the value, and the result.</p>
         </div>
         {days.length > 1 && (
           <div className="ml-auto flex flex-wrap gap-1.5" role="group" aria-label="Day">

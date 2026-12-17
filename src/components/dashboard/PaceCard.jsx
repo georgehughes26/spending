@@ -37,11 +37,7 @@ export default function PaceCard({ series, pace }) {
   const ticks = niceTicks(0, Math.max(1, ...series.map((p) => Math.max(p.spent ?? 0, p.normal ?? 0))))
   return (
     <Card title="Spending pace" className="h-full">
-      <Note>
-        {pace.normal == null
-          ? 'Your running total this pay month. A normal month shows here once you have a past month logged.'
-          : `Your running total, against a normal month (your last ${pace.normalMonths} averaged, ${gbp(pace.normal)}) spread evenly. Not counting fixed costs.`}
-      </Note>
+      {pace.normal == null && <Note>A normal month shows here once you have a past month logged.</Note>}
       <div className="h-64 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={series} margin={{ top: 10, right: 14, bottom: 0, left: 0 }}>

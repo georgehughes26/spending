@@ -12,14 +12,14 @@ const today = () => new Date().toISOString().slice(0, 10)
 const COST_LISTS = {
   cost: {
     title: 'Direct Costs',
-    description: "Costs of selling that aren't tied to one item, like namesets and mailing bags. Taken off sales, along with your stock costs, for Gross Profit.",
+    description: 'Namesets, mailing bags and the like. Counted in Gross Profit.',
     addTitle: 'Add direct cost',
     placeholder: 'e.g. Mailing bags',
     emptyLabel: 'No direct costs yet.',
   },
   expense: {
     title: 'Overheads',
-    description: 'Running costs of the business, like subscriptions, the web domain or ads. Taken off Gross Profit for Net Profit.',
+    description: 'Subscriptions, the web domain, ads. Counted in Net Profit, not Gross.',
     addTitle: 'Add overhead',
     placeholder: 'e.g. Claude Pro',
     emptyLabel: 'No overheads yet.',

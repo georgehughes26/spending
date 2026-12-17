@@ -40,7 +40,7 @@ function PotsCard() {
   return (
     <Card title="Savings Pots">
       <p className="-mt-2.5 mb-4 max-w-[70ch] text-[13px] text-gh-muted">
-        These are the pots your monthly leftover splits into. Percentages should add up to 100%.
+        Percentages should add up to 100%.
       </p>
       {pots.length === 0 ? (
         <p className="mb-4 text-[13px] text-gh-faint">No pots yet.</p>
@@ -113,7 +113,7 @@ function CategoriesCard() {
 
   return (
     <Card title="Spending Categories">
-      <p className="-mt-2.5 mb-4 max-w-[70ch] text-[13px] text-gh-muted">The categories you log weekly spending against. Tap or click a name to rename it.</p>
+      <p className="-mt-2.5 mb-4 max-w-[70ch] text-[13px] text-gh-muted">Tap a name to rename it.</p>
       {categories.length === 0 ? (
         <p className="mb-4 text-[13px] text-gh-faint">No categories yet.</p>
       ) : (
@@ -178,7 +178,7 @@ function ExportCard() {
     <Card title="Your Data" className="h-full">
       <div className="flex flex-col items-start gap-4">
         <p className="text-[13px] text-gh-muted">
-          Download all your spending data as an Excel file: every month, every logged week, fixed costs, and savings pots.
+          Your spending, as an Excel file.
         </p>
         <GhostButton onClick={handleExport} disabled={exporting || !user}>
           {exporting ? 'Exporting…' : 'Export to Excel'}
@@ -212,7 +212,7 @@ function BackupCard() {
     <Card title="Full backup" className="h-full">
       <div className="flex flex-col items-start gap-4">
         <p className="text-[13px] text-gh-muted">
-          One file with everything: spending, reselling, health and bets. It's private, so keep it somewhere safe.
+          Spending, reselling, health and bets in one file. Keep it somewhere safe.
         </p>
         <GhostButton onClick={handleBackup} disabled={working}>
           {working ? 'Saving…' : 'Download backup'}
@@ -320,7 +320,6 @@ export default function SettingsPage() {
     <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pt-7 pb-16 sm:px-6">
       <header>
         <h2 className="gh-display text-[44px] leading-[0.95] font-extrabold sm:text-[52px]">Settings</h2>
-        <p className="mt-1.5 text-gh-muted">Manage your pots, categories, and fixed costs any time.</p>
       </header>
 
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
@@ -338,7 +337,7 @@ export default function SettingsPage() {
             onRemove={deleteCost}
             removeLabel="Delete"
             showRange
-            description="Costs still applying each month. New ones start from this month onward. Deleting here removes a cost completely, including past months, so use it only to fix a mistake."
+            description="Deleting here removes a cost from past months too. To stop one from now on, remove it on Data Entry."
             emptyLabel="No ongoing fixed costs."
           />
         </div>

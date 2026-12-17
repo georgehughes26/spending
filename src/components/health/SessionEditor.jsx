@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { readableKey, SESSION_ORDER, sessionBlocks, sessionTitle, sessionToSave } from '../../lib/health/lifts'
+import { NEW_EXERCISE, readableKey, SESSION_ORDER, sessionBlocks, sessionTitle, sessionToSave } from '../../lib/health/lifts'
 import { MainButton, Modal, SmallButton } from '../bets/parts'
 import { FIELD } from '../bets/look'
 import { Note } from './look'
@@ -41,11 +41,11 @@ export default function SessionEditor({ session, exercises, onSave, onClose }) {
   const removeBlock = (i) => setBlocks((list) => list.filter((_, n) => n !== i))
   const addBlock = () => setBlocks((list) => [...list, { key: `added-${Date.now()}`, exerciseId: '', watchName: null, sets: [{ kg: '', reps: '' }] }])
 
-  const save = async (lifts, learn) => {
+  const save = async (lifts, learn, create) => {
     setBusy(true)
     setError(null)
     try {
-      await onSave(workout.activity_id, lifts, learn)
+      await onSave(workout.activity_id, lifts, learn, create)
       onClose()
     } catch (err) {
       setError(err.message)
@@ -54,23 +54,20 @@ export default function SessionEditor({ session, exercises, onSave, onClose }) {
   }
 
   const approve = () => {
-    const out = sessionToSave(blocks, exercises)
+    const out = sessionToSave(blocks, exercises, workout.name)
     if (out.error) return setError(out.error)
-    save(out.lifts, out.learn)
+    save(out.lifts, out.learn, out.create)
   }
 
   return (
     <Modal title={sessionTitle(workout)} onClose={onClose}>
-      <Note>
-        {approved
-          ? 'Fix anything that\'s wrong, then save.'
-          : 'Fix anything your watch got wrong, then approve. It only counts towards your lifts once approved.'}
-      </Note>
+      {!approved && <Note>Only counts towards your lifts once approved.</Note>}
 
       <div className="flex flex-col gap-3">
         {blocks.map((b, i) => {
           const chosen = exercises.find((e) => e.id === b.exerciseId)
-          const label = chosen?.name ?? (b.watchName ? readableKey(b.watchName) : 'new exercise')
+          const typing = b.exerciseId === NEW_EXERCISE
+          const label = chosen?.name ?? ((typing && b.newName?.trim()) || (b.watchName ? readableKey(b.watchName) : 'new exercise'))
           return (
             <section key={b.key} className="rounded-xl border border-gh-line bg-gh-inset p-3">
               <div className="flex items-center gap-2">
@@ -81,10 +78,22 @@ export default function SessionEditor({ session, exercises, onSave, onClose }) {
                   className={`${FIELD} cursor-pointer font-semibold`}
                 >
                   <option value="">Choose the exercise…</option>
+                  <option value={NEW_EXERCISE}>Not listed? Type it in</option>
                   <ExerciseOptions exercises={exercises} />
                 </select>
                 <button type="button" onClick={() => removeBlock(i)} aria-label={`Remove ${label}`} className={`${textButton} shrink-0 px-1 text-gh-red`}>Remove</button>
               </div>
+              {typing && (
+                <input
+                  autoFocus
+                  value={b.newName ?? ''}
+                  onChange={(e) => change(i, (x) => ({ ...x, newName: e.target.value }))}
+                  placeholder="Its name, e.g. Rear delt fly"
+                  aria-label="Name of the exercise"
+                  maxLength={60}
+                  className={`${FIELD} mt-2`}
+                />
+              )}
               {b.watchName && !chosen?.garmin_keys?.includes(b.watchName) && (
                 <p className="mt-1.5 text-xs text-gh-muted">Watch said: {readableKey(b.watchName)}</p>
               )}

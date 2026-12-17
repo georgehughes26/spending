@@ -36,7 +36,6 @@ export default function CalendarCard({ bets, month, onMonth }) {
       <div className="flex flex-wrap items-center gap-3 px-4 py-3.5 md:px-6">
         <div className="min-w-0">
           <h2 className="gh-display text-[26px] leading-none font-extrabold">{monthName(month)}</h2>
-          <p className="mt-1 text-[13px] text-gh-muted">Each day’s profit or loss.</p>
         </div>
         {onMonth && (
           <div className="ml-auto flex gap-1.5">

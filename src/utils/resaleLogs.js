@@ -10,7 +10,7 @@ const number = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 })
 
 export const MILEAGE_LOG = {
   title: 'Mileage',
-  description: `Trips for the business, like driving to post parcels. Claimed at ${Math.round(MILEAGE_RATE * 100)}p a mile and added to Overheads in the totals at the top.`,
+  description: `Claimed at ${Math.round(MILEAGE_RATE * 100)}p a mile, in Overheads.`,
   addTitle: 'Log a trip',
   emptyLabel: 'No trips logged yet.',
   table: 'resale_mileage',
@@ -28,7 +28,6 @@ export const MILEAGE_LOG = {
 
 export const HOURS_LOG = {
   title: 'Hours Worked',
-  description: 'Time spent on the business, by what you were doing.',
   addTitle: 'Log hours',
   emptyLabel: 'No hours logged yet.',
   table: 'resale_hours',

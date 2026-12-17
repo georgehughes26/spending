@@ -95,7 +95,7 @@ export default function PaymentsCard({ payments, rules, categories, toSortElsewh
     >
       <input ref={fileInput} type="file" accept="application/pdf,.pdf" onChange={upload} className="hidden" aria-label="Statement PDF" />
       <p className="-mt-2.5 mb-4 max-w-[70ch] text-[13px] text-gh-muted">
-        Monzo payments arrive here by themselves. For Trading 212 card payments, upload the card statement (a PDF). Sorted payments fill in that week's spending below, in place of anything typed in.
+        Monzo arrives by itself. Upload the Trading 212 card statement for the rest. Sorted payments replace whatever's typed in for that week.
       </p>
 
       {notice?.added != null && (

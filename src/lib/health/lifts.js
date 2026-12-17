@@ -154,17 +154,54 @@ export function sessionBlocks(exercises, lifts) {
     .sort((a, b) => (order.get(a.exerciseId) ?? 9999) - (order.get(b.exerciseId) ?? 9999))
 }
 
+// The "Not listed? Type it in" choice: an exercise you don't have yet.
+export const NEW_EXERCISE = 'new'
+
+// Which session group a typed-in exercise joins: the one most of the
+// session's other exercises are in, else the session's own name if you
+// use it, else Other.
+function groupFor(blocks, exercises, sessionName) {
+  const tally = new Map()
+  for (const b of blocks) {
+    const session = exercises.find((e) => e.id === b.exerciseId)?.session
+    if (session) tally.set(session, (tally.get(session) ?? 0) + 1)
+  }
+  const [top] = [...tally].sort((a, b) => b[1] - a[1])
+  if (top) return top[0]
+  return exercises.some((e) => e.session === sessionName) ? sessionName : 'Other'
+}
+
 // Checks an edited session and turns it into what's saved: one row per
-// exercise (two blocks of the same exercise are joined), and any watch names
+// exercise (two blocks of the same exercise are joined), any watch names
 // you've matched to an exercise for the first time, so next time they're
-// matched for you. Gives { error } if something needs fixing first.
-export function sessionToSave(blocks, exercises) {
+// matched for you, and any typed-in exercises to create first (their rows
+// carry new_key until they have an id). Gives { error } if something needs
+// fixing first.
+export function sessionToSave(blocks, exercises, sessionName) {
   const owner = ownerOf(exercises)
   const rows = new Map()
   const learn = new Map()
-  for (const b of blocks) {
+  const create = new Map()
+  const group = groupFor(blocks, exercises, sessionName)
+  let order = Math.max(0, ...exercises.filter((e) => e.session === group).map((e) => e.sort_order ?? 0))
+  for (const block of blocks) {
+    let b = block
+    if (b.exerciseId === NEW_EXERCISE) {
+      const typed = (b.newName ?? '').trim().replace(/\s+/g, ' ').replace(/^./, (c) => c.toUpperCase())
+      if (!typed) return { error: `Type the name of the exercise${b.watchName ? ` your watch called ${readableKey(b.watchName)}` : ''}, or pick one from the list.` }
+      // Typed one you already have: it's that one.
+      const same = exercises.find((e) => e.name.trim().toLowerCase() === typed.toLowerCase())
+      if (same) b = { ...b, exerciseId: same.id }
+      else {
+        const key = `new:${typed.toLowerCase()}`
+        if (!create.has(key)) create.set(key, { key, name: typed, session: group, sort_order: (order += 1), garmin_keys: [] })
+        const made = create.get(key)
+        if (b.watchName && !owner.has(b.watchName) && !made.garmin_keys.includes(b.watchName)) made.garmin_keys.push(b.watchName)
+        b = { ...b, exerciseId: key }
+      }
+    }
     if (!b.exerciseId) return { error: `Pick which exercise ${b.watchName ? readableKey(b.watchName) : 'the new one'} is, or remove it.` }
-    const name = exercises.find((e) => e.id === b.exerciseId)?.name ?? 'an exercise'
+    const name = exercises.find((e) => e.id === b.exerciseId)?.name ?? create.get(b.exerciseId)?.name ?? 'an exercise'
     if (!b.sets.length) return { error: `${name} has no sets. Add one, or remove the exercise.` }
     const sets = []
     for (const s of b.sets) {
@@ -174,17 +211,20 @@ export function sessionToSave(blocks, exercises) {
       if (kg != null && (!Number.isFinite(kg) || kg < 0)) return { error: `Check the weights for ${name}.` }
       sets.push({ kg: kg || null, reps })
     }
-    const row = rows.get(b.exerciseId) ?? { exercise_id: b.exerciseId, garmin_key: b.watchName, sets: [] }
+    const isNew = create.has(b.exerciseId)
+    const row = rows.get(b.exerciseId) ?? (isNew
+      ? { exercise_id: null, new_key: b.exerciseId, garmin_key: b.watchName, sets: [] }
+      : { exercise_id: b.exerciseId, garmin_key: b.watchName, sets: [] })
     row.sets.push(...sets)
     rows.set(b.exerciseId, row)
-    if (b.watchName && !owner.has(b.watchName)) {
+    if (!isNew && b.watchName && !owner.has(b.watchName)) {
       const exercise = exercises.find((e) => e.id === b.exerciseId)
       const keys = learn.get(exercise.id) ?? [...(exercise.garmin_keys ?? [])]
       if (!keys.includes(b.watchName)) keys.push(b.watchName)
       learn.set(exercise.id, keys)
     }
   }
-  return { lifts: [...rows.values()], learn: [...learn].map(([id, keys]) => ({ id, keys })) }
+  return { lifts: [...rows.values()], learn: [...learn].map(([id, keys]) => ({ id, keys })), create: [...create.values()] }
 }
 
 // "Legs · Fri 4 Dec, 18:05"

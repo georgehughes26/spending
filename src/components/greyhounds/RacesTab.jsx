@@ -46,9 +46,7 @@ function PickTotals({ days, error, today }) {
       <div className="px-4 py-3.5 md:px-6">
         <h2 className="gh-display text-[26px] leading-none font-extrabold">All picks</h2>
         <p className="mt-1 max-w-[70ch] text-[13px] text-gh-muted">
-          1 unit on every pick, not just the bets, paid the same way: its first bet365 price with Best Odds Guaranteed, or
-          the bookmaker SP if it never had a bet365 price{t?.total.atSp ? ` (${count(t.total.atSp)} so far)` : ''}. A pick
-          that didn’t run is void and left out.
+          1 unit on every pick, not just the bets, at bet365 · BOG{t?.total.atSp ? `, or SP for the ${count(t.total.atSp)} with no bet365 price` : ''}.
         </p>
       </div>
       {error && <p className="border-t border-gh-divider px-4 py-5 text-sm text-gh-red md:px-6">Couldn't load the totals: {error}.</p>}

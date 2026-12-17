@@ -68,7 +68,7 @@ export default function BankCard({ userId }) {
             {line('Trading 212', data.sync?.t212_ok_at, data.sync?.t212_error)}
           </div>
           <h3 className="mb-1.5 border-t border-gh-divider pt-4 text-xs font-semibold tracking-[0.08em] text-gh-muted uppercase">Savings pots</h3>
-          <p className="mb-3 text-[13px] text-gh-muted">Pick the balance each pot follows. Linked pots update by themselves. The rest stay typed in by hand.</p>
+          <p className="mb-3 text-[13px] text-gh-muted">Linked pots update by themselves. The rest stay typed in by hand.</p>
           <ul className="flex flex-col gap-3">
             {data.pots.map((pot) => (
               <li key={pot.id} className="grid grid-cols-1 items-center gap-1 sm:grid-cols-2 sm:gap-3">

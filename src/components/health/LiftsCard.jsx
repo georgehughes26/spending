@@ -5,7 +5,7 @@ import { MainButton, Modal, SmallButton } from '../bets/parts'
 import { FIELD } from '../bets/look'
 import { dayMonth } from '../../lib/health/dates'
 import { kgText, liftText, readableKey, sessionTitle } from '../../lib/health/lifts'
-import { Note, PartLabel, Title } from './look'
+import { PartLabel, Title } from './look'
 import SessionEditor from './SessionEditor'
 
 function Change({ value }) {
@@ -136,8 +136,7 @@ export default function LiftsCard({ groups, unlinked, exercises, sessions = { wa
 
   return (
     <Panel className="p-5 sm:p-6">
-      <Title>Lifts</Title>
-      <Note className="mb-5">Your latest approved session, against the one before and your first. Tap an exercise to change its target.</Note>
+      <div className="mb-5"><Title>Lifts</Title></div>
       {sessions.waiting.length > 0 && <Waiting sessions={sessions.waiting} onOpen={setChecking} />}
       {unlinked.length > 0 && <Unlinked keys={unlinked} exercises={exercises} onSave={onSave} onAdd={onAdd} />}
       {groups.length === 0 && <p className="text-sm text-gh-muted">No exercises yet. They appear once your watch logs a gym session.</p>}

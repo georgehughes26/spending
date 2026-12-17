@@ -34,7 +34,6 @@ export function WeeklyProfitCard({ weeks }) {
   return (
     <Panel className="p-5 sm:p-6">
       <h2 className="gh-display text-[26px] leading-none font-extrabold">Profit by week</h2>
-      <p className="mt-1 text-[13px] text-gh-muted">Weeks start on Monday.</p>
 
       <div className="gh-num mt-5 h-[22px] truncate text-[13px] text-gh-soft" aria-live="polite">
         {at && `${weekName(at)} · ${at.count ? `${plText(at.profit)} from ${countBets(at.count)}` : 'no bets'}`}

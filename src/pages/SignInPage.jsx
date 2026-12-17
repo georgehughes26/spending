@@ -30,8 +30,7 @@ export default function SignInPage() {
     <div className="flex min-h-svh items-center justify-center px-5">
       <div className="w-full max-w-sm">
         <Wordmark className="justify-center text-[28px]" />
-        <p className="mt-1 text-center text-[13px] text-gh-muted">Smart Spending Management</p>
-        <p className="mb-7 text-center text-[13px] text-gh-faint">Sign in to your account</p>
+        <p className="mt-2 mb-7 text-center text-[13px] text-gh-muted">Sign in to your account</p>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4 rounded-2xl border border-gh-line bg-gh-panel p-6">
           <label className="block">

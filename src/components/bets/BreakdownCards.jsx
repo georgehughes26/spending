@@ -74,7 +74,6 @@ export function SportsCard({ sports }) {
     <Panel className="py-2">
       <div className="px-4 py-3.5 md:px-6">
         <h2 className="gh-display text-[26px] leading-none font-extrabold">By sport</h2>
-        <p className="mt-1 text-[13px] text-gh-muted">Best first. Profits go right of the line, losses left.</p>
       </div>
       <ul>
         {sports.map((s) => {

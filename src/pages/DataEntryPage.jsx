@@ -338,7 +338,6 @@ export default function DataEntryPage() {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <h2 className="gh-display text-[44px] leading-[0.95] font-extrabold sm:text-[52px]">Monthly Data Entry</h2>
-          <p className="mt-1.5 text-gh-muted">Enter your figures for a month to update the dashboard.</p>
         </div>
         <label className="block w-full sm:w-52">
           <span className="mb-1.5 block text-[13px] text-gh-muted">Month</span>
@@ -369,7 +368,7 @@ export default function DataEntryPage() {
             onRemove={endFixedCost}
             removeLabel={`Remove from ${monthLabel}`}
             showRange
-            description="Recurring costs like rent, subscriptions, or council tax. Adding one here applies it from this month onward and leaves earlier months untouched. Removing it stops it from this month onward too."
+            description="Adding or removing one here applies from this month on. Earlier months stay as they were."
             emptyLabel="No fixed costs for this month yet."
           />
 
@@ -388,9 +387,6 @@ export default function DataEntryPage() {
           />
 
           <Card title="Weekly Spending">
-            <p className="-mt-2.5 mb-4 max-w-[70ch] text-[13px] text-gh-muted">
-              Log spending week by week. No need to wait until the month's over.
-            </p>
             <div className="mb-4 grid grid-cols-2 gap-3 sm:flex sm:items-center">
               <label className="block sm:w-48">
                 <span className="mb-1.5 block text-[13px] text-gh-muted">Payday from</span>
@@ -478,8 +474,7 @@ export default function DataEntryPage() {
               ) : (
                 <Card title="Savings Split (guide)" className="h-full">
                   <p className="-mt-2.5 mb-3 max-w-[70ch] text-[13px] text-gh-muted">
-                    Whatever's left after spending (<span className="gh-num">{formatGBP(saved_)}</span>) would split like this. It's a guide,
-                    not what actually happened.
+                    How the <span className="gh-num">{formatGBP(saved_)}</span> left after spending would split.
                   </p>
                   <ul className="flex flex-col divide-y divide-gh-divider">
                     {pots.map((pot) => (
@@ -498,11 +493,6 @@ export default function DataEntryPage() {
 
               {pots.length > 0 && (
                 <Card title="Pot Closing Balances (end of month)" className="h-full">
-                  <p className="-mt-2.5 mb-4 max-w-[70ch] text-[13px] text-gh-muted">
-                    Enter each pot's real closing balance from wherever it's held. This drives Total Savings and
-                    the Goal Tracker, so growth or loss shows up automatically. Each starts from the last balance
-                    you entered.
-                  </p>
                   {autoPots.length > 0 && (
                     <p className="mb-4 rounded-[10px] border border-gh-line bg-gh-inset px-3 py-2 text-[13px] text-gh-soft">
                       {listText(autoPots.map((p) => p.name))} update{autoPots.length === 1 ? 's' : ''} by themselves from your bank, so {autoPots.length === 1 ? "it isn't" : "they aren't"} listed here. Change that in Settings, Bank connections.
@@ -546,9 +536,7 @@ export default function DataEntryPage() {
                   }
                 >
                   <p className="-mt-2.5 mb-4 max-w-[70ch] text-[13px] text-gh-muted">
-                    At the end of the month, enter what actually went into each pot. This feeds the
-                    Contributions total on your dashboard. It doesn't affect the pot's balance, which comes
-                    from the closing balance above.
+                    What actually went into each pot. Balances come from the closing balances, not this.
                   </p>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     {pots.map((pot) => (

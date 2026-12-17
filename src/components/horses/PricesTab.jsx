@@ -29,8 +29,7 @@ function PickPricesCard({ bets, extras, today }) {
       <div className="px-4 py-3.5 md:px-6">
         <h2 className="gh-display text-[26px] leading-none font-extrabold">Each pick’s price through the day</h2>
         <p className="mt-1 max-w-[72ch] text-[13px] text-gh-muted">
-          bet365’s win price at every snapshot, from the night before (when bet365 has priced the race) and 08:01 to 10 minutes before the off.
-          The dots are the prices taken.
+          bet365’s win price at each snapshot. Dots are the prices taken.
         </p>
       </div>
       {picks.length === 0 && <p className="border-t border-gh-divider px-4 py-5 text-sm text-gh-muted md:px-6">No picks yet.</p>}

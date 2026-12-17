@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import Card from '../Card'
-import { Note, Strong } from '../health/parts'
 import { gbp, monthLong, monthShort } from './format'
 
 // One small bar chart per category: the last 6 months, this month in the accent colour.
@@ -42,15 +41,8 @@ function MiniBars({ months, name }) {
 }
 
 export default function CategoryTrendsCard({ trends }) {
-  const [first] = trends.rows
-  const share = first?.average != null && trends.allAverage ? Math.round((first.average / trends.allAverage) * 100) : null
   return (
     <Card title="Category trends" className="h-full">
-      <Note>
-        {first && share != null
-          ? <><Strong>{first.name}</Strong> is your biggest spend: {gbp(first.average)} a month on average, {share}% of everything that isn't a fixed cost.</>
-          : 'Each category month by month. Not counting fixed costs.'}
-      </Note>
       <div className="mb-1 hidden grid-cols-[1fr_auto_auto] gap-x-6 border-b border-gh-divider pb-2 text-xs font-semibold tracking-[0.08em] text-gh-faint uppercase sm:grid">
         <span>Category</span>
         <span className="w-44 text-right whitespace-nowrap">This month · average</span>
@@ -74,7 +66,7 @@ export default function CategoryTrendsCard({ trends }) {
           )
         })}
       </ul>
-      <p className="mt-3 text-xs text-gh-faint">Bars: {trends.months.map((m) => monthShort(m)).join(', ')}. This month is the blue bar. Hover over or tap a bar to see its total.</p>
+      <p className="mt-3 text-xs text-gh-faint">Bars: {trends.months.map((m) => monthShort(m)).join(', ')}. This month is the blue bar.</p>
     </Card>
   )
 }

@@ -191,7 +191,7 @@ export default function ResaleLogCard({ config, log }) {
       className="h-full"
       action={<CardAddButton label={config.addTitle} onClick={() => setAdding(true)} />}
     >
-      <p className="-mt-2.5 mb-3 max-w-[70ch] text-[13px] text-gh-muted">{config.description}</p>
+      {config.description && <p className="-mt-2.5 mb-3 max-w-[70ch] text-[13px] text-gh-muted">{config.description}</p>}
 
       {error ? (
         <p className="text-[13px] text-gh-red">

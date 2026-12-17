@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom'
 import Card from '../Card'
-import { Note } from '../health/parts'
 import { gbp, monthLong, monthName, monthsOn, signedGbp } from './format'
 
 // When it reaches its target if it keeps changing at its average rate.
@@ -29,10 +28,6 @@ function Status({ pot }) {
 export default function PotsCard({ pots }) {
   return (
     <Card title="Your pots" className="h-full" action={<Link to="/settings" className="gh-quiet flex min-h-9 items-center rounded-full border border-gh-edge px-3.5 text-[13px] font-semibold text-gh-muted">Edit</Link>}>
-      <Note>
-        "Other changes" is how much a pot changed in the month apart from what you put in: growth, losses, and money moved that wasn't entered.
-        {' Target estimates use how much each pot has gone up or down a month, on average, over its last 6 months.'}
-      </Note>
       <ul className="flex flex-col divide-y divide-gh-divider">
         {pots.map((p) => (
           <li key={p.id} className="py-4 first:pt-0 last:pb-0">

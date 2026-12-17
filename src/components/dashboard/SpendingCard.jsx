@@ -26,11 +26,9 @@ export default function SpendingCard({ spending }) {
         <Note>Shows once a month has spending in.</Note>
       ) : (
         <>
-          <Note>
-            {average == null
-              ? 'Each month’s spending, fixed costs included.'
-              : <>You spend about <Strong>{gbp(average)}</Strong> a month, fixed costs included.{top && <> Most expensive: {monthShort(top.month)}, {gbp(top.spent)}.</>}</>}
-          </Note>
+          {average != null && (
+            <Note>You spend about <Strong>{gbp(average)}</Strong> a month, fixed costs included.{top && <> Most expensive: {monthShort(top.month)}, {gbp(top.spent)}.</>}</Note>
+          )}
           <div className="h-48 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={rows} margin={{ top: 10, right: 8, bottom: 0, left: 0 }}>

@@ -3,7 +3,7 @@ import { Panel } from '../greyhounds/ui'
 import { dayMonth, longDay, weekday } from '../../lib/health/dates'
 import { healthTheme as T, niceTicks, tick } from './chartTheme'
 import { Legend, TooltipBox } from './parts'
-import { Note, Title } from './look'
+import { Title } from './look'
 
 const kg = (n) => `${n.toFixed(1)} kg`
 
@@ -73,8 +73,7 @@ function WeightChart({ series, settings, wholePlan }) {
 
   return (
     <div className="mt-6 flex flex-1 flex-col border-t border-gh-divider pt-5">
-      <h3 className="text-[15px] font-semibold">Weight against plan</h3>
-      <Note>Dots are weigh-ins. The shaded path is where losing {Number(settings.pace_min)} to {Number(settings.pace_max)} kg a week would take you.</Note>
+      <h3 className="mb-3 text-[15px] font-semibold">Weight against plan</h3>
       {!hasData ? (
         <p className="text-sm text-gh-muted">No weigh-ins for this week yet.</p>
       ) : (
@@ -117,7 +116,7 @@ function WeightChart({ series, settings, wholePlan }) {
               </ResponsiveContainer>
             </div>
           </div>
-          <Legend items={[{ kind: 'dot', color: T.ink, label: 'Weigh-in' }, { kind: 'line', color: T.accent, label: '7-day average' }, { kind: 'band', color: T.line, label: 'Plan' }]} />
+          <Legend items={[{ kind: 'dot', color: T.ink, label: 'Weigh-in' }, { kind: 'line', color: T.accent, label: '7-day average' }, { kind: 'band', color: T.line, label: `Plan: ${Number(settings.pace_min)}–${Number(settings.pace_max)} kg a week` }]} />
         </>
       )}
     </div>

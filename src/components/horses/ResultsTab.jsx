@@ -17,9 +17,8 @@ function Summary({ bets, start }) {
       <div className="px-4 py-3.5 md:px-6">
         <h2 className="gh-display text-[26px] leading-none font-extrabold">Results{start ? ` since ${shortDay(start)}` : ''}</h2>
         <p className="mt-1 max-w-[70ch] text-[13px] text-gh-muted">
-          Every settled bet, each-way at bet365 with Best Odds Guaranteed. The same bets at bookmaker SP, and the win part alone at Betfair SP
-          less 5%, are there to compare. Placed counts winners too.
-          {worst.bets ? ` The worst losing run so far lasted ${count(worst.bets)} bets.` : ''}
+          Each-way at bet365 with Best Odds Guaranteed. Betfair SP win is less 5%. Placed counts winners too.
+          {worst.bets ? ` Worst losing run so far: ${count(worst.bets)} bets.` : ''}
         </p>
       </div>
       <div className="flex flex-wrap gap-2.5 px-4 pb-4 md:px-6">
@@ -131,7 +130,6 @@ function MonthTable({ bets }) {
     <Panel className="py-2">
       <div className="px-4 py-3.5 md:px-6">
         <h2 className="gh-display text-[26px] leading-none font-extrabold">Month by month</h2>
-        <p className="mt-1.5 text-[13px] text-gh-muted">Placed counts every bet whose place part paid, winners included.</p>
       </div>
       <div role="table" aria-label="Month by month, in units">
         <div role="row" className={`${grid} border-t border-gh-divider px-4 py-2 text-xs font-semibold text-gh-faint md:px-6`}>

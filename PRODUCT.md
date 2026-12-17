@@ -39,7 +39,8 @@ Not a market-facing product — built solely for the owner's own use, never mark
 
 ## Brand Commitments
 
-- Name: **George**. Tagline: "Smart Spending Management."
+- Name: **George**. No tagline: "Smart Spending Management" was dropped on 2026-12-17, as the app covers more than spending.
+- Words under a heading earn their place: a live figure, an empty state, a warning before something that can't be undone, or a key you need to read the card. A sentence saying what the card plainly shows, or "hover or tap for more", goes. The How tabs and onboarding are where explanations live.
 - Wordmark: "GEORGE" in Sofia Sans Extra Condensed black capitals beside a 2×2 square of the four kit colours (`src/components/Wordmark.jsx`).
 - The look is **Matchday** (chosen by George on 2026-12-17 from four directions; DESIGN.md holds the tokens and rules). It's dark, on floodlit navy (#0A0F1C) with warm cream text (#F4EEE2). Sofia Sans Extra Condensed is used for titles and big figures, and Sofia Sans for everything else. There's no monospace.
 - Each area wears its own kit colour: Money (Dashboard, Data Entry, Settings) is sky blue #59B7FF, Reselling is gold #F3B63F, Health is violet #B794FF, and Betting (Bet Tracker, Greyhounds, Horses) is orange #FF7A45. The kit colour is the main button, what's selected, the measure in charts, and one solid "plate" per page behind the headline number, set in navy like a shirt number.

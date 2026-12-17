@@ -236,9 +236,6 @@ export default function ResalePage() {
       <div className="flex flex-wrap items-end gap-4">
         <div className="min-w-0 flex-[1_1_320px]">
           <h2 className="gh-display text-[44px] leading-[0.95] font-extrabold sm:text-[52px]">Reselling</h2>
-          <p className="mt-1.5 text-gh-muted">
-            Track stock from purchase through to payout, and see how you're performing.
-          </p>
         </div>
         <GhostButton
           onClick={() => exportResaleToExcel({ items, directCosts: generalCosts, overheads: generalExpenses, mileage, hours })}
