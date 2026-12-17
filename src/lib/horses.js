@@ -33,6 +33,15 @@ export const ukDay = (ms = Date.now()) => ukDate.format(new Date(ms))
 export const offTime = (bet) => ukClock(bet.off_at) || '—'
 export const shortDay = (day) => dayMonth(day)
 export const dayName = (day) => `${weekday(day)} ${dayMonth(day)}`
+// '2027-01-01' -> '1 Jan 2027'
+export const dayWithYear = (day) => `${dayMonth(day)} ${day.slice(0, 4)}`
+
+// The models are retrained at 03:20 UTC on the 1st of each month (.github/workflows/horses-train.yml, started by
+// supabase/horses_jobs_timer.sql): the next one after `day`, 'YYYY-MM-01'.
+export function nextRetrain(day = ukDay()) {
+  const [y, m] = day.split('-').map(Number)
+  return m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, '0')}-01`
+}
 export const count = (n) => Number(n || 0).toLocaleString('en-GB')
 
 // Up to six chart labels, evenly spread across n points.
@@ -125,8 +134,8 @@ export function runningProfit(bets) {
   return { points, settled }
 }
 
-// The worst losing run at a price: the deepest fall from a high point of the running total, in units (0 if none),
-// and the bets it took.
+// The biggest drop from a high at a price: the deepest fall from a high point of the running total, in units (0 if
+// none), and the bets from that high to the low.
 export function worstRun(bets, key = 'bog') {
   const col = priceOf(key).pl
   let total = 0

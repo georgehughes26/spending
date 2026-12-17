@@ -57,7 +57,7 @@ function BestPickTimeCard({ table, first, days }) {
           <span role="columnheader" className="hidden text-right md:block">Staked</span>
           <span role="columnheader" className="text-right">bet365<span className="max-md:hidden"> · BOG</span></span>
           <span role="columnheader" className="hidden text-right md:block">SP</span>
-          <span role="columnheader" className="hidden text-right lg:block">Worst run</span>
+          <span role="columnheader" className="hidden text-right lg:block" title="Biggest drop from a high">Biggest drop</span>
           <span role="columnheader" className="text-right">Against 09:30</span>
         </div>
         {table.map((r) => (

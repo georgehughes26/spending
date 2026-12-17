@@ -258,7 +258,10 @@ select kind, test, day,
   count(model_units)::int                                    as units_n,
   coalesce(sum(model_won) filter (where model_units is not null), 0)::int as units_wins,
   coalesce(sum(model_units), 0)                              as units_pl,
-  count(model_units) filter (where model_b365 is not null)::int as units_b365_n
+  count(model_units) filter (where model_b365 is not null)::int as units_b365_n,
+  -- the picks that didn't run (void, the stake back), and the settled ones left out for having no bet365 price
+  count(*) filter (where status = 'void')::int               as units_void,
+  count(*) filter (where status = 'settled' and model_won is not null and model_b365 is null)::int as units_no_b365
 from public.gh_races
 group by kind, test, day;
 

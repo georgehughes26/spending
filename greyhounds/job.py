@@ -281,7 +281,28 @@ def push_bets(con, store):
 V4_TEST_PATH = os.path.join(db.HERE, "model_v4_test.json")  # the walk-forward test that came with model_v4.json
 
 
-def model_info(con, failed):
+def day_status(con, store):
+    """Today's racing, for the page's status line: our last race's start (UK, ISO) and when the bet365 log last saw
+    a price (UK 'HH:MM'). After the last race the page says "Racing finished · last prices 21:46"."""
+    day = today()
+    last = con.execute("SELECT MAX(r.race_dt) FROM picks m JOIN races r ON r.race_id = m.race_id "
+                       "WHERE m.source = 'model' AND m.mode = 'live' AND substr(r.race_dt, 1, 10) = ? AND NOT %s"
+                       % db.handicap_sql("r"), (day,)).fetchone()[0]
+    last_prices = None
+    try:
+        rows = store.get(bet365_log.TABLE, {"select": "check_at", "day": "eq." + day, "kind": "eq.price",
+                                             "order": "check_at.desc", "limit": "1"})
+        if rows:
+            seen = datetime.fromisoformat(rows[0]["check_at"].replace("Z", "+00:00"))
+            last_prices = seen.astimezone(UK).strftime("%H:%M")
+    except supa.Failed:
+        pass  # the line just goes without the time
+    return {"day": day,
+            "last_race": datetime.strptime(last, "%Y-%m-%d %H:%M").replace(tzinfo=UK).isoformat() if last else None,
+            "last_prices": last_prices}
+
+
+def model_info(con, failed, store=None):
     def load(path):
         with open(path) as f:
             return json.load(f)
@@ -309,6 +330,7 @@ def model_info(con, failed):
         "test_days": db.TEST_DAYS,
         "replay_from": replay.REPLAY_START,
         "replay_periods": [[replay.REPLAY_START, replay.REPLAY_END]],
+        "today": day_status(con, store) if store else None,
         "job": {
             "ran_at": datetime.now(timezone.utc).isoformat(),
             "racing_post_today": rp_today[0] if rp_today else None,
@@ -383,7 +405,7 @@ def run():
     step("bet365 log", lambda: bet365_log.run(store))
     if too_big(db.DB_PATH):
         failed.append("Saving (the database is over %d MB)" % db.MAX_MB)  # shown on the page too
-    step("Model details", lambda: store.upsert("gh_model", [{"id": 1, "info": model_info(con, failed),
+    step("Model details", lambda: store.upsert("gh_model", [{"id": 1, "info": model_info(con, failed, store),
                                                              "updated_at": datetime.now(timezone.utc).isoformat()}], "id"))
     con.close()
 

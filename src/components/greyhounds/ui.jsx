@@ -68,11 +68,13 @@ export function CardLabel({ children, tone = 'muted', as: Tag = 'h2' }) {
   )
 }
 
-export function Tile({ label, value, color }) {
+// `wide`: a longer label, so it stays on one line.
+export function Tile({ label, value, color, note, wide = false }) {
   return (
-    <div className="min-w-0 flex-[1_1_120px] rounded-xl border border-gh-line bg-gh-inset px-3.5 py-3">
+    <div className={`min-w-0 rounded-xl border border-gh-line bg-gh-inset px-3.5 py-3 ${wide ? 'flex-[1.6_1_190px]' : 'flex-[1_1_120px]'}`}>
       <div className="text-xs text-gh-muted">{label}</div>
       <div className="gh-num mt-1 truncate text-xl font-semibold" style={{ color: color ?? C.text }}>{value}</div>
+      {note && <div className="mt-0.5 truncate text-xs text-gh-faint">{note}</div>}
     </div>
   )
 }

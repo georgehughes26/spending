@@ -155,6 +155,10 @@ export function dayTotals(row) {
 // The model's top pick is a bet when its win chance is 40 or more (1 unit), or 50 or more (2 units).
 export const BET_RULE = { one: 40, two: 50 }
 
+// The model's next retrain. It isn't automatic: it's trained from the research copy's database on the Mac
+// (~/greyhounds), then model_v4.json is replaced here. Change this date when the next one is planned.
+export const NEXT_RETRAIN = '2027-01-01'
+
 // The prices each bet is scored at, and the gh_bets column with its units won or lost there.
 // No Betfair SP for the live bets: Betfair's delayed app key never returns one (the 2026 test still has it).
 export const PRICES = [
@@ -192,20 +196,16 @@ export function priceTotals(bets) {
   )
 }
 
-// Every pick at 1 unit, as the bets are paid (gh_races.model_units, added up a day at a time in gh_days): today,
-// this month and since live tracking began. n is the picks settled (so the units staked), atSp the ones of those
-// paid at the bookmaker SP because they never had a bet365 price.
+// Every pick at 1 unit at bet365 with Best Odds Guaranteed (gh_races.model_units, added up a day at a time in
+// gh_days): today, this month and since live tracking began. n is the picks settled (so the units staked), void the
+// ones that didn't run, noPrice the settled ones left out because bet365 never priced them (no SP fallback), and
+// atSp any counted at SP before that change (none from 18 Dec 2026).
 export function pickTotals(days, today) {
   const add = (list) => {
-    const n = list.reduce((t, d) => t + (Number(d.units_n) || 0), 0)
+    const sum = (k) => list.reduce((t, d) => t + (Number(d[k]) || 0), 0)
+    const n = sum('units_n')
     const pl = list.reduce((t, d) => t + hundredths(d.units_pl ?? 0), 0) / 100
-    return {
-      n,
-      won: list.reduce((t, d) => t + (Number(d.units_wins) || 0), 0),
-      pl,
-      returned: n + pl,
-      atSp: n - list.reduce((t, d) => t + (Number(d.units_b365_n) || 0), 0),
-    }
+    return { n, won: sum('units_wins'), pl, returned: n + pl, void: sum('units_void'), noPrice: sum('units_no_b365'), atSp: n - sum('units_b365_n') }
   }
   return {
     today: add(days.filter((d) => d.day === today)),
@@ -251,6 +251,66 @@ export function runningProfit(bets) {
 
 // One day's bets in race order.
 export const dayBets = (bets, day) => bets.filter((b) => b.day === day).sort(byRaceTime)
+
+// ---- the Results tab: the bets added up, split, month by month
+
+// Units per 100 bets: the rate to compare groups of different sizes (never a percentage).
+export const per100 = (t) => (t.n ? Math.round((t.pl / t.n) * 100 * 100) / 100 : null)
+
+// The biggest drop from a high at a price: the deepest fall of the running total below a high point (the start
+// counts as one), in units, and the bets from that high to the low. { units: 0, bets: 0 } if it never fell.
+export function biggestDrop(bets, key = 'b365') {
+  const col = PRICES.find((p) => p.key === key).pl
+  let total = 0
+  let peak = 0
+  let peakAt = 0
+  let drop = { units: 0, bets: 0 }
+  bets.filter((b) => isSettled(b) && b[col] != null).sort(byRaceTime).forEach((b, i) => {
+    total += hundredths(b[col])
+    if (total > peak) {
+      peak = total
+      peakAt = i + 1
+    } else if (peak - total > drop.units * 100) {
+      drop = { units: (peak - total) / 100, bets: i + 1 - peakAt }
+    }
+  })
+  return drop
+}
+
+// Settled, void and still to run, for the summary line: "75 settled · 2 void · 3 to run".
+export function betCounts(bets) {
+  const settled = bets.filter(isSettled).length
+  const voided = bets.filter(isVoid).length
+  return { settled, void: voided, toRun: bets.length - settled - voided }
+}
+export const countsText = (c) =>
+  [`${count(c.settled)} settled`, c.void && `${count(c.void)} void`, c.toRun && `${count(c.toRun)} to run`].filter(Boolean).join(' · ')
+
+const naturally = (a, b) => a.localeCompare(b, 'en-GB', { numeric: true })
+
+// The ways the Results tab splits the bets. Stake in its own order, grades A1, A2 … A10, tracks by bets placed.
+export const RESULT_SPLITS = [
+  { value: 'stake', label: 'Stake', of: (b) => String(b.stake), name: (v) => stakeText(v), sort: (a, b) => naturally(a.value, b.value) },
+  { value: 'track', label: 'Track', of: (b) => b.track || 'Unknown', name: (v) => v, sort: (a, b) => b.bets.length - a.bets.length || naturally(a.value, b.value) },
+  { value: 'grade', label: 'Grade', of: (b) => (b.grade || '').trim().toUpperCase() || 'Ungraded', name: (v) => v, sort: (a, b) => naturally(a.value, b.value) },
+]
+
+// The bets in each group of a split: [{ value, name, bets }].
+export function splitBets(bets, split) {
+  const groups = new Map()
+  for (const b of bets) {
+    const v = split.of(b)
+    groups.set(v, [...(groups.get(v) ?? []), b])
+  }
+  return [...groups.entries()].map(([value, list]) => ({ value, name: split.name(value), bets: list })).sort(split.sort)
+}
+
+// One row a month, oldest first: 'YYYY-MM' and its bets.
+export function betMonths(bets) {
+  const months = new Map()
+  for (const b of [...bets].sort(byRaceTime)) months.set(b.day.slice(0, 7), [...(months.get(b.day.slice(0, 7)) ?? []), b])
+  return [...months.entries()].map(([month, list]) => ({ month, bets: list }))
+}
 
 // Where a bet stands: Won / Lost / Void / To run / Result due, as a word (never colour alone).
 export function betStatus(bet, now = Date.now()) {

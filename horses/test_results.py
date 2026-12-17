@@ -158,7 +158,8 @@ placed = [r["selection_id"] for r in plc if r["win_lose"] == "1"]
 check("Betfair place file: placed and place BSP", placed and all(res[s]["bf_placed"] is True and res[s]["bf_file_place_bsp"] for s in placed), placed)
 r0 = store.t["horse_races"][0]
 check("race done: Sporting Life and files", r0["sl_done_at"] and r0["file_done_at"] and r0["sl_race_id"] == "951949" and r0["sl_class"] and r0["field_at_off"] == 6, r0)
-check("race without a Sporting Life page: still to come", store.t["horse_races"][1]["sl_done_at"] is None and store.t["horse_races"][1]["file_done_at"], store.t["horse_races"][1])
+check("race with no Sporting Life page and no Betfair row: both still to come",
+      store.t["horse_races"][1]["sl_done_at"] is None and store.t["horse_races"][1]["file_done_at"] is None, store.t["horse_races"][1])
 names = sorted(n for _, n in store.files)
 check("raw files kept", names == ["betfair/dwbfpricesukplace_07122026.csv", "betfair/dwbfpricesukwin_07122026.csv",
                                   "raw_sl/days/2026-12-06.json", "raw_sl/races/2026/2026-12-06_951949.json.gz"], names)
@@ -166,11 +167,33 @@ others = [c for c in calls if re.search(r"/racing/results/2026-12-06/[^/]+/\d+/"
 check("the day's other GB jumps races asked for too (for the model's history)", len(others) >= 1, len(others))
 check("the saved race JSON reads back", json.loads(gzip.decompress(store.files[("horses", "raw_sl/races/2026/2026-12-06_951949.json.gz")]))["race_summary"]["time"] == "15:00")
 
-# ---- again: only what's missing is asked for
+# ---- again, for the same day: Betfair's files are fetched again (--day), the finished race isn't
 calls.clear()
 results.main()
-check("second run: Sporting Life only (files done), the finished race not fetched again",
-      not any("betfair" in c for c in calls) and not any("/951949/" in c for c in calls) and any("results/2026-12-06" in c for c in calls), calls)
+check("second --day run: the Betfair files again, the finished race's page not",
+      any("betfair" in c for c in calls) and not any("/951949/" in c for c in calls) and any("results/2026-12-06" in c for c in calls), calls)
+
+# ---- a Betfair "file" with no rows for the day (not written yet, or a page that isn't the file): not out yet.
+# Nothing is saved and no race is marked done, so it's asked for again.
+class PageWeb(FakeWeb):
+    def get(self, url, tries=3):
+        if "betfair" in url:
+            calls.append(url)
+            return 200, b"<html><body>" + b"Please wait while we check your browser. " * 20 + b"</body></html>"
+        return super().get(url, tries)
+
+
+store2 = FakeStore()
+store2.t["horse_races"] = [dict(r, sl_done_at="x", file_done_at=None) for r in store.t["horse_races"]]
+store2.t["horse_runners"] = list(store.t["horse_runners"])
+results.Web = PageWeb
+supa._store = store2
+calls.clear()
+results.main()
+check("a page instead of the file: not out yet, nothing marked done, nothing saved",
+      all(r["file_done_at"] is None for r in store2.t["horse_races"]) and not any(n.startswith("betfair/") for _, n in store2.files)
+      and not store2.t["horse_results"], (store2.t["horse_races"], store2.files))
+results.Web = FakeWeb
 
 # ---- --today: the same day, as if it were the day itself. Only races that went off 10+ minutes ago are looked for,
 # Betfair's files aren't (they're out the next morning), nor the day's other races; then the pick settles.
@@ -217,6 +240,41 @@ bet = {"selection_id": wsel, "stake": 1, "b365_price": 3.0, "handicap": False, "
 s = settle.settle(bet, r0, res)
 check("today: the pick on the winner settles with units", s and s["result"] == "won" and s["sp"] and s["pl_bog"] > 0
       and s["pl_sp"] is not None, s)
+
+# ---- Betfair SP: the same-day one, else the daily file's
+mine = next(r for r in res if r["selection_id"] == wsel)
+no_bsp = [dict(r, bsp=None, bf_file_bsp=None) for r in res]
+check("no Betfair SP anywhere: none", settle.settle(bet, r0, no_bsp)["pl_bsp_win"] is None)
+file_only = [dict(r, bsp=None, bf_file_bsp=(6.4 if r["selection_id"] == wsel else None)) for r in res]
+s2 = settle.settle(bet, r0, file_only)
+check("no same-day Betfair SP: the daily file's", s2["bsp"] == 6.4 and abs(s2["pl_bsp_win"] - (5.4 * 0.95)) < 1e-9, s2)
+both = [dict(r, bsp=(5.0 if r["selection_id"] == wsel else r.get("bsp")), bf_file_bsp=(6.4 if r["selection_id"] == wsel else None)) for r in res]
+check("both: the same-day one", settle.settle(bet, r0, both)["bsp"] == 5.0)
+
+
+# ---- settle_table: a pick settled without a Betfair SP is settled again once there's one, and only then
+class SettleStore:
+    def __init__(self, bets, results_rows):
+        self.t = {"horse_bets": bets, "horse_replay": [], "horse_races": [dict(r0)], "horse_results": results_rows}
+        self.patched = []
+
+    def get_all(self, table, params, order):
+        return [dict(r) for r in self.t[table]]
+
+    def _call(self, method, path, params=None, body=None, headers=None, ok=()):
+        self.patched.append((path, body))
+        return 204, {}, b""
+
+
+old = {"day": "2026-12-06", "pick_time": "0930", "race_id": RACE, "selection_id": wsel, "stake": 1, "b365_price": 3.0,
+       "handicap": False, "field_at_pick": 6, "settled_at": "2026-12-06T16:00:00+00:00", "result": "won", "pl_bsp_win": None}
+st = SettleStore([dict(old)], no_bsp)
+settle.settle_table(st, "horse_bets")
+check("settled, still no Betfair SP: left alone", st.patched == [], st.patched)
+st = SettleStore([dict(old)], file_only)
+done, _ = settle.settle_table(st, "horse_bets")
+check("settled, now a Betfair SP from the file: settled again with it", done == 1 and st.patched[0][1]["bsp"] == 6.4
+      and st.patched[0][1]["pl_bsp_win"] is not None, st.patched)
 
 # ---- the 09:30 picks count a GB jumps race Betfair's list left out (as Plumpton's 15:30 bumper on 14 Dec)
 import picks  # noqa: E402

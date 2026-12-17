@@ -182,13 +182,14 @@ function Headline({ bets, test, liveStart, period, setPeriod, measure, setMeasur
     ghost = live.series[other.value]
     xLabels = live.xLabels
     const t = live.totals[key]
+    const voids = bets.filter(isVoid).length
     value = t.n ? t.pl : null
     caption = `Profit at ${m.label} since ${shortDay(liveStart)}`
     if (t.atB365) note = `${count(t.atB365)} winner${t.atB365 === 1 ? '' : 's'} counted at bet365’s price until ${t.atB365 === 1 ? 'its SP is' : 'their SPs are'} in.`
     // Staked and Returned cover the settled bets behind the P/L, so Returned less Staked is the P/L.
     stats = [
       ['Bets', count(bets.length)],
-      ['Settled', count(live.settled.length)],
+      [voids ? `Settled · ${count(voids)} void` : 'Settled', count(live.settled.length)],
       ['Staked', stake(t.staked)],
       ['Returned', stake(t.staked + t.pl)],
     ]

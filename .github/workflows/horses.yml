@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       day:
-        description: 'One day to fetch again (YYYY-MM-DD). Empty: yesterday and any unfinished day.'
+        description: 'One day to fetch again, Betfair files and history included (YYYY-MM-DD). Empty: yesterday and any unfinished day.'
         required: false
       today:
         description: "Today's races that are over, then settle (ignores the day above)"
@@ -63,7 +63,9 @@ jobs:
       # Even if a results step failed: the history takes whatever is complete, settling whatever has its result.
       - id: history
         if: ${{ !cancelled() && !inputs.today }}
-        run: python horses/history.py
+        run: |
+          if [ -n "$DAY" ]; then python horses/history.py --day "$DAY"
+          else python horses/history.py; fi
       - if: ${{ !cancelled() && !inputs.today && steps.history.outputs.stored == 'changed' }}
         uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:

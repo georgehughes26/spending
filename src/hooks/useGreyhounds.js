@@ -68,7 +68,9 @@ export function useGreyhoundPickDays(enabled) {
     if (!enabled) return
     try {
       const rows = await read(
-        supabase.from('gh_days').select('day,units_n,units_wins,units_pl,units_b365_n')
+        // every column, so the page still loads before the units_void / units_no_b365 columns are added
+        // (supabase/migration_greyhounds_results.sql): those counts just read 0 until then
+        supabase.from('gh_days').select('*')
           .eq('kind', 'live').eq('test', false).gte('day', LIVE_START).order('day'),
       )
       setState({ rows, error: null })

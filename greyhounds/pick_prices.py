@@ -21,7 +21,7 @@ import bets
 import db
 
 DONE_KEY = "pick_prices_through"  # meta: the last day filled in
-FROM = "09:00"                    # the Edge Function looks for bet365 prices from then (UK time)
+FROM = "09:00"                    # the latest the Edge Function's bet365 checks start (UK time): 08:00 from 18 Dec 2026, 09:00 before
 SLACK = timedelta(minutes=16)     # its checks are every quarter hour
 
 

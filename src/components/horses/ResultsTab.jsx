@@ -18,7 +18,6 @@ function Summary({ bets, start }) {
         <h2 className="gh-display text-[26px] leading-none font-extrabold">Results{start ? ` since ${shortDay(start)}` : ''}</h2>
         <p className="mt-1 max-w-[70ch] text-[13px] text-gh-muted">
           Each-way at bet365 with Best Odds Guaranteed. Betfair SP win is less 5%. Placed counts winners too.
-          {worst.bets ? ` Worst losing run so far: ${count(worst.bets)} bets.` : ''}
         </p>
       </div>
       <div className="flex flex-wrap gap-2.5 px-4 pb-4 md:px-6">
@@ -29,7 +28,13 @@ function Summary({ bets, start }) {
         <Tile label="bet365 · BOG" value={pl(sumOrNull(bog))} color={plColor(sumOrNull(bog))} />
         <Tile label="Bookmaker SP" value={pl(sumOrNull(sp))} color={plColor(sumOrNull(sp))} />
         <Tile label="Betfair SP win" value={pl(sumOrNull(bsp))} color={plColor(sumOrNull(bsp))} />
-        <Tile label="Worst losing run" value={worst.units ? pl(-worst.units) : '—'} color={worst.units ? C.red : C.faint} />
+        <Tile
+          wide
+          label="Biggest drop from a high"
+          value={worst.units ? pl(-worst.units) : '—'}
+          color={worst.units ? C.red : C.faint}
+          note={worst.units ? `over ${count(worst.bets)} bet${worst.bets === 1 ? '' : 's'}` : null}
+        />
       </div>
     </Panel>
   )

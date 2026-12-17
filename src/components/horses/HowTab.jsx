@@ -1,4 +1,4 @@
-import { RULE, count, dayName, pickLabel, shortDay, ukClock } from '../../lib/horses'
+import { RULE, count, dayName, dayWithYear, nextRetrain, pickLabel, shortDay, ukClock } from '../../lib/horses'
 import { CardLabel, Panel, Tile, plColor, useMoney } from '../greyhounds/ui'
 
 function Explainer({ title, children }) {
@@ -30,13 +30,13 @@ function Backtest() {
       <div className="flex flex-wrap gap-2.5 px-4 pb-4 md:px-6">
         <Tile label="Bets a racing day" value="about 2.2" />
         <Tile label="Since 2020, as staked" value={pl(964)} color={plColor(964)} />
-        <Tile label="Worst run, as staked" value={pl(-83)} color={plColor(-83)} />
+        <Tile wide label="Biggest drop from a high, as staked" value={pl(-83)} color={plColor(-83)} />
         <Tile label="Since 2020, 1u e/w" value={pl(779)} color={plColor(779)} />
         <Tile label="2026, 1u e/w" value={pl(116)} color={plColor(116)} />
       </div>
       <p className="border-t border-gh-divider px-4 py-3 text-xs text-gh-muted md:px-6">
         As staked is the live staking: 2u each-way when value is over {RULE.two.toFixed(2)}, else 1u. At 1u each-way on every pick it was up
-        in all 7 seasons and 55 of 76 months, its worst losing run was {pl(-66)}, and 2026 was 522 bets. About 2.5 bets a day in winter and
+        in all 7 seasons and 55 of 76 months, its biggest drop from a high was {pl(-66)}, and 2026 was 522 bets. About 2.5 bets a day in winter and
         1.8 in summer, and about 1 day in 4 has none. At bookmaker SP the same bets lose: the early price is what makes it pay.
       </p>
     </Panel>
@@ -142,6 +142,7 @@ export default function HowTab({ runs, runsError, modelThrough }) {
           <p>
             Retrained on the 1st of each month on every GB jumps race since 2018
             {modelThrough ? <>; the current ones are trained to <B>{shortDay(modelThrough)}</B></> : ''}. The picks only load them.
+            {' '}Next retrain: <B>{dayWithYear(nextRetrain())}</B>, automatically.
           </p>
         </Explainer>
       </div>

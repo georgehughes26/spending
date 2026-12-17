@@ -14,6 +14,9 @@ Rule 4 deductions are ignored but flagged (a runner came out after the pick). A 
 was abandoned, is void. When 4 or fewer run there are no places, so the bet is settled win only (both halves on the
 win), and noted.
 For comparison it also works out the same bet at bookmakers' SP, and the win half alone at Betfair SP less 5%.
+Betfair SP is the Edge Function's, from Betfair's same-day result; when that has none, the one from Betfair's daily
+file (bf_file_bsp, saved by horses/results.py the next morning). A pick settled without a Betfair SP is settled
+again once one is in, so a day the same-day result missed is filled in the morning after.
 
 Run by .github/workflows/horses.yml after horses/results.py. Logs show counts only.
 """
@@ -76,7 +79,8 @@ def settle(bet, race, rows):
     ties = sum(1 for r in ran if r.get("pos") == pos) if pos else 1
     fw, fp = share(pos, ties, 1), share(pos, ties, places)
     stake = bet["stake"]
-    taken, sp, bsp = num(bet["b365_price"]), num(mine.get("sp")), num(mine.get("bsp"))
+    taken, sp = num(bet["b365_price"]), num(mine.get("sp"))
+    bsp = num(mine.get("bsp")) or num(mine.get("bf_file_bsp"))  # same-day, else the daily file's
     bog = max(taken, sp) if sp else taken
 
     def pl(price):
@@ -101,11 +105,12 @@ def settle(bet, race, rows):
 
 
 def settle_table(store, table, again=False):
-    """Settles a table's picks whose result is in. -> (settled, waiting)."""
+    """Settles a table's picks whose result is in, and settles again the ones settled without a Betfair SP once
+    there is one. -> (settled, waiting)."""
     key = TABLES[table]
-    params = {"select": key + ",stake,b365_price,handicap,field_at_pick"}
+    params = {"select": key + ",stake,b365_price,handicap,field_at_pick,settled_at"}
     if not again:
-        params["settled_at"] = "is.null"
+        params["or"] = "(settled_at.is.null,and(pl_bsp_win.is.null,result.neq.void))"
     bets = store.get_all(table, params, key)
     if not bets:
         return 0, 0
@@ -115,7 +120,7 @@ def settle_table(store, table, again=False):
         part = supa.in_list(ids[i:i + 50])
         for r in store.get_all("horse_races", {"race_id": part, "select": "race_id,field_at_off,result_note"}, "race_id"):
             races[r["race_id"]] = r
-        for r in store.get_all("horse_results", {"race_id": part, "select": "race_id,selection_id,nonrunner,pos,pos_text,sp,bsp,sl_at"},
+        for r in store.get_all("horse_results", {"race_id": part, "select": "race_id,selection_id,nonrunner,pos,pos_text,sp,bsp,bf_file_bsp,sl_at"},
                                "race_id,selection_id"):
             results.setdefault(r["race_id"], []).append(r)
     stamp = datetime.now(timezone.utc).isoformat()
@@ -125,6 +130,8 @@ def settle_table(store, table, again=False):
         if s is None:
             waiting += 1
             continue
+        if b.get("settled_at") and not again and s.get("bsp") is None:
+            continue  # settled already, and still no Betfair SP: nothing new
         store._call("PATCH", "/rest/v1/" + table,
                     {k: "eq." + str(b[k]) for k in key.split(",")}, dict(s, settled_at=stamp), {"Prefer": "return=minimal"})
         done += 1

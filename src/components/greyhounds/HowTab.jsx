@@ -1,4 +1,4 @@
-import { BET_RULE, count, shortDay, trainedRange } from '../../lib/greyhounds'
+import { BET_RULE, NEXT_RETRAIN, count, shortDay, trainedRange, ukDay } from '../../lib/greyhounds'
 import { C, CardLabel, Panel, plColor, useMoney } from './ui'
 
 const monthName = (m, style) => new Intl.DateTimeFormat('en-GB', { month: style, timeZone: 'UTC' }).format(new Date(`${m}-01T00:00:00Z`))
@@ -101,6 +101,11 @@ export default function HowTab({ model }) {
             ? 'times, sectionals, race comments, trap, track, distance, grade, trainer and trap records, and each dog’s age, sex and sire.'
             : 'times, sectionals, early pace, race comments, recent finishes, days since its last run, and trainer and trap records.'}
           {model?.features ? ` ${count(model.features)} measures in all.` : ''}
+          {NEXT_RETRAIN >= ukDay() && (
+            <>
+              {' '}Next retrain: <B>{shortDay(NEXT_RETRAIN)} {NEXT_RETRAIN.slice(0, 4)}</B>, by hand on the Mac (it isn’t automatic).
+            </>
+          )}
         </Explainer>
       </div>
       {test?.months?.length > 0 && <TestTable test={test} />}

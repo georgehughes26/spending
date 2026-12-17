@@ -3,6 +3,7 @@ import { useGreyhoundBets, useGreyhoundModel, useGreyhoundPickDays, useGreyhound
 import { BET_RULE, LIVE_START, shortDay, ukDay } from '../lib/greyhounds'
 import BetsTab from '../components/greyhounds/BetsTab'
 import RacesTab from '../components/greyhounds/RacesTab'
+import ResultsTab from '../components/greyhounds/ResultsTab'
 import HowTab from '../components/greyhounds/HowTab'
 import { MoneyProvider, Segmented } from '../components/greyhounds/ui'
 
@@ -29,6 +30,7 @@ function useSaved(key, fallback, parse = (v) => v) {
 
 const TABS = [
   { value: 'bets', label: 'Bets' },
+  { value: 'results', label: 'Results' },
   { value: 'races', label: 'All races' },
   { value: 'how', label: 'How it works' },
 ]
@@ -43,13 +45,26 @@ function useNow(everyMs = 60 * 1000) {
   return now
 }
 
-// "Live · prices checked 13:31": the latest bet365 price seen for today's bets.
-function LiveDot({ bets, today }) {
+// A dog race is over a minute or so after its start; this leaves room for a late one.
+const FINISHED_AFTER_MS = 5 * 60 * 1000
+
+// "Live · prices checked 13:31": the latest bet365 price seen for today's bets. Once today's last race is over
+// (the job's gh_model.info.today), "Racing finished · last prices 21:46": when the bet365 log last saw a price.
+function LiveDot({ bets, today, now, status }) {
+  const finished = status?.day === today && status.last_race && Date.parse(status.last_race) + FINISHED_AFTER_MS <= now
+  if (finished) {
+    return (
+      <div className="flex items-center gap-2 text-[13px] text-gh-muted">
+        <span className="h-2 w-2 rounded-full bg-gh-faint" aria-hidden="true" />
+        <span>Racing finished{status.last_prices ? <> · last prices <span className="gh-num">{status.last_prices}</span></> : ''}</span>
+      </div>
+    )
+  }
   const seen = (bets ?? []).filter((b) => b.day === today && b.b365_at).map((b) => b.b365_at).sort().at(-1)
   return (
     <div className="flex items-center gap-2 text-[13px] text-gh-muted">
       <span className="h-2 w-2 rounded-full bg-gh-green shadow-[0_0_0_4px_rgb(70_211_154/0.15)]" aria-hidden="true" />
-      <span>{seen ? <>Live · prices checked <span className="gh-num">{seen}</span></> : 'Live · bet365 prices from 9am'}</span>
+      <span>{seen ? <>Live · prices checked <span className="gh-num">{seen}</span></> : 'Live · bet365 prices from 8am'}</span>
     </div>
   )
 }
@@ -83,7 +98,7 @@ export function GreyhoundsView({ model, modelError, bets, betsError, races, race
               {modelError && <p className="mt-1.5 text-[13px] text-gh-red">Couldn't load the model's details: {modelError}.</p>}
             </div>
             <div className="flex w-full flex-col items-start gap-3 sm:w-auto sm:items-end">
-              <LiveDot bets={bets} today={today} />
+              <LiveDot bets={bets} today={today} now={now} status={model?.today} />
               <Segmented tabs label="Views" items={TABS} value={tab} onChange={onTab} />
             </div>
           </div>
@@ -101,6 +116,7 @@ export function GreyhoundsView({ model, modelError, bets, betsError, races, race
                 onSize={onSize}
               />
             )}
+            {tab === 'results' && <ResultsTab bets={bets} error={betsError} start={liveStart} />}
             {tab === 'races' && (
               <RacesTab races={races} error={racesError} bets={bets} pickDays={pickDays} pickDaysError={pickDaysError} today={today} now={now} />
             )}

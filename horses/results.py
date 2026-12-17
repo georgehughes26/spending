@@ -150,14 +150,21 @@ def match_file(rows, races, runners, market_of):
 
 
 def betfair_files(store, web, day, races, runners, now):
-    """Win and place files for `day`. Returns (rows saved, whether both files were there)."""
+    """Win and place files for `day`. Returns (rows saved, races still without a match, whether the files were
+    there). A file only counts when it holds rows for `day`: anything else (not written yet, or a page that isn't
+    the file) is "not out yet", saved nowhere, and asked for again. A race is only marked done once the win file
+    matched one of its runners, so a day can't be closed with no Betfair SPs in it."""
     d = (day + timedelta(days=1)).strftime("%d%m%Y")
-    got = {}
+    got, raw = {}, {}
     for kind in ("win", "place"):
         status, content = web.get(BF.format(kind="uk" + kind, d=d))
         if status != 200 or len(content) < 200:
-            return 0, False
+            return 0, len(races), False
         got[kind] = bf_rows(content, day)
+        if not got[kind]:
+            return 0, len(races), False
+        raw[kind] = content
+    for kind, content in raw.items():
         save_file(store, "betfair/dwbfpricesuk%s_%s.csv" % (kind, d), content, "text/csv")
     stamp = now.isoformat()
     win = match_file(got["win"], races, runners, lambda r: r["race_id"])
@@ -168,9 +175,11 @@ def betfair_files(store, web, day, races, runners, now):
             for k, r in plc.items()]
     store.upsert("horse_results", rows, "race_id,selection_id")
     store.upsert("horse_results", prow, "race_id,selection_id")
-    store._call("PATCH", "/rest/v1/horse_races", {"race_id": supa.in_list(list(races))}, {"file_done_at": stamp},
-                {"Prefer": "return=minimal"})
-    return len(rows), True
+    matched = sorted({k[0] for k in win})
+    if matched:
+        store._call("PATCH", "/rest/v1/horse_races", {"race_id": supa.in_list(matched)}, {"file_done_at": stamp},
+                    {"Prefer": "return=minimal"})
+    return len(rows), len(races) - len(matched), True
 
 
 # ---- Sporting Life
@@ -412,11 +421,13 @@ def main():
             except Exception as e:
                 failed += 1
                 line.append("Sporting Life failed (%s)" % (e if isinstance(e, (RuntimeError, supa.Failed)) else type(e).__name__))
-        if not args.today and any(not r.get("file_done_at") for r in races.values()):
+        # --day fetches the files again even if the day was marked done
+        if not args.today and (args.day or any(not r.get("file_done_at") for r in races.values())):
             web = web or Web()
             try:
-                n, ok = betfair_files(store, web, day, races, runners, now)
-                line.append("Betfair files: %d runners" % n if ok else "Betfair files not out yet")
+                n, left, ok = betfair_files(store, web, day, races, runners, now)
+                line.append(("Betfair files: %d runners" % n + (", %d race%s not matched yet" % (left, "" if left == 1 else "s") if left else ""))
+                            if ok else "Betfair files not out yet")
             except Exception as e:
                 failed += 1
                 line.append("Betfair files failed (%s)" % (e if isinstance(e, supa.Failed) else type(e).__name__))

@@ -96,15 +96,15 @@ def rows(con):
         m_b365 = first_price.get((x["race_id"], x["model_trap"]))
 
         def units():
-            """1 unit on the model's pick, as the bets are paid (bets.py): a winner at the bigger of its first bet365
-            price and its bookmaker SP (Best Odds Guaranteed), or at the SP with no bet365 price; a loser -1.
-            None until it's known (a winner with no bet365 price waits for a real SP), and for a non-runner."""
-            if not scored or mw is None:
+            """1 unit on the model's pick at bet365 with Best Odds Guaranteed: a winner at the bigger of its first
+            bet365 price and its bookmaker SP, a loser -1. Only a pick with a bet365 price counts (from 18 Dec 2026):
+            one bet365 never priced has none, and nor does a non-runner, rather than falling back to the SP. Those
+            are counted on the page as left out (gh_days.units_no_b365)."""
+            if not scored or mw is None or not m_b365:
                 return None
             if mw != 1:
                 return -1.0
-            paid = max(m_b365[0], m_sp or 0) if m_b365 else m_sp
-            return round(paid * m_share - 1, 3) if paid else None
+            return round(max(m_b365[0], m_sp or 0) * m_share - 1, 3)
 
         def betfair(trap):
             """A dog's Betfair opening price and Betfair SP, when Betfair had the race. A replayed race has no

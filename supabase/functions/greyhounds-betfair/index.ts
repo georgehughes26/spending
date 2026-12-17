@@ -3,7 +3,7 @@
 // supabase/greyhounds_timer.sql. Each run:
 //   1. saves the Betfair list of UK greyhound races and runners (today and early tomorrow)
 //   2. saves same-day results: winner(s) and every runner's Betfair Starting Price (when Betfair gives it)
-//   3. bet365 prices from MoviOdds: from 09:00 UK, on the first run of each quarter hour (MoviOdds updates
+//   3. bet365 prices from MoviOdds: from 08:00 UK, on the first run of each quarter hour (MoviOdds updates
 //      every 15 minutes), for each of today's bets and each of the model's other picks (gh_races) that hasn't
 //      started and has no price yet. The first price seen is kept and never changed (gh_bet365). A bet's race
 //      that comes on the board with no runners gets its own card instead (at most 3 a check), once bet365 has
@@ -29,7 +29,7 @@ const GREYHOUNDS = '4339'
 const MOVIODDS = 'https://moviodds.com/racing?code=greyhound'
 const MOVIODDS_CARD = 'https://moviodds.com/racing/race?id=' // one race's card
 const CARDS_MAX = 3 // race cards asked for at most, each check (MoviOdds' free plan: 5,000 requests a month)
-const BET365_FROM = '09:00' // bet365's greyhound prices aren't up before this (UK time)
+const BET365_FROM = '08:00' // UK time: the morning's picks are in by then, and the log starts with them (09:00 until 18 Dec 2026)
 const MATCH_MS = 3 * 60 * 1000 // a MoviOdds race matches one of ours if it starts within 3 minutes of it
 const RESULTS_FOR_MIN = 60 // bet365 results are looked for until this long after the day's last race
 const RESULTS_KEEP_DAYS = 3 // gh_bet365_results rows older than this are removed (the job copies them the same day)
@@ -314,7 +314,7 @@ async function saveBet365(sb: Sb, log: string[], forLog: any) {
   if (!key) return 'no MOVIODDS_API_KEY secret'
   const now = new Date()
   const uk = ukNow(now)
-  if (uk.hhmm < BET365_FROM) return 'before 09:00'
+  if (uk.hhmm < BET365_FROM) return `before ${BET365_FROM}`
   if (uk.minute % 15 >= 5) return 'not the first run of this quarter hour'
   await sb.from('gh_bet365_results').delete().lt('saved_at', new Date(now.getTime() - RESULTS_KEEP_DAYS * 86400 * 1000).toISOString())
   const { data: betRows, error } = await sb.from('gh_bets').select('race_id, race_dt, track, trap, dog, result').eq('day', uk.day)

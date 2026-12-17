@@ -46,7 +46,8 @@ function PickTotals({ days, error, today }) {
       <div className="px-4 py-3.5 md:px-6">
         <h2 className="gh-display text-[26px] leading-none font-extrabold">All picks</h2>
         <p className="mt-1 max-w-[70ch] text-[13px] text-gh-muted">
-          1 unit on every pick, not just the bets, at bet365 · BOG{t?.total.atSp ? `, or SP for the ${count(t.total.atSp)} with no bet365 price` : ''}.
+          1 unit on every pick, not just the bets, at bet365 · BOG.
+          {t?.total.noPrice ? ` ${count(t.total.noPrice)} pick${t.total.noPrice === 1 ? '' : 's'} bet365 never priced ${t.total.noPrice === 1 ? 'is' : 'are'} left out.` : ''}
         </p>
       </div>
       {error && <p className="border-t border-gh-divider px-4 py-5 text-sm text-gh-red md:px-6">Couldn't load the totals: {error}.</p>}
@@ -59,7 +60,7 @@ function PickTotals({ days, error, today }) {
               <span className="min-w-0">
                 <span className="block font-semibold">{l.label}</span>
                 <span className="mt-0.5 block text-xs text-gh-muted">
-                  {count(l.n)} settled · {count(l.won)} won{l.n ? ` · ${money(l.returned)} returned` : ''}
+                  {count(l.n)} settled{l.void ? ` · ${count(l.void)} void` : ''} · {count(l.won)} won{l.n ? ` · ${money(l.returned)} returned` : ''}
                 </span>
               </span>
               <span className="gh-num shrink-0 font-semibold" style={{ color: plColor(l.n ? l.pl : null) }}>{l.n ? pl(l.pl) : '—'}</span>
@@ -73,6 +74,7 @@ function PickTotals({ days, error, today }) {
             <tr className="text-xs text-gh-faint">
               <th scope="col" className="px-4 py-2 text-left font-semibold md:px-6"><span className="sr-only">When</span></th>
               <th scope="col" className="px-2 py-2 text-right font-semibold">Settled</th>
+              <th scope="col" className="px-2 py-2 text-right font-semibold">Void</th>
               <th scope="col" className="px-2 py-2 text-right font-semibold">Won</th>
               <th scope="col" className="px-2 py-2 text-right font-semibold">Staked</th>
               <th scope="col" className="px-2 py-2 text-right font-semibold">Returned</th>
@@ -84,6 +86,7 @@ function PickTotals({ days, error, today }) {
               <tr key={l.label} className="border-t border-gh-divider">
                 <th scope="row" className="px-4 py-2.5 text-left font-semibold whitespace-nowrap md:px-6">{l.label}</th>
                 <td className={num}>{count(l.n)}</td>
+                <td className={num}>{count(l.void)}</td>
                 <td className={num}>{count(l.won)}</td>
                 <td className={num}>{l.n ? money(l.n) : '—'}</td>
                 <td className={num}>{l.n ? money(l.returned) : '—'}</td>
@@ -104,12 +107,12 @@ function RaceRow({ race, stake, now }) {
   const pill = racePill(race, now)
   const skipped = race.status === 'skipped'
   const price = firstPrice(race)
-  // settled: its units, or '—' while a winner with no bet365 price waits for its SP; void: 0, the stake back
+  // settled: its units, or '—' when bet365 never priced it (left out); void: 0, the stake back
   const isVoid = race.status === 'void'
   const units = isVoid ? 0 : finished(race) && race.model_units != null ? Number(race.model_units) : null
   const unitsText = finished(race) ? pl(units) : ''
   const unitsColor = isVoid ? C.faint : plColor(units)
-  const unitsTitle = isVoid ? 'Didn’t run: void, the stake back' : units == null ? 'Waiting for its SP' : undefined
+  const unitsTitle = isVoid ? 'Didn’t run: void, the stake back' : units == null && price == null ? 'No bet365 price: left out' : undefined
   const track = [race.track, [race.grade, race.distance && `${race.distance}m`].filter(Boolean).join(' ')].filter(Boolean).join(' · ')
   return (
     <div className="gh-row flex flex-wrap items-center gap-x-3 gap-y-2.5 border-t border-gh-divider px-4 py-3 md:flex-nowrap md:gap-4 md:px-6">

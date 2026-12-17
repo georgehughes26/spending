@@ -32,9 +32,9 @@ GitHub's own timer skips most runs in this repo.
 - **Results, every 5 minutes:** Betfair's same-day results for finished races (winner, placed, non-runners, BSPs) go to `horse_results`. It only asks Betfair while a race that has gone off has no result yet.
 
 **The morning job** has three steps:
-1. `results.py` adds Sporting Life's positions (or PU, F, UR, NR), SPs and comments, plus Betfair's daily files (BSP for win and place, `morningwap`). It keeps the raw files in Storage (bucket `horses`), including the results of GB jumps races Betfair didn't list. It retries any day still missing something, up to 5 days back.
+1. `results.py` adds Sporting Life's positions (or PU, F, UR, NR), SPs and comments, plus Betfair's daily files (BSP for win and place, `morningwap`). It keeps the raw files in Storage (bucket `horses`), including the results of GB jumps races Betfair didn't list. It retries any day still missing something, up to 5 days back. A file only counts when it holds rows for the day, and a race is only marked done (`file_done_at`) once the win file matched one of its runners; until 18 Dec 2026 a day was marked done whenever both files downloaded. Run the workflow with a day to fetch that day's files again, history included.
 2. `history.py` adds yesterday to the model's history in Storage (`model/history`): the same parsing as the research code, from those raw files. A day is redone each morning until all its races and Betfair's file are in.
-3. `settle.py` settles every pick whose result is in, in `horse_bets` and the replay's `horse_replay`.
+3. `settle.py` settles every pick whose result is in, in `horse_bets` and the replay's `horse_replay`. Betfair SP is the Edge Function's same-day one, or when that's missing, the daily file's (`bf_file_bsp`). A pick settled without one is settled again once there is one. Until 18 Dec 2026 the daily file's was never used, so 14 and 16 Dec showed no Betfair SP.
 
 **During the day**, every 30 minutes, the same workflow with "today" fetches Sporting Life's results for today's
 races that went off at least 10 minutes ago, then settles. pg_cron only starts it while one of those races still has
@@ -80,7 +80,7 @@ the results call non-runners are left to the snapshot's prices), its going is th
 history is what `days.json` says the history had at 09:33.
 
 **On the page** (Prices tab): "Best pick time", one row per snapshot time since 14 Dec, with bets, won, placed,
-staked, P/L at bet365 BOG and at SP, the worst losing run, and the difference against 09:30 over the same days.
+staked, P/L at bet365 BOG and at SP, the biggest drop from a high, and the difference against 09:30 over the same days.
 "Pick overlap" splits that difference into the horses both picked (different prices) and the horses only one
 picked. Then any day's picks, snapshot by snapshot.
 
