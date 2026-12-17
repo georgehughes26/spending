@@ -27,14 +27,14 @@ function BetRow({ bet, onEdit }) {
     <button
       type="button"
       onClick={() => onEdit(bet)}
-      className="gh-row flex w-full cursor-pointer items-center gap-3 border-t border-[#1A1D24] px-4 py-3 text-left md:gap-4 md:px-6"
+      className="gh-row flex w-full cursor-pointer items-center gap-3 border-t border-gh-divider px-4 py-3 text-left md:gap-4 md:px-6"
     >
       <span className="w-[52px] shrink-0 md:w-[64px]">
         <StatusPill tone={pill.tone}>{pill.text}</StatusPill>
       </span>
       <span className="min-w-0 flex-1">
         <span className="line-clamp-2 text-[15px] font-semibold break-words">{bet.name}</span>
-        <span className="mt-0.5 block truncate text-[13px] text-[#9BA1AE]">
+        <span className="mt-0.5 block truncate text-[13px] text-gh-muted">
           {bet.sport}
           <span className="md:hidden">
             {' · '}
@@ -42,14 +42,14 @@ function BetRow({ bet, onEdit }) {
           </span>
         </span>
       </span>
-      <span className="gh-num hidden w-[84px] shrink-0 text-right text-[#C9CEDA] md:block">{oddsText ?? '—'}</span>
-      <span className="gh-num hidden w-[84px] shrink-0 text-right text-[#C9CEDA] md:block">{gbp(bet.stake)}</span>
-      <span className="gh-num hidden w-[84px] shrink-0 text-right text-[#C9CEDA] md:block">{gbp(bet.returns)}</span>
+      <span className="gh-num hidden w-[84px] shrink-0 text-right text-gh-soft md:block">{oddsText ?? '—'}</span>
+      <span className="gh-num hidden w-[84px] shrink-0 text-right text-gh-soft md:block">{gbp(bet.stake)}</span>
+      <span className="gh-num hidden w-[84px] shrink-0 text-right text-gh-soft md:block">{gbp(bet.returns)}</span>
       <span className="w-[76px] shrink-0 text-right md:w-[90px]">
         <span className="gh-num block font-semibold" style={{ color: plTone(profit) }}>{plText(profit)}</span>
-        {oddsText && <span className="gh-num mt-0.5 block truncate text-xs text-[#9BA1AE] md:hidden">{oddsText}</span>}
+        {oddsText && <span className="gh-num mt-0.5 block truncate text-xs text-gh-muted md:hidden">{oddsText}</span>}
       </span>
-      <span className="w-7 shrink-0 text-right text-[13px] font-semibold text-[#8EA2FF] md:w-9">Edit</span>
+      <span className="w-7 shrink-0 text-right text-[13px] font-semibold text-gh-accent md:w-9">Edit</span>
     </button>
   )
 }
@@ -62,8 +62,8 @@ export default function HistoryCard({ bets, onAdd, onEdit }) {
   return (
     <Panel className="py-2">
       <div className="flex flex-wrap items-center gap-3 px-4 py-3.5 md:px-6">
-        <h2 className="gh-display text-xl font-semibold">Settled bets</h2>
-        <span className="text-[13px] text-[#9BA1AE]">{countBets(bets.length)}</span>
+        <h2 className="gh-display text-[26px] leading-none font-extrabold">Settled bets</h2>
+        <span className="text-[13px] text-gh-muted">{countBets(bets.length)}</span>
         <SmallButton className="ml-auto" onClick={onAdd}>Add bet</SmallButton>
       </div>
       <ColumnHeads>
@@ -77,7 +77,7 @@ export default function HistoryCard({ bets, onAdd, onEdit }) {
       </ColumnHeads>
       {visible.map((day) => (
         <section key={day.date} aria-label={`${weekday(day.date)} ${dayMonth(day.date)}`}>
-          <h3 className="flex items-baseline gap-3 border-t border-[#1A1D24] px-4 pt-[18px] pb-2 text-xs font-semibold tracking-[0.08em] text-[#9BA1AE] uppercase md:px-6">
+          <h3 className="flex items-baseline gap-3 border-t border-gh-divider px-4 pt-[18px] pb-2 text-xs font-semibold tracking-[0.08em] text-gh-muted uppercase md:px-6">
             <span>
               {weekday(day.date)} {dayMonth(day.date)} · {countBets(day.bets.length)}
             </span>
@@ -89,7 +89,7 @@ export default function HistoryCard({ bets, onAdd, onEdit }) {
         </section>
       ))}
       {visible.length < days.length && (
-        <div className="border-t border-[#1A1D24] px-4 py-3.5 md:px-6">
+        <div className="border-t border-gh-divider px-4 py-3.5 md:px-6">
           <SmallButton onClick={() => setShown((n) => n + PAGE)}>Show more</SmallButton>
         </div>
       )}

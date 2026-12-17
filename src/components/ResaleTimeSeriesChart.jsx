@@ -2,7 +2,7 @@ import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Too
 import Card from './Card'
 import { formatGBP } from '../utils/format'
 import { Segmented } from './greyhounds/ui'
-import { chartTheme as t, tick } from './health/chartTheme'
+import { resaleTheme as t, tick } from './health/chartTheme'
 
 const GRANULARITIES = [
   { value: 'week', label: 'Week' },
@@ -21,7 +21,7 @@ function BarValueLabel({ x, y, width, height, value }) {
   const bottom = Math.max(y, y + height)
   const labelY = positive ? top - 8 : bottom + 14
   return (
-    <text x={x + width / 2} y={labelY} textAnchor="middle" fontSize={11} fontWeight={600} fontFamily="'JetBrains Mono', ui-monospace, monospace" fill={positive ? t.ink : t.missed}>
+    <text x={x + width / 2} y={labelY} textAnchor="middle" fontSize={11} fontWeight={600} fontFamily="'Sofia Sans', ui-sans-serif, sans-serif" fill={positive ? t.ink : t.missed}>
       {label}
     </text>
   )

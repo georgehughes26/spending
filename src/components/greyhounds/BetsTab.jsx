@@ -9,6 +9,7 @@ import {
   ColumnHeads,
   Panel,
   PillButton,
+  Plate,
   Segmented,
   StakePill,
   StatusPill,
@@ -80,7 +81,7 @@ function ProfitChart({ points, ghost, xLabels, label }) {
 
   return (
     <div className="mt-5">
-      <div className="gh-num h-[22px] truncate text-[13px] text-[#C9CEDA]" aria-live="polite">
+      <div className="gh-num h-[22px] truncate text-[13px] text-gh-soft" aria-live="polite">
         {at && (
           <>
             {at.label} · {pl(at.v)}<span className="max-sm:hidden"> running</span> total
@@ -98,20 +99,20 @@ function ProfitChart({ points, ghost, xLabels, label }) {
           onPointerDown={pick}
           onPointerLeave={() => setHover(null)}
         >
-          <line x1="0" x2={W} y1={Y(0)} y2={Y(0)} stroke="#2A2E38" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
-          {area && <path d={area} fill="rgb(142 162 255 / 0.10)" />}
-          {ghost && n > 1 && <path d={path(ghost)} fill="none" stroke="#3A3F4C" strokeWidth="2" vectorEffect="non-scaling-stroke" />}
+          <line x1="0" x2={W} y1={Y(0)} y2={Y(0)} stroke="#2A3550" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
+          {area && <path d={area} fill="rgb(255 122 69 / 0.10)" />}
+          {ghost && n > 1 && <path d={path(ghost)} fill="none" stroke="#3A4664" strokeWidth="2" vectorEffect="non-scaling-stroke" />}
           {n > 1 && <path d={line} fill="none" stroke={C.accent} strokeWidth="2.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />}
         </svg>
         {at && (
           <span
-            className="pointer-events-none absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#111318]"
+            className="pointer-events-none absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-gh-panel"
             style={{ left: `${(X(h) / W) * 100}%`, top: `${(Y(at.v) / H) * 100}%`, background: C.accent }}
             aria-hidden="true"
           />
         )}
       </div>
-      <div className="mt-2 flex justify-between text-xs text-[#6E7584]">
+      <div className="mt-2 flex justify-between text-xs text-gh-faint">
         {xLabels.map((x, i) => <span key={i}>{x}</span>)}
       </div>
     </div>
@@ -217,19 +218,19 @@ function Headline({ bets, test, liveStart, period, setPeriod, measure, setMeasur
 
       <div className="mt-6">
         <div className="min-w-0">
-          <div className="text-[13px] text-[#9BA1AE]">{caption}</div>
+          <div className="text-[13px] text-gh-muted">{caption}</div>
           <div
-            className="gh-num mt-1.5 text-[44px] leading-[1.05] font-semibold tracking-[-0.03em] sm:text-[56px]"
+            className="gh-figure mt-1.5 text-[58px] leading-[1.05] font-extrabold tracking-[-0.005em] sm:text-[72px]"
             style={{ color: value == null ? C.text : plColor(value) }}
           >
             {pl(value ?? 0)}
           </div>
-          {note && <div className="mt-1.5 text-xs text-[#9BA1AE]">{note}</div>}
+          {note && <div className="mt-1.5 text-xs text-gh-muted">{note}</div>}
         </div>
         <dl className="mt-5 grid grid-cols-2 gap-x-7 gap-y-4 sm:flex sm:flex-wrap">
           {stats.map(([k, v]) => (
             <div key={k}>
-              <dt className="text-xs text-[#9BA1AE]">{k}</dt>
+              <dt className="text-xs text-gh-muted">{k}</dt>
               <dd className="gh-num mt-1 text-xl font-semibold">{v}</dd>
             </div>
           ))}
@@ -255,39 +256,39 @@ function NextBetCard({ bets, today }) {
     const cd = `${Math.floor(secs / 3600)}h ${String(Math.floor(secs / 60) % 60).padStart(2, '0')}m ${String(secs % 60).padStart(2, '0')}s`
     body = (
       <>
-        <div className="gh-num mt-2.5 text-[40px] leading-tight font-semibold tracking-[-0.02em]" role="timer" aria-label={`Next bet in ${cd}`}>
+        <div className="gh-figure mt-2 text-[64px] leading-[0.95]" role="timer" aria-label={`Next bet in ${cd}`}>
           {cd}
         </div>
         <div className="mt-3.5 flex items-center gap-2.5">
           <Trap trap={next.trap} />
           <div className="min-w-0">
             <div className="truncate text-base font-semibold">{next.dog}</div>
-            <div className="text-[13px] text-[#9BA1AE]">
+            <div className="text-[13px] text-gh-muted">
               <span className="gh-num">{raceTime(next)}</span> {next.track} · {stake(next.stake)}
             </div>
           </div>
         </div>
-        <div className="mt-[18px] flex justify-between border-t border-[#2A3150] pt-3.5 text-[13px]">
-          <span className="text-[#9BA1AE]">bet365</span>
-          <span className={`gh-num font-semibold ${next.b365 == null ? 'text-[#9BA1AE]' : ''}`}>{firstPrice(next) ?? 'not priced yet'}</span>
+        <div className="mt-[18px] flex justify-between border-t border-gh-line pt-3.5 text-[13px]">
+          <span className="text-gh-muted">bet365</span>
+          <span className={`gh-num font-semibold ${next.b365 == null ? 'text-gh-muted' : ''}`}>{firstPrice(next) ?? 'not priced yet'}</span>
         </div>
       </>
     )
   } else {
     body = (
-      <p className="mt-3 text-base font-semibold text-[#E8EAF0]">
+      <p className="mt-3 text-base font-semibold text-gh-ink">
         {anyToday ? "All of today's bets have run." : 'No bets yet today.'}
-        <span className="mt-1 block text-[13px] font-normal text-[#9BA1AE]">
+        <span className="mt-1 block text-[13px] font-normal text-gh-muted">
           {anyToday ? 'Tomorrow’s picks come from about 9am.' : 'The picks come from about 9am.'}
         </span>
       </p>
     )
   }
   return (
-    <section className="rounded-2xl border border-[#2A3150] bg-[linear-gradient(160deg,#1A1F33_0%,#111318_70%)] p-[22px]">
+    <Plate className="p-[22px]">
       <CardLabel tone="accent">Next bet</CardLabel>
       {body}
-    </section>
+    </Plate>
   )
 }
 
@@ -301,18 +302,18 @@ function TodayCard({ bets, today, onMoney, onSize }) {
     <Panel className="p-[22px]">
       <CardLabel>Today</CardLabel>
       <div className="mt-3.5 grid grid-cols-3 gap-3">
-        <div><div className="gh-num text-[22px] font-semibold">{count(list.length)}</div><div className="text-xs text-[#9BA1AE]">bets</div></div>
-        <div><div className="gh-num text-[22px] font-semibold">{on ? stake(staked) : count(staked)}</div><div className="text-xs text-[#9BA1AE]">{on ? 'staked' : 'units'}</div></div>
-        <div><div className="gh-num text-[22px] font-semibold">{priced}/{list.length}</div><div className="text-xs text-[#9BA1AE]">priced</div></div>
+        <div><div className="gh-num text-[22px] font-semibold">{count(list.length)}</div><div className="text-xs text-gh-muted">bets</div></div>
+        <div><div className="gh-num text-[22px] font-semibold">{on ? stake(staked) : count(staked)}</div><div className="text-xs text-gh-muted">{on ? 'staked' : 'units'}</div></div>
+        <div><div className="gh-num text-[22px] font-semibold">{priced}/{list.length}</div><div className="text-xs text-gh-muted">priced</div></div>
       </div>
-      <div className="mt-[18px] flex items-center justify-between gap-3 border-t border-[#1E2129] pt-3.5 text-[13px] text-[#9BA1AE]">
+      <div className="mt-[18px] flex items-center justify-between gap-3 border-t border-gh-line pt-3.5 text-[13px] text-gh-muted">
         <span id="gh-money-label">Show in £ at</span>
         <PillButton on={on} onClick={() => onMoney(!on)} aria-describedby="gh-money-label">
           {on ? `£${size.toLocaleString('en-GB')} a unit · on` : 'Units · off'}
         </PillButton>
       </div>
       {on && (
-        <label className="mt-3 flex items-center justify-between gap-3 text-[13px] text-[#9BA1AE]">
+        <label className="mt-3 flex items-center justify-between gap-3 text-[13px] text-gh-muted">
           £ a unit
           <input
             type="number"
@@ -325,7 +326,7 @@ function TodayCard({ bets, today, onMoney, onSize }) {
               const v = Number(e.target.value)
               if (v > 0) onSize(v)
             }}
-            className="gh-num min-h-9 w-24 rounded-lg border border-[#262A34] bg-[#0A0B0E] px-2.5 text-right text-[13px] text-[#E8EAF0] outline-none focus:border-[#8EA2FF]"
+            className="gh-num min-h-9 w-24 rounded-lg border border-gh-edge bg-gh-field px-2.5 text-right text-[13px] text-gh-ink outline-none focus:border-gh-accent"
           />
         </label>
       )}
@@ -354,7 +355,7 @@ function BetRow({ bet, now, plKey }) {
     ['Stake', on ? stake(bet.stake) : `${bet.stake} unit${Number(bet.stake) === 1 ? '' : 's'}`],
   ]
   return (
-    <div className="border-t border-[#1A1D24]">
+    <div className="border-t border-gh-divider">
       <button
         type="button"
         aria-expanded={open}
@@ -366,7 +367,7 @@ function BetRow({ bet, now, plKey }) {
         <Trap trap={bet.trap} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[15px] font-semibold">{bet.dog}</span>
-          <span className="mt-0.5 block truncate text-[13px] text-[#9BA1AE]">{raceLine(bet)}</span>
+          <span className="mt-0.5 block truncate text-[13px] text-gh-muted">{raceLine(bet)}</span>
         </span>
         <span className="order-1 shrink-0 md:hidden">
           <StatusPill tone={pill.tone}>{pill.text}</StatusPill>
@@ -375,11 +376,11 @@ function BetRow({ bet, now, plKey }) {
         <ChanceBar chance={bet.chance} stake={bet.stake} className={`${cell} w-16 shrink-0 md:w-[120px]`} />
         <span className={`${cell} shrink-0 md:w-14 md:text-center`}><StakePill stake={bet.stake} /></span>
         <span className={`${cell} gh-num shrink-0 md:w-[110px] md:text-right`}>
-          <span className="font-[Inter,ui-sans-serif,sans-serif] text-xs text-[#6E7584] md:hidden">bet365 </span>
+          <span className="font-sans text-xs text-gh-faint md:hidden">bet365 </span>
           {first ?? '—'}
         </span>
         <span className={`${cell} gh-num shrink-0 md:w-[104px] md:text-right`}>
-          <span className="font-[Inter,ui-sans-serif,sans-serif] text-xs text-[#6E7584] md:hidden">SP </span>
+          <span className="font-sans text-xs text-gh-faint md:hidden">SP </span>
           {sp ?? '—'}
         </span>
         <span className="hidden w-[90px] shrink-0 text-right md:inline-block">
@@ -393,19 +394,19 @@ function BetRow({ bet, now, plKey }) {
         <div id={id} className="px-4 pb-[18px] md:pr-6 md:pl-[88px]">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             {detail.map(([k, v]) => (
-              <div key={k} className="min-w-0 rounded-[10px] border border-[#1E2129] bg-[#0D0F13] p-3">
-                <div className="text-xs text-[#9BA1AE]">{k}</div>
+              <div key={k} className="min-w-0 rounded-[10px] border border-gh-line bg-gh-inset p-3">
+                <div className="text-xs text-gh-muted">{k}</div>
                 <div className="gh-num mt-1 font-semibold break-words">{v}</div>
               </div>
             ))}
           </div>
           {nonRunner && (
-            <p className="mt-2.5 text-xs text-[#9BA1AE]">
+            <p className="mt-2.5 text-xs text-gh-muted">
               Void: {bet.dog} didn’t run, so the stake comes back. A reserve running from its trap doesn’t count, win or lose.
             </p>
           )}
           {provisional && (
-            <p className="mt-2.5 text-xs text-[#9BA1AE]">
+            <p className="mt-2.5 text-xs text-gh-muted">
               Provisional: the result and SP are bet365’s from the day. GBGB’s official result replaces them the next morning.
             </p>
           )}
@@ -439,7 +440,7 @@ function DayBetsCard({ bets, today, now, plKey, plLabel }) {
   return (
     <Panel className="py-2">
       <div className="flex flex-wrap items-center gap-3 px-4 py-3.5 md:px-6">
-        <h2 className="gh-display text-xl font-semibold">{!day || day === today ? 'Today’s bets' : dayName(day)}</h2>
+        <h2 className="gh-display text-[26px] leading-none font-extrabold">{!day || day === today ? 'Today’s bets' : dayName(day)}</h2>
         {days.length > 0 && (
           <div className="ml-auto flex flex-wrap gap-1.5" role="group" aria-label="Day">
             {days.slice(0, DAY_CHIPS).map((d) => (
@@ -451,7 +452,7 @@ function DayBetsCard({ bets, today, now, plKey, plLabel }) {
                 value={older.includes(day) ? day : ''}
                 onChange={(e) => e.target.value && setPicked(e.target.value)}
                 className={`min-h-9 cursor-pointer rounded-lg border bg-transparent px-2.5 text-[13px] font-semibold outline-none ${
-                  older.includes(day) ? 'border-[#3A3F4C] bg-[#1A1D24] text-[#E8EAF0]' : 'border-[#1E2129] text-[#9BA1AE]'
+                  older.includes(day) ? 'border-[#3A4664] bg-gh-divider text-gh-ink' : 'border-gh-line text-gh-muted'
                 }`}
               >
                 <option value="">Earlier</option>
@@ -463,7 +464,7 @@ function DayBetsCard({ bets, today, now, plKey, plLabel }) {
       </div>
 
       {list.length === 0 ? (
-        <p className="border-t border-[#1A1D24] px-4 py-5 text-sm text-[#9BA1AE] md:px-6">No bets yet today. The picks come from about 9am.</p>
+        <p className="border-t border-gh-divider px-4 py-5 text-sm text-gh-muted md:px-6">No bets yet today. The picks come from about 9am.</p>
       ) : (
         <>
           <div className="flex flex-wrap gap-2.5 px-4 pb-4 md:px-6">
@@ -488,7 +489,7 @@ function DayBetsCard({ bets, today, now, plKey, plLabel }) {
           {toRun.map((b) => <BetRow key={b.race_id} bet={b} now={now} plKey={plKey} />)}
           {done.length > 0 && (
             <>
-              <h3 className="border-t border-[#1A1D24] px-4 pt-[18px] pb-2 text-xs font-semibold tracking-[0.08em] text-[#9BA1AE] uppercase md:px-6">
+              <h3 className="border-t border-gh-divider px-4 pt-[18px] pb-2 text-xs font-semibold tracking-[0.08em] text-gh-muted uppercase md:px-6">
                 Settled · {done.length}
               </h3>
               {done.map((b) => <BetRow key={b.race_id} bet={b} now={now} plKey={plKey} />)}
@@ -508,12 +509,12 @@ export default function BetsTab({ bets, error, today, now, liveStart, test, onMo
 
   if (error) {
     return (
-      <p className="text-sm text-[#FF7A7A]">
+      <p className="text-sm text-gh-red">
         Couldn't load the bets: {error}. If this says gh_bets is missing, run supabase/migration_greyhounds.sql in the Supabase SQL Editor.
       </p>
     )
   }
-  if (!bets) return <p className="text-sm text-[#9BA1AE]">Loading the bets…</p>
+  if (!bets) return <p className="text-sm text-gh-muted">Loading the bets…</p>
 
   return (
     <div className="flex flex-col gap-5">

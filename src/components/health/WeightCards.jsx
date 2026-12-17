@@ -1,7 +1,7 @@
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Panel } from '../greyhounds/ui'
 import { dayMonth, longDay, weekday } from '../../lib/health/dates'
-import { chartTheme as T, niceTicks, tick } from './chartTheme'
+import { healthTheme as T, niceTicks, tick } from './chartTheme'
 import { Legend, TooltipBox } from './parts'
 import { Note, Title } from './look'
 
@@ -10,23 +10,23 @@ const kg = (n) => `${n.toFixed(1)} kg`
 function Figure({ label, value, note }) {
   return (
     <div className="min-w-0">
-      <dt className="text-xs text-[#9BA1AE]">{label}</dt>
+      <dt className="text-xs text-gh-muted">{label}</dt>
       <dd className="gh-num mt-1 text-base font-semibold sm:text-xl">{value}</dd>
-      {note && <dd className="mt-0.5 text-xs leading-snug text-[#6E7584]">{note}</dd>}
+      {note && <dd className="mt-0.5 text-xs leading-snug text-gh-faint">{note}</dd>}
     </div>
   )
 }
 
 // The 7-day average, big, and how it's going against the plan.
 function Headline({ summary, settings, waist }) {
-  if (!summary) return <p className="mt-5 text-sm text-[#9BA1AE]">No weigh-ins yet.</p>
+  if (!summary) return <p className="mt-5 text-sm text-gh-muted">No weigh-ins yet.</p>
   const { average, lost, toGo, change, pace, latest, soonest, latestArrival } = summary
   const planText = `${Number(settings.pace_min)} to ${Number(settings.pace_max)} kg a week`
   return (
     <div className="mt-5">
-      <div className="text-[13px] text-[#9BA1AE]">7-day average</div>
-      <div className="gh-num mt-1.5 text-[44px] leading-[1.05] font-semibold tracking-[-0.03em] sm:text-[56px]">{kg(average)}</div>
-      <div className="mt-1.5 text-[13px] text-[#C9CEDA]">
+      <div className="text-[13px] text-gh-muted">7-day average</div>
+      <div className="gh-figure mt-1.5 text-[58px] leading-[1.05] font-extrabold tracking-[-0.005em] sm:text-[72px]">{kg(average)}</div>
+      <div className="mt-1.5 text-[13px] text-gh-soft">
         {lost >= 0 ? 'Down' : 'Up'} <span className="gh-num">{kg(Math.abs(lost))}</span> since {dayMonth(settings.start_date)}
       </div>
       <dl className="mt-5 grid grid-cols-2 gap-x-5 gap-y-4 sm:flex sm:flex-wrap sm:gap-x-8">
@@ -72,11 +72,11 @@ function WeightChart({ series, settings, wholePlan }) {
   const goal = Number(settings.goal_weight)
 
   return (
-    <div className="mt-6 flex flex-1 flex-col border-t border-[#1A1D24] pt-5">
+    <div className="mt-6 flex flex-1 flex-col border-t border-gh-divider pt-5">
       <h3 className="text-[15px] font-semibold">Weight against plan</h3>
       <Note>Dots are weigh-ins. The shaded path is where losing {Number(settings.pace_min)} to {Number(settings.pace_max)} kg a week would take you.</Note>
       {!hasData ? (
-        <p className="text-sm text-[#9BA1AE]">No weigh-ins for this week yet.</p>
+        <p className="text-sm text-gh-muted">No weigh-ins for this week yet.</p>
       ) : (
         <>
           <div className="relative min-h-64 flex-1">

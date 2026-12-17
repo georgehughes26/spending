@@ -10,7 +10,7 @@ import { formatDDMM, formatGBP, formatMonthYear } from '../utils/format'
 const STATUS_STYLES = {
   purchased: 'bg-gh-hover text-gh-muted',
   listed: 'bg-gh-amber/12 text-gh-amber',
-  sold: 'bg-gh-accent/12 text-gh-accent-soft',
+  sold: 'bg-gh-ink/12 text-gh-ink',
   completed: 'bg-gh-green/12 text-gh-green',
 }
 const STATUS_LABELS = { purchased: 'Purchased', listed: 'Listed', sold: 'Sold', completed: 'Completed' }
@@ -75,7 +75,7 @@ export default function ResaleDetailModal({ item, onClose, onUpdate, onDelete, o
   return (
     <AnimatePresence>
       <motion.div
-        className="fixed inset-0 z-40 flex items-end justify-center bg-[rgb(5_6_8/0.72)] p-0 sm:items-center sm:p-6"
+        className="fixed inset-0 z-40 flex items-end justify-center bg-[rgb(4_7_15/0.74)] p-0 sm:items-center sm:p-6"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
@@ -91,7 +91,7 @@ export default function ResaleDetailModal({ item, onClose, onUpdate, onDelete, o
         >
           <div className="mb-4 flex items-start justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="gh-display text-xl font-semibold">{item.name}</h3>
+              <h3 className="gh-display text-[26px] leading-none font-extrabold">{item.name}</h3>
               <span className={`rounded-full px-2.5 py-[5px] text-xs font-semibold ${STATUS_STYLES[item.status]}`}>
                 {STATUS_LABELS[item.status]}
               </span>

@@ -1,42 +1,93 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Sofia+Sans:wght@400;500;600;700;800&family=Sofia+Sans+Extra+Condensed:wght@700;800;900&display=swap');
 @import "tailwindcss";
 
-/* The app's look, first made for the Greyhounds page (GREYHOUNDS_UI_HANDOVER.md) and now used by every page.
-   The same colours are in src/utils/colors.js and src/components/greyhounds/ui.jsx (C), for charts and inline
-   styles. Change them together. */
+/* The app's look, "Matchday" (chosen 2026-12-17): floodlit navy, warm cream text, condensed shirt-number type for
+   headings and big figures, and one kit colour per area of the app. The same colours are in src/utils/colors.js,
+   src/components/greyhounds/ui.jsx (C) and src/components/health/chartTheme.js, for charts and inline styles.
+   Change them together. */
 @theme {
-  --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  --font-display: 'Space Grotesk', Inter, ui-sans-serif, sans-serif;
+  --font-sans: 'Sofia Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Sofia Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Sofia Sans Extra Condensed', 'Sofia Sans', ui-sans-serif, sans-serif;
 
-  --color-gh-page: #0a0b0e;
-  --color-gh-panel: #111318;    /* cards */
-  --color-gh-inset: #0d0f13;    /* boxes inside a card */
-  --color-gh-field: #0a0b0e;    /* inputs */
-  --color-gh-hover: #171a21;
-  --color-gh-line: #1e2129;     /* card edges */
-  --color-gh-divider: #1a1d24;  /* lines between rows */
-  --color-gh-edge: #262a34;     /* the outline of a button or input */
-  --color-gh-ink: #e8eaf0;      /* text */
-  --color-gh-soft: #c9ceda;
-  --color-gh-muted: #9ba1ae;    /* labels and notes */
-  --color-gh-faint: #6e7584;
-  --color-gh-accent: #8ea2ff;   /* periwinkle: the main action, what's selected */
-  --color-gh-accent-soft: #b4c1ff;
-  --color-gh-green: #3ddc97;    /* a profit, a target hit */
-  --color-gh-red: #ff7a7a;      /* a loss, a target missed, an error */
+  --color-gh-page: #0a0f1c;
+  --color-gh-panel: #111829;    /* cards */
+  --color-gh-inset: #0d1324;    /* boxes inside a card */
+  --color-gh-field: #0a0f1c;    /* inputs */
+  --color-gh-hover: #18213a;
+  --color-gh-line: #222c44;     /* card edges */
+  --color-gh-divider: #1b2439;  /* lines between rows */
+  --color-gh-edge: #2e3a58;     /* the outline of a button or input */
+  --color-gh-ink: #f4eee2;      /* text: warm cream */
+  --color-gh-soft: #d8d3c8;
+  --color-gh-muted: #a6aec2;    /* labels and notes */
+  --color-gh-faint: #7c85a0;
+  /* The area's kit colour: the main action, what's selected, the measure in charts, the plate behind the main
+     number. Set per area below; sky blue (Money) is the default. */
+  --color-gh-accent: #59b7ff;
+  --color-gh-accent-soft: #9ad2ff;
+  --color-gh-on-accent: #0a0f1c; /* text on a kit-colour plate or button */
+  --color-gh-green: #46d39a;    /* a profit, a target hit */
+  --color-gh-red: #ff6470;      /* a loss, a target missed, an error */
   --color-gh-amber: #f5b841;    /* a warning, something to do */
+
+  /* The four kit colours, for places that show every area at once (the menu, the wordmark). */
+  --color-area-money: #59b7ff;
+  --color-area-resale: #f3b63f;
+  --color-area-health: #b794ff;
+  --color-area-betting: #ff7a45;
 }
 
-/* Numbers and measurements: monospaced, so columns line up. */
+/* Each area of the app wears its own kit colour. App.jsx sets data-area on the page; the menu sets it per item. */
+[data-area='money'] { --color-gh-accent: #59b7ff; --color-gh-accent-soft: #9ad2ff; }
+[data-area='resale'] { --color-gh-accent: #f3b63f; --color-gh-accent-soft: #f8cf7a; }
+[data-area='health'] { --color-gh-accent: #b794ff; --color-gh-accent-soft: #d2bdff; }
+[data-area='betting'] { --color-gh-accent: #ff7a45; --color-gh-accent-soft: #ffa47f; }
+
+/* Numbers in text and tables: lined up in columns (tabular figures), in the text face. */
 @utility gh-num {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
-/* Page and card headings. */
+/* Headings: condensed capitals, like a matchday programme. */
 @utility gh-display {
   font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.005em;
+}
+
+/* The big figures: set like shirt numbers. */
+@utility gh-figure {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  letter-spacing: -0.005em;
+}
+
+/* A plate: the area's kit colour behind the page's main number, with navy text, like a shirt number on a kit.
+   Everything inside reads its colours from here, so the usual text, line and button styles turn navy on it. A
+   profit or loss on a plate is told by its sign and words, not green or red. */
+@utility gh-plate {
+  --plate: var(--color-gh-accent);
+  background: var(--plate);
+  color: #0a0f1c;
+  & * {
+    --color-gh-ink: #0a0f1c;
+    --color-gh-soft: rgb(10 15 28 / 0.88);
+    --color-gh-muted: rgb(10 15 28 / 0.76);
+    --color-gh-faint: rgb(10 15 28 / 0.66);
+    --color-gh-divider: rgb(10 15 28 / 0.18);
+    --color-gh-line: rgb(10 15 28 / 0.22);
+    --color-gh-edge: rgb(10 15 28 / 0.36);
+    --color-gh-hover: rgb(10 15 28 / 0.10);
+    --color-gh-field: rgb(10 15 28 / 0.10);
+    --color-gh-inset: rgb(10 15 28 / 0.08);
+    --color-gh-green: #0a0f1c;
+    --color-gh-red: #0a0f1c;
+    --color-gh-accent: #0a0f1c;
+    --color-gh-accent-soft: #0a0f1c;
+    --color-gh-on-accent: var(--plate);
+  }
 }
 
 /* A list row that lights up under the pointer. */
@@ -74,8 +125,16 @@
   }
 
   ::selection {
-    background: rgb(142 162 255 / 0.35);
-    color: #fff;
+    background: color-mix(in oklab, var(--color-gh-accent) 40%, transparent);
+    color: var(--color-gh-ink);
+  }
+
+  html {
+    scrollbar-color: var(--color-gh-edge) var(--color-gh-page);
+  }
+
+  input, textarea {
+    caret-color: var(--color-gh-accent);
   }
 
   :focus-visible {

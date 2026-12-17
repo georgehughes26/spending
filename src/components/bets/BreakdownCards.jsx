@@ -8,10 +8,10 @@ const betNote = (bet) => bet && `${bet.name}, ${dayMonth(bet.bet_date)}`
 function Line({ label, value, note, color }) {
   return (
     <div className="flex items-baseline justify-between gap-3 py-2 text-[13px]">
-      <dt className="shrink-0 text-[#9BA1AE]">{label}</dt>
+      <dt className="shrink-0 text-gh-muted">{label}</dt>
       <dd className="min-w-0 text-right">
         <span className="gh-num font-semibold" style={{ color }}>{value}</span>
-        {note && <span className="block truncate text-xs text-[#6E7584]">{note}</span>}
+        {note && <span className="block truncate text-xs text-gh-faint">{note}</span>}
       </dd>
     </div>
   )
@@ -33,7 +33,7 @@ export function ResultsCard({ bets, summary }) {
         {parts.map((p) => (
           <div key={p.key}>
             <div className="gh-num text-[22px] font-semibold" style={{ color: p.count ? p.color : C.faint }}>{p.count}</div>
-            <div className="text-xs text-[#9BA1AE]">{p.label}</div>
+            <div className="text-xs text-gh-muted">{p.label}</div>
           </div>
         ))}
       </div>
@@ -41,7 +41,7 @@ export function ResultsCard({ bets, summary }) {
         {parts.filter((p) => p.count > 0).map((p) => <span key={p.key} style={{ flexGrow: p.count, background: p.color }} />)}
       </div>
 
-      <h3 className="mt-[18px] text-xs text-[#9BA1AE]">Last {last.length}, newest on the right</h3>
+      <h3 className="mt-[18px] text-xs text-gh-muted">Last {last.length}, newest on the right</h3>
       <ol className="mt-2 grid grid-cols-10 gap-1">
         {last.map((b) => {
           const r = resultOf(b)
@@ -49,7 +49,7 @@ export function ResultsCard({ bets, summary }) {
             <li
               key={b.id}
               title={`${b.name}: ${plText(profitOf(b))}`}
-              className={`flex h-7 items-center justify-center rounded-md text-[11px] font-bold ${TINT[b.result] ?? 'bg-[#171A21] text-[#9BA1AE]'}`}
+              className={`flex h-7 items-center justify-center rounded-md text-[11px] font-bold ${TINT[b.result] ?? 'bg-gh-hover text-gh-muted'}`}
             >
               <span aria-hidden="true">{r.short}</span>
               <span className="sr-only">{r.label}</span>
@@ -58,7 +58,7 @@ export function ResultsCard({ bets, summary }) {
         })}
       </ol>
 
-      <dl className="mt-[18px] border-t border-[#1E2129] pt-1">
+      <dl className="mt-[18px] border-t border-gh-line pt-1">
         <Line label="Biggest win" value={summary.best ? plText(profitOf(summary.best)) : '—'} note={betNote(summary.best)} color={summary.best ? C.green : C.faint} />
         <Line label="Biggest loss" value={summary.worst ? plText(profitOf(summary.worst)) : '—'} note={betNote(summary.worst)} color={summary.worst ? C.red : C.faint} />
         <Line label="Average stake" value={summary.averageStake == null ? '—' : gbp(summary.averageStake)} />
@@ -73,26 +73,26 @@ export function SportsCard({ sports }) {
   return (
     <Panel className="py-2">
       <div className="px-4 py-3.5 md:px-6">
-        <h2 className="gh-display text-xl font-semibold">By sport</h2>
-        <p className="mt-1 text-[13px] text-[#9BA1AE]">Best first. Profits go right of the line, losses left.</p>
+        <h2 className="gh-display text-[26px] leading-none font-extrabold">By sport</h2>
+        <p className="mt-1 text-[13px] text-gh-muted">Best first. Profits go right of the line, losses left.</p>
       </div>
       <ul>
         {sports.map((s) => {
           const half = (Math.abs(s.profit) / biggest) * 50
           return (
-            <li key={s.sport} className="border-t border-[#1A1D24] px-4 py-3.5 md:px-6">
+            <li key={s.sport} className="border-t border-gh-divider px-4 py-3.5 md:px-6">
               <div className="flex items-baseline justify-between gap-3">
                 <span className="truncate text-[15px] font-semibold">{s.sport}</span>
                 <span className="gh-num shrink-0 font-semibold" style={{ color: plTone(s.profit) }}>{plText(s.profit)}</span>
               </div>
-              <div className="relative mt-2 h-1.5 rounded-[3px] bg-[#1E2129]" aria-hidden="true">
+              <div className="relative mt-2 h-1.5 rounded-[3px] bg-gh-line" aria-hidden="true">
                 <span
                   className="absolute inset-y-0 block rounded-[3px]"
-                  style={{ width: `${half}%`, left: s.profit < 0 ? `${50 - half}%` : '50%', background: s.profit < 0 ? C.red : C.accent }}
+                  style={{ width: `${half}%`, left: s.profit < 0 ? `${50 - half}%` : '50%', background: s.profit < 0 ? C.red : C.green }}
                 />
-                <span className="absolute -inset-y-1 left-1/2 w-px bg-[#3A3F4C]" />
+                <span className="absolute -inset-y-1 left-1/2 w-px bg-[#3A4664]" />
               </div>
-              <div className="mt-2 text-xs text-[#9BA1AE]">
+              <div className="mt-2 text-xs text-gh-muted">
                 {countBets(s.bets)} · {s.won} won · <span className="gh-num">{gbp(s.staked)}</span> staked ·{' '}
                 <span className="gh-num">{plText(s.roi)}</span> per £100 staked
               </div>

@@ -13,7 +13,7 @@ export default function WhereItWentCard({ where, toSort, toSortLink = '/entry' }
     <Card title="Where it went" className="h-full">
       {toSort > 0 && (
         <Link to={toSortLink} className="mb-4 flex min-h-11 items-center justify-between gap-3 rounded-[10px] border border-gh-amber/35 bg-gh-amber/10 px-3 text-sm font-semibold text-gh-amber transition-colors duration-150 hover:bg-gh-amber/15">
-          {toSort} payment{toSort === 1 ? '' : 's'} to sort <span aria-hidden="true">→</span>
+          {toSort} payment{toSort === 1 ? '' : 's'} to sort <svg viewBox="0 0 20 20" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5" /></svg>
         </Link>
       )}
       {where.sortedCount === 0 ? (

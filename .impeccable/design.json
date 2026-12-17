@@ -1,0 +1,626 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-17T12:29:18.158Z",
+  "title": "Design System: George",
+  "extensions": {
+    "colorMeta": {
+      "floodlit-navy": {
+        "role": "neutral",
+        "displayName": "Floodlit Navy",
+        "canonical": "#0a0f1c",
+        "oklch": "oklch(17.1% 0.028 267.4)",
+        "tonalRamp": [
+          "oklch(15% 0.028 267.4)",
+          "oklch(26% 0.028 267.4)",
+          "oklch(37% 0.028 267.4)",
+          "oklch(48% 0.028 267.4)",
+          "oklch(60% 0.028 267.4)",
+          "oklch(71% 0.028 267.4)",
+          "oklch(83% 0.028 267.4)",
+          "oklch(95% 0.028 267.4)"
+        ]
+      },
+      "panel-navy": {
+        "role": "neutral",
+        "displayName": "Panel Navy",
+        "canonical": "#111829",
+        "oklch": "oklch(21.1% 0.035 266.4)",
+        "tonalRamp": [
+          "oklch(15% 0.035 266.4)",
+          "oklch(26% 0.035 266.4)",
+          "oklch(37% 0.035 266.4)",
+          "oklch(48% 0.035 266.4)",
+          "oklch(60% 0.035 266.4)",
+          "oklch(71% 0.035 266.4)",
+          "oklch(83% 0.035 266.4)",
+          "oklch(95% 0.035 266.4)"
+        ]
+      },
+      "inset-navy": {
+        "role": "neutral",
+        "displayName": "Inset Navy",
+        "canonical": "#0d1324",
+        "oklch": "oklch(19.1% 0.036 268.2)",
+        "tonalRamp": [
+          "oklch(15% 0.036 268.2)",
+          "oklch(26% 0.036 268.2)",
+          "oklch(37% 0.036 268.2)",
+          "oklch(48% 0.036 268.2)",
+          "oklch(60% 0.036 268.2)",
+          "oklch(71% 0.036 268.2)",
+          "oklch(83% 0.036 268.2)",
+          "oklch(95% 0.036 268.2)"
+        ]
+      },
+      "hover-navy": {
+        "role": "neutral",
+        "displayName": "Hover Navy",
+        "canonical": "#18213a",
+        "oklch": "oklch(25.3% 0.049 267.8)",
+        "tonalRamp": [
+          "oklch(15% 0.049 267.8)",
+          "oklch(26% 0.049 267.8)",
+          "oklch(37% 0.049 267.8)",
+          "oklch(48% 0.049 267.8)",
+          "oklch(60% 0.049 267.8)",
+          "oklch(71% 0.049 267.8)",
+          "oklch(83% 0.049 267.8)",
+          "oklch(95% 0.049 267.8)"
+        ]
+      },
+      "card-edge": {
+        "role": "neutral",
+        "displayName": "Card Edge",
+        "canonical": "#222c44",
+        "oklch": "oklch(29.6% 0.046 266.4)",
+        "tonalRamp": [
+          "oklch(15% 0.046 266.4)",
+          "oklch(26% 0.046 266.4)",
+          "oklch(37% 0.046 266.4)",
+          "oklch(48% 0.046 266.4)",
+          "oklch(60% 0.046 266.4)",
+          "oklch(71% 0.046 266.4)",
+          "oklch(83% 0.046 266.4)",
+          "oklch(95% 0.046 266.4)"
+        ]
+      },
+      "row-divider": {
+        "role": "neutral",
+        "displayName": "Row Divider",
+        "canonical": "#1b2439",
+        "oklch": "oklch(26.3% 0.042 265.9)",
+        "tonalRamp": [
+          "oklch(15% 0.042 265.9)",
+          "oklch(26% 0.042 265.9)",
+          "oklch(37% 0.042 265.9)",
+          "oklch(48% 0.042 265.9)",
+          "oklch(60% 0.042 265.9)",
+          "oklch(71% 0.042 265.9)",
+          "oklch(83% 0.042 265.9)",
+          "oklch(95% 0.042 265.9)"
+        ]
+      },
+      "control-edge": {
+        "role": "neutral",
+        "displayName": "Control Edge",
+        "canonical": "#2e3a58",
+        "oklch": "oklch(35.2% 0.055 266.9)",
+        "tonalRamp": [
+          "oklch(15% 0.055 266.9)",
+          "oklch(26% 0.055 266.9)",
+          "oklch(37% 0.055 266.9)",
+          "oklch(48% 0.055 266.9)",
+          "oklch(60% 0.055 266.9)",
+          "oklch(71% 0.055 266.9)",
+          "oklch(83% 0.055 266.9)",
+          "oklch(95% 0.055 266.9)"
+        ]
+      },
+      "cream-ink": {
+        "role": "neutral",
+        "displayName": "Cream Ink",
+        "canonical": "#f4eee2",
+        "oklch": "oklch(95.1% 0.017 84.6)",
+        "tonalRamp": [
+          "oklch(15% 0.017 84.6)",
+          "oklch(26% 0.017 84.6)",
+          "oklch(37% 0.017 84.6)",
+          "oklch(48% 0.017 84.6)",
+          "oklch(60% 0.017 84.6)",
+          "oklch(71% 0.017 84.6)",
+          "oklch(83% 0.017 84.6)",
+          "oklch(95% 0.017 84.6)"
+        ]
+      },
+      "soft-cream": {
+        "role": "neutral",
+        "displayName": "Soft Cream",
+        "canonical": "#d8d3c8",
+        "oklch": "oklch(86.8% 0.016 86.4)",
+        "tonalRamp": [
+          "oklch(15% 0.016 86.4)",
+          "oklch(26% 0.016 86.4)",
+          "oklch(37% 0.016 86.4)",
+          "oklch(48% 0.016 86.4)",
+          "oklch(60% 0.016 86.4)",
+          "oklch(71% 0.016 86.4)",
+          "oklch(83% 0.016 86.4)",
+          "oklch(95% 0.016 86.4)"
+        ]
+      },
+      "muted-slate": {
+        "role": "neutral",
+        "displayName": "Muted Slate",
+        "canonical": "#a6aec2",
+        "oklch": "oklch(75.1% 0.030 268.3)",
+        "tonalRamp": [
+          "oklch(15% 0.030 268.3)",
+          "oklch(26% 0.030 268.3)",
+          "oklch(37% 0.030 268.3)",
+          "oklch(48% 0.030 268.3)",
+          "oklch(60% 0.030 268.3)",
+          "oklch(71% 0.030 268.3)",
+          "oklch(83% 0.030 268.3)",
+          "oklch(95% 0.030 268.3)"
+        ]
+      },
+      "faint-slate": {
+        "role": "neutral",
+        "displayName": "Faint Slate",
+        "canonical": "#7c85a0",
+        "oklch": "oklch(61.9% 0.042 270.6)",
+        "tonalRamp": [
+          "oklch(15% 0.042 270.6)",
+          "oklch(26% 0.042 270.6)",
+          "oklch(37% 0.042 270.6)",
+          "oklch(48% 0.042 270.6)",
+          "oklch(60% 0.042 270.6)",
+          "oklch(71% 0.042 270.6)",
+          "oklch(83% 0.042 270.6)",
+          "oklch(95% 0.042 270.6)"
+        ]
+      },
+      "money-sky": {
+        "role": "primary",
+        "displayName": "Money Sky",
+        "canonical": "#59b7ff",
+        "oklch": "oklch(75.3% 0.137 244.3)",
+        "tonalRamp": [
+          "oklch(15% 0.137 244.3)",
+          "oklch(26% 0.137 244.3)",
+          "oklch(37% 0.137 244.3)",
+          "oklch(48% 0.137 244.3)",
+          "oklch(60% 0.137 244.3)",
+          "oklch(71% 0.137 244.3)",
+          "oklch(83% 0.137 244.3)",
+          "oklch(95% 0.137 244.3)"
+        ]
+      },
+      "money-sky-soft": {
+        "role": "primary",
+        "displayName": "Money Sky Soft",
+        "canonical": "#9ad2ff",
+        "oklch": "oklch(84.1% 0.086 243.2)",
+        "tonalRamp": [
+          "oklch(15% 0.086 243.2)",
+          "oklch(26% 0.086 243.2)",
+          "oklch(37% 0.086 243.2)",
+          "oklch(48% 0.086 243.2)",
+          "oklch(60% 0.086 243.2)",
+          "oklch(71% 0.086 243.2)",
+          "oklch(83% 0.086 243.2)",
+          "oklch(95% 0.086 243.2)"
+        ]
+      },
+      "resale-gold": {
+        "role": "secondary",
+        "displayName": "Resale Gold",
+        "canonical": "#f3b63f",
+        "oklch": "oklch(81.3% 0.147 80.1)",
+        "tonalRamp": [
+          "oklch(15% 0.147 80.1)",
+          "oklch(26% 0.147 80.1)",
+          "oklch(37% 0.147 80.1)",
+          "oklch(48% 0.147 80.1)",
+          "oklch(60% 0.147 80.1)",
+          "oklch(71% 0.147 80.1)",
+          "oklch(83% 0.147 80.1)",
+          "oklch(95% 0.147 80.1)"
+        ]
+      },
+      "resale-gold-soft": {
+        "role": "secondary",
+        "displayName": "Resale Gold Soft",
+        "canonical": "#f8cf7a",
+        "oklch": "oklch(87.2% 0.114 84.3)",
+        "tonalRamp": [
+          "oklch(15% 0.114 84.3)",
+          "oklch(26% 0.114 84.3)",
+          "oklch(37% 0.114 84.3)",
+          "oklch(48% 0.114 84.3)",
+          "oklch(60% 0.114 84.3)",
+          "oklch(71% 0.114 84.3)",
+          "oklch(83% 0.114 84.3)",
+          "oklch(95% 0.114 84.3)"
+        ]
+      },
+      "health-violet": {
+        "role": "secondary",
+        "displayName": "Health Violet",
+        "canonical": "#b794ff",
+        "oklch": "oklch(74.1% 0.154 297.6)",
+        "tonalRamp": [
+          "oklch(15% 0.154 297.6)",
+          "oklch(26% 0.154 297.6)",
+          "oklch(37% 0.154 297.6)",
+          "oklch(48% 0.154 297.6)",
+          "oklch(60% 0.154 297.6)",
+          "oklch(71% 0.154 297.6)",
+          "oklch(83% 0.154 297.6)",
+          "oklch(95% 0.154 297.6)"
+        ]
+      },
+      "health-violet-soft": {
+        "role": "secondary",
+        "displayName": "Health Violet Soft",
+        "canonical": "#d2bdff",
+        "oklch": "oklch(83.8% 0.093 299.0)",
+        "tonalRamp": [
+          "oklch(15% 0.093 299.0)",
+          "oklch(26% 0.093 299.0)",
+          "oklch(37% 0.093 299.0)",
+          "oklch(48% 0.093 299.0)",
+          "oklch(60% 0.093 299.0)",
+          "oklch(71% 0.093 299.0)",
+          "oklch(83% 0.093 299.0)",
+          "oklch(95% 0.093 299.0)"
+        ]
+      },
+      "betting-orange": {
+        "role": "secondary",
+        "displayName": "Betting Orange",
+        "canonical": "#ff7a45",
+        "oklch": "oklch(72.7% 0.176 41.2)",
+        "tonalRamp": [
+          "oklch(15% 0.160 41.2)",
+          "oklch(26% 0.160 41.2)",
+          "oklch(37% 0.160 41.2)",
+          "oklch(48% 0.160 41.2)",
+          "oklch(60% 0.160 41.2)",
+          "oklch(71% 0.160 41.2)",
+          "oklch(83% 0.160 41.2)",
+          "oklch(95% 0.160 41.2)"
+        ]
+      },
+      "betting-orange-soft": {
+        "role": "secondary",
+        "displayName": "Betting Orange Soft",
+        "canonical": "#ffa47f",
+        "oklch": "oklch(80.1% 0.120 42.8)",
+        "tonalRamp": [
+          "oklch(15% 0.120 42.8)",
+          "oklch(26% 0.120 42.8)",
+          "oklch(37% 0.120 42.8)",
+          "oklch(48% 0.120 42.8)",
+          "oklch(60% 0.120 42.8)",
+          "oklch(71% 0.120 42.8)",
+          "oklch(83% 0.120 42.8)",
+          "oklch(95% 0.120 42.8)"
+        ]
+      },
+      "profit-green": {
+        "role": "tertiary",
+        "displayName": "Profit Green",
+        "canonical": "#46d39a",
+        "oklch": "oklch(77.7% 0.146 162.3)",
+        "tonalRamp": [
+          "oklch(15% 0.146 162.3)",
+          "oklch(26% 0.146 162.3)",
+          "oklch(37% 0.146 162.3)",
+          "oklch(48% 0.146 162.3)",
+          "oklch(60% 0.146 162.3)",
+          "oklch(71% 0.146 162.3)",
+          "oklch(83% 0.146 162.3)",
+          "oklch(95% 0.146 162.3)"
+        ]
+      },
+      "loss-red": {
+        "role": "tertiary",
+        "displayName": "Loss Red",
+        "canonical": "#ff6470",
+        "oklch": "oklch(70.4% 0.189 18.8)",
+        "tonalRamp": [
+          "oklch(15% 0.160 18.8)",
+          "oklch(26% 0.160 18.8)",
+          "oklch(37% 0.160 18.8)",
+          "oklch(48% 0.160 18.8)",
+          "oklch(60% 0.160 18.8)",
+          "oklch(71% 0.160 18.8)",
+          "oklch(83% 0.160 18.8)",
+          "oklch(95% 0.160 18.8)"
+        ]
+      },
+      "todo-amber": {
+        "role": "tertiary",
+        "displayName": "Todo Amber",
+        "canonical": "#f5b841",
+        "oklch": "oklch(81.9% 0.147 80.3)",
+        "tonalRamp": [
+          "oklch(15% 0.147 80.3)",
+          "oklch(26% 0.147 80.3)",
+          "oklch(37% 0.147 80.3)",
+          "oklch(48% 0.147 80.3)",
+          "oklch(60% 0.147 80.3)",
+          "oklch(71% 0.147 80.3)",
+          "oklch(83% 0.147 80.3)",
+          "oklch(95% 0.147 80.3)"
+        ]
+      },
+      "trap-1-red": {
+        "role": "tertiary",
+        "displayName": "Trap 1 Red",
+        "canonical": "#e53935",
+        "oklch": "oklch(60.8% 0.209 27.0)",
+        "tonalRamp": [
+          "oklch(15% 0.160 27.0)",
+          "oklch(26% 0.160 27.0)",
+          "oklch(37% 0.160 27.0)",
+          "oklch(48% 0.160 27.0)",
+          "oklch(60% 0.160 27.0)",
+          "oklch(71% 0.160 27.0)",
+          "oklch(83% 0.160 27.0)",
+          "oklch(95% 0.160 27.0)"
+        ]
+      },
+      "trap-2-blue": {
+        "role": "neutral",
+        "displayName": "Trap 2 Blue",
+        "canonical": "#1e66f5",
+        "oklch": "oklch(55.9% 0.226 262.1)",
+        "tonalRamp": [
+          "oklch(15% 0.160 262.1)",
+          "oklch(26% 0.160 262.1)",
+          "oklch(37% 0.160 262.1)",
+          "oklch(48% 0.160 262.1)",
+          "oklch(60% 0.160 262.1)",
+          "oklch(71% 0.160 262.1)",
+          "oklch(83% 0.160 262.1)",
+          "oklch(95% 0.160 262.1)"
+        ]
+      },
+      "trap-3-white": {
+        "role": "neutral",
+        "displayName": "Trap 3 White",
+        "canonical": "#f4f5f7",
+        "oklch": "oklch(97.0% 0.003 264.5)",
+        "tonalRamp": [
+          "oklch(15% 0.003 264.5)",
+          "oklch(26% 0.003 264.5)",
+          "oklch(37% 0.003 264.5)",
+          "oklch(48% 0.003 264.5)",
+          "oklch(60% 0.003 264.5)",
+          "oklch(71% 0.003 264.5)",
+          "oklch(83% 0.003 264.5)",
+          "oklch(95% 0.003 264.5)"
+        ]
+      },
+      "trap-4-black": {
+        "role": "neutral",
+        "displayName": "Trap 4 Black",
+        "canonical": "#111111",
+        "oklch": "oklch(17.8% 0.000 89.9)",
+        "tonalRamp": [
+          "oklch(15% 0.000 89.9)",
+          "oklch(26% 0.000 89.9)",
+          "oklch(37% 0.000 89.9)",
+          "oklch(48% 0.000 89.9)",
+          "oklch(60% 0.000 89.9)",
+          "oklch(71% 0.000 89.9)",
+          "oklch(83% 0.000 89.9)",
+          "oklch(95% 0.000 89.9)"
+        ]
+      },
+      "trap-5-orange": {
+        "role": "neutral",
+        "displayName": "Trap 5 Orange",
+        "canonical": "#f28c28",
+        "oklch": "oklch(73.5% 0.161 58.8)",
+        "tonalRamp": [
+          "oklch(15% 0.160 58.8)",
+          "oklch(26% 0.160 58.8)",
+          "oklch(37% 0.160 58.8)",
+          "oklch(48% 0.160 58.8)",
+          "oklch(60% 0.160 58.8)",
+          "oklch(71% 0.160 58.8)",
+          "oklch(83% 0.160 58.8)",
+          "oklch(95% 0.160 58.8)"
+        ]
+      },
+      "trap-white-number": {
+        "role": "neutral",
+        "displayName": "Trap White Number",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "oklch(15% 0.000 89.9)",
+          "oklch(26% 0.000 89.9)",
+          "oklch(37% 0.000 89.9)",
+          "oklch(48% 0.000 89.9)",
+          "oklch(60% 0.000 89.9)",
+          "oklch(71% 0.000 89.9)",
+          "oklch(83% 0.000 89.9)",
+          "oklch(95% 0.000 89.9)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "The headline number on a plate."
+      },
+      "page-title": {
+        "displayName": "Page title",
+        "purpose": "One per page."
+      },
+      "card-title": {
+        "displayName": "Card title",
+        "purpose": "The name of each card."
+      },
+      "stat": {
+        "displayName": "Stat",
+        "purpose": "Supporting figures beside the headline."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Descriptions, rows and notes."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Small card labels (Pending, Next bet, Results)."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "row-hover",
+        "value": "120ms ease-out",
+        "purpose": "Row background and quiet-text colour on hover."
+      },
+      {
+        "name": "control",
+        "value": "150ms",
+        "purpose": "Button and field colour changes."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Plate",
+      "kind": "card",
+      "refersTo": "plate",
+      "description": "The page's headline: one solid kit-colour block with the big figure in navy.",
+      "html": "<section class=\"ds-plate\"><h2 class=\"ds-plate-title\">This pay month</h2><div class=\"ds-plate-label\">Spent so far</div><div class=\"ds-plate-figure\">£768</div><span class=\"ds-plate-chip\">+£122</span> <span class=\"ds-plate-note\">more than a normal month by now</span></section>",
+      "css": ".ds-plate{background:var(--color-gh-accent, #59b7ff);color:#0a0f1c;border-radius:16px;padding:24px;font-family:'Sofia Sans',sans-serif}.ds-plate-title{font-family:'Sofia Sans Extra Condensed',sans-serif;font-weight:800;font-size:26px;line-height:1;text-transform:uppercase;margin:0}.ds-plate-label{margin-top:16px;font-size:13px;font-weight:600;color:rgb(10 15 28/.76)}.ds-plate-figure{font-family:'Sofia Sans Extra Condensed',sans-serif;font-weight:800;font-size:96px;line-height:.95;font-variant-numeric:tabular-nums}.ds-plate-chip{display:inline-block;margin-top:8px;background:#0a0f1c;color:var(--color-gh-accent, #59b7ff);border-radius:6px;padding:2px 8px;font-size:13px;font-weight:700}.ds-plate-note{font-size:14px;font-weight:600}"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Every working panel.",
+      "html": "<section class=\"ds-card\"><h2 class=\"ds-card-title\">Where it went</h2><div class=\"ds-card-row\"><span>Amazon</span><span>£129.00</span></div><div class=\"ds-card-row\"><span>ASOS</span><span>£89.99</span></div></section>",
+      "css": ".ds-card{background:var(--color-gh-panel, #111829);border:1px solid var(--color-gh-line, #222c44);border-radius:16px;padding:24px;color:var(--color-gh-ink, #f4eee2);font-family:'Sofia Sans',sans-serif}.ds-card-title{font-family:'Sofia Sans Extra Condensed',sans-serif;font-weight:800;font-size:26px;line-height:1;text-transform:uppercase;margin:0 0 16px}.ds-card-row{display:flex;justify-content:space-between;min-height:44px;align-items:center;border-top:1px solid var(--color-gh-divider, #1b2439);font-size:14px;font-variant-numeric:tabular-nums;transition:background-color 120ms ease-out}.ds-card-row:hover{background:var(--color-gh-hover, #18213a)}"
+    },
+    {
+      "name": "Main button",
+      "kind": "button",
+      "refersTo": "button-main",
+      "description": "The one main action on a page or form.",
+      "html": "<button class=\"ds-btn-main\">Add bet</button>",
+      "css": ".ds-btn-main{min-height:40px;padding:0 16px;border:0;border-radius:10px;background:var(--color-gh-accent, #59b7ff);color:#0a0f1c;font:700 14px 'Sofia Sans',sans-serif;cursor:pointer;transition:background-color 150ms}.ds-btn-main:hover{background:var(--color-gh-accent-soft, #9ad2ff)}.ds-btn-main:focus-visible{outline:2px solid var(--color-gh-accent, #59b7ff);outline-offset:2px}"
+    },
+    {
+      "name": "Outline button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary actions and links styled as buttons.",
+      "html": "<button class=\"ds-btn-outline\">Settings</button>",
+      "css": ".ds-btn-outline{min-height:40px;padding:0 16px;border:1px solid var(--color-gh-edge, #2e3a58);border-radius:9999px;background:transparent;color:var(--color-gh-muted, #a6aec2);font:600 13px 'Sofia Sans',sans-serif;cursor:pointer;transition:color 120ms ease-out}.ds-btn-outline:hover{color:var(--color-gh-ink, #f4eee2)}.ds-btn-outline:focus-visible{outline:2px solid var(--color-gh-accent, #59b7ff);outline-offset:2px}"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Text, number and date inputs.",
+      "html": "<input class=\"ds-field\" placeholder=\"e.g. Rent\">",
+      "css": ".ds-field{min-height:44px;width:100%;padding:0 12px;border:1px solid var(--color-gh-edge, #2e3a58);border-radius:8px;background:var(--color-gh-field, #0a0f1c);color:var(--color-gh-ink, #f4eee2);caret-color:var(--color-gh-accent, #59b7ff);font:400 14px 'Sofia Sans',sans-serif;outline:none;transition:border-color 150ms}.ds-field::placeholder{color:var(--color-gh-faint, #7c85a0)}.ds-field:focus{border-color:var(--color-gh-accent, #59b7ff)}"
+    },
+    {
+      "name": "Segmented control",
+      "kind": "chip",
+      "refersTo": "segment-on",
+      "description": "Switching views: periods, tabs, odds basis.",
+      "html": "<div class=\"ds-seg\"><button class=\"ds-seg-btn ds-on\">This week</button><button class=\"ds-seg-btn\">From 7 Dec</button><button class=\"ds-seg-btn\">Whole plan</button></div>",
+      "css": ".ds-seg{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--color-gh-line, #222c44);border-radius:10px;background:var(--color-gh-inset, #0d1324)}.ds-seg-btn{min-height:36px;padding:0 14px;border:0;border-radius:7px;background:transparent;color:var(--color-gh-muted, #a6aec2);font:500 14px 'Sofia Sans',sans-serif;cursor:pointer}.ds-seg-btn:hover{color:var(--color-gh-ink, #f4eee2)}.ds-seg-btn.ds-on{background:var(--color-gh-accent, #59b7ff);color:#0a0f1c;font-weight:700}"
+    },
+    {
+      "name": "Navigation item",
+      "kind": "nav",
+      "refersTo": null,
+      "description": "Sidebar link with its destination's kit-colour icon.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item ds-active\"><svg viewBox=\"0 0 20 20\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"#59b7ff\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"3\" width=\"6\" height=\"6\" rx=\"1.5\"/><rect x=\"11\" y=\"3\" width=\"6\" height=\"6\" rx=\"1.5\"/><rect x=\"3\" y=\"11\" width=\"6\" height=\"6\" rx=\"1.5\"/><rect x=\"11\" y=\"11\" width=\"6\" height=\"6\" rx=\"1.5\"/></svg>Dashboard</a><a class=\"ds-nav-item\"><svg viewBox=\"0 0 20 20\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"#b794ff\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M10 16s-6-3.6-6-8a3.2 3.2 0 0 1 6-1.6A3.2 3.2 0 0 1 16 8c0 4.4-6 8-6 8z\"/></svg>Health</a></nav>",
+      "css": ".ds-nav{display:flex;flex-direction:column;gap:4px;width:224px}.ds-nav-item{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 14px;border:1px solid transparent;border-radius:10px;color:var(--color-gh-muted, #a6aec2);font:500 15px 'Sofia Sans',sans-serif;cursor:pointer;transition:background-color 120ms ease-out}.ds-nav-item:hover{background:var(--color-gh-hover, #18213a);color:var(--color-gh-ink, #f4eee2)}.ds-nav-item.ds-active{background:var(--color-gh-hover, #18213a);border-color:var(--color-gh-edge, #2e3a58);color:var(--color-gh-ink, #f4eee2)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Matchday",
+    "overview": "Each area of the app wears its own kit colour, the way a club wears its shirt, and the one number that matters on each page is set like a shirt number: huge, condensed, on a solid plate of that colour. Money is sky blue, Reselling is gold, Health is violet, and Betting (Bet Tracker, Greyhounds, Horses) is orange. Everything else sits quietly on floodlit navy in warm cream type, so the plate is the first thing you read and the panels below are where you work.\n\nThe world is colour and type only. There are no crests, pitches, badges or programme ornaments: George turned down themed \"metaphor worlds\" in August, and Matchday stays on the right side of that line by keeping its references to the kit colour, the shirt-number figure and the programme-style condensed capitals. Density is that of a working tool: panels of figures, lists and small charts, scanned daily on a phone and a laptop.",
+    "keyCharacteristics": [
+      "One solid kit-colour plate per page, carrying the headline figure in navy.",
+      "Condensed black capitals for page titles, card titles, labels and big figures; a plain humanist sans for everything you read.",
+      "Floodlit navy ground with cream ink, never pure white on pure black.",
+      "Area colour is inherited, not chosen per element: the page says which area it is, and every accent follows.",
+      "Flat surfaces separated by tone and hairline edges; no shadows at rest."
+    ],
+    "rules": [
+      {
+        "name": "The Kit Rule",
+        "body": "An area's colour comes from where you are, not from the element. Pages set their area once; buttons, selected segments, chart measures and plates inherit it. Never hard-code a kit colour on a component that could appear in another area.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Plate Rule",
+        "body": "Each page gets at most one solid kit-colour plate, behind its headline number. A second plate, or a panel tinted with kit colour, dilutes the shirt.",
+        "section": "colors"
+      },
+      {
+        "name": "The Words-Too Rule",
+        "body": "Green, red and amber always come with a sign, a word or an icon (+£11, \"lost\", \"Result due\"), because amber and gold, and the kit colours on plates, can't carry meaning alone.",
+        "section": "colors"
+      },
+      {
+        "name": "The Shirt Number Rule",
+        "body": "Big figures are condensed, extra-bold and tabular. Numbers in rows and tables stay in Sofia Sans with tabular figures, so columns line up and only the headline shouts.",
+        "section": "typography"
+      },
+      {
+        "name": "The No Costume Rule",
+        "body": "No monospace anywhere. Numbers get tabular figures, not a typewriter face.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Field Rule",
+        "body": "No box shadows on cards, plates or buttons. If something needs to stand out, it gets the kit colour or a stronger edge. The one exception is a button that floats over scrolling content (Reselling's Add Stock), which gets a plain dark drop shadow (0 10px 28px -8px, black at 70%), never a coloured glow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do set the area once on the page and let buttons, selected states, chart measures and the plate inherit it (the Kit Rule).",
+      "Do put the page's single most important number on the plate, in the Figure style, with its supporting stats beside it.",
+      "Do keep chart colours in step with the theme: the money, resale and health chart themes and the betting colour set must match the kit colours exactly.",
+      "Do pair green, red and amber with a sign or a word.",
+      "Do use tabular figures for every number that sits in a column."
+    ],
+    "donts": [
+      "Don't add crests, pitches, badges, stripes or other football graphics; the world is colour and type only.",
+      "Don't put more than one plate on a page, or tint panels with kit colour.",
+      "Don't use monospace, or pure white text on pure black.",
+      "Don't use box shadows or thick coloured side borders on cards, rows or alerts.",
+      "Don't use text characters (→, ✓) as icons; draw them as SVG in the sidebar's stroke style.",
+      "Don't show betting results as percentages; use units, £, and \"per £100 staked\"."
+    ]
+  }
+}

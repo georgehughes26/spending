@@ -319,7 +319,7 @@ export default function SettingsPage() {
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pt-7 pb-16 sm:px-6">
       <header>
-        <h2 className="gh-display text-[34px] leading-tight font-semibold tracking-[-0.02em]">Settings</h2>
+        <h2 className="gh-display text-[44px] leading-[0.95] font-extrabold sm:text-[52px]">Settings</h2>
         <p className="mt-1.5 text-gh-muted">Manage your pots, categories, and fixed costs any time.</p>
       </header>
 

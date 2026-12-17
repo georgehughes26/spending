@@ -2,19 +2,19 @@ import { createContext, useContext } from 'react'
 
 // The pieces the Greyhounds page is built from (GREYHOUNDS_UI_HANDOVER.md). Colours live here and in index.css.
 export const C = {
-  text: '#E8EAF0',
-  muted: '#9BA1AE',
-  faint: '#6E7584',
-  soft: '#C9CEDA',
-  accent: '#8EA2FF',
-  accentSoft: '#B4C1FF',
-  label: '#A9B8FF',
+  text: '#F4EEE2',
+  muted: '#A6AEC2',
+  faint: '#7C85A0',
+  soft: '#D8D3C8',
+  accent: '#FF7A45',
+  accentSoft: '#FFA47F',
+  label: '#FFA47F',
   amber: '#F5B841',
-  amberText: '#F5C661',
-  green: '#3DDC97',
-  red: '#FF7A7A',
-  rest: '#5B6275',
-  track: '#1E2129',
+  amberText: '#F5B841',
+  green: '#46D39A',
+  red: '#FF6470',
+  rest: '#56617E',
+  track: '#222C44',
 }
 
 // ---- units or £: the page-wide switch on the Bets tab, and the "£ a unit" setting
@@ -44,7 +44,16 @@ export const plColor = (u) => (u == null ? C.faint : u >= 0 ? C.green : C.red)
 
 export function Panel({ as: Tag = 'section', className = '', children, ...rest }) {
   return (
-    <Tag className={`min-w-0 rounded-2xl border border-[#1E2129] bg-[#111318] ${className}`} {...rest}>
+    <Tag className={`min-w-0 rounded-2xl border border-gh-line bg-gh-panel ${className}`} {...rest}>
+      {children}
+    </Tag>
+  )
+}
+
+// The page's headline block on its area's kit colour, navy text (index.css gh-plate).
+export function Plate({ as: Tag = 'section', className = '', children, ...rest }) {
+  return (
+    <Tag className={`gh-plate min-w-0 rounded-2xl ${className}`} {...rest}>
       {children}
     </Tag>
   )
@@ -53,7 +62,7 @@ export function Panel({ as: Tag = 'section', className = '', children, ...rest }
 // The small uppercase title a side card or How-it-works card carries.
 export function CardLabel({ children, tone = 'muted', as: Tag = 'h2' }) {
   return (
-    <Tag className={`text-xs font-semibold tracking-[0.08em] uppercase ${tone === 'accent' ? 'text-[#A9B8FF]' : 'text-[#9BA1AE]'}`}>
+    <Tag className={`font-display text-sm leading-none font-bold tracking-[0.06em] uppercase ${tone === 'accent' ? 'text-gh-accent-soft' : 'text-gh-muted'}`}>
       {children}
     </Tag>
   )
@@ -61,8 +70,8 @@ export function CardLabel({ children, tone = 'muted', as: Tag = 'h2' }) {
 
 export function Tile({ label, value, color }) {
   return (
-    <div className="min-w-0 flex-[1_1_120px] rounded-xl border border-[#1E2129] bg-[#0D0F13] px-3.5 py-3">
-      <div className="text-xs text-[#9BA1AE]">{label}</div>
+    <div className="min-w-0 flex-[1_1_120px] rounded-xl border border-gh-line bg-gh-inset px-3.5 py-3">
+      <div className="text-xs text-gh-muted">{label}</div>
       <div className="gh-num mt-1 truncate text-xl font-semibold" style={{ color: color ?? C.text }}>{value}</div>
     </div>
   )
@@ -82,7 +91,7 @@ const TRAPS = {
 
 export function Trap({ trap, size = 28 }) {
   if (!trap) return <span className="inline-block shrink-0" style={{ width: size }} aria-hidden="true" />
-  const t = TRAPS[trap] ?? { background: '#262A34', color: C.text }
+  const t = TRAPS[trap] ?? { background: '#2E3A58', color: C.text }
   return (
     <span
       role="img"
@@ -102,8 +111,8 @@ export function StakePill({ stake }) {
     <span
       className={`gh-num inline-block min-w-[34px] rounded-[7px] px-2 py-1 text-center text-xs font-bold ${
         two
-          ? 'bg-[rgb(245_184_65/0.16)] text-[#F5C661] shadow-[inset_0_0_0_1px_rgb(245_184_65/0.45)]'
-          : 'bg-[rgb(142_162_255/0.14)] text-[#B4C1FF] shadow-[inset_0_0_0_1px_rgb(142_162_255/0.40)]'
+          ? 'bg-[rgb(245_184_65/0.16)] text-gh-amber shadow-[inset_0_0_0_1px_rgb(245_184_65/0.45)]'
+          : 'bg-gh-accent/14 text-gh-accent-soft shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-gh-accent)_40%,transparent)]'
       }`}
     >
       {Number(stake)}u
@@ -112,12 +121,12 @@ export function StakePill({ stake }) {
 }
 
 const PILLS = {
-  won: 'bg-[rgb(61_220_151/0.12)] text-[#3DDC97]',
-  lost: 'bg-[rgb(255_122_122/0.10)] text-[#FF7A7A]',
-  placed: 'bg-[rgb(142_162_255/0.12)] text-[#B4C1FF]', // horses: the place part paid
-  due: 'bg-[rgb(245_184_65/0.12)] text-[#F5B841]',
-  run: 'bg-[#171A21] text-[#9BA1AE]',
-  off: 'bg-[#171A21] text-[#6E7584]',
+  won: 'bg-[rgb(70_211_154/0.12)] text-gh-green',
+  lost: 'bg-[rgb(255_100_112/0.10)] text-gh-red',
+  placed: 'bg-gh-accent/12 text-gh-accent-soft', // horses: the place part paid
+  due: 'bg-[rgb(245_184_65/0.12)] text-gh-amber',
+  run: 'bg-gh-hover text-gh-muted',
+  off: 'bg-gh-hover text-gh-faint',
 }
 
 // Won / Lost / To run / Result due / Skipped: always a word, never colour alone.
@@ -134,17 +143,17 @@ export function ChanceBar({ chance, stake, className = 'w-[120px]' }) {
   if (chance == null) {
     return (
       <span className={`flex items-center justify-end ${className}`}>
-        <span className="gh-num text-[13px] text-[#6E7584]">–</span>
+        <span className="gh-num text-[13px] text-gh-faint">–</span>
       </span>
     )
   }
-  const fill = stake >= 2 ? C.amber : stake >= 1 ? C.accent : C.rest
+  const fill = stake >= 2 ? C.accent : stake >= 1 ? C.accentSoft : C.rest
   return (
     <span className={`flex items-center gap-2.5 ${className}`} title={`Win chance ${chance}`}>
-      <span className="h-1.5 flex-1 overflow-hidden rounded-[3px] bg-[#1E2129]" aria-hidden="true">
+      <span className="h-1.5 flex-1 overflow-hidden rounded-[3px] bg-gh-line" aria-hidden="true">
         <span className="block h-1.5 rounded-[3px]" style={{ width: `${Math.min(100, chance * 1.6)}%`, background: fill }} />
       </span>
-      <span className="gh-num w-[22px] text-right text-[13px] font-semibold text-[#C9CEDA]">{chance}</span>
+      <span className="gh-num w-[22px] text-right text-[13px] font-semibold text-gh-soft">{chance}</span>
     </span>
   )
 }
@@ -157,7 +166,7 @@ export function Segmented({ items, value, onChange, label, tabs = false, small =
     <div
       role={tabs ? 'tablist' : 'group'}
       aria-label={label}
-      className={`flex flex-wrap gap-1 border border-[#1E2129] ${small ? 'rounded-[9px] bg-[#0A0B0E] p-[3px]' : 'rounded-[10px] bg-[#121419] p-1'}`}
+      className={`flex flex-wrap gap-1 border border-gh-line ${small ? 'rounded-[9px] bg-gh-field p-[3px]' : 'rounded-[10px] bg-gh-inset p-1'}`}
     >
       {items.map((it) => {
         const on = it.value === value
@@ -170,7 +179,7 @@ export function Segmented({ items, value, onChange, label, tabs = false, small =
             aria-pressed={tabs ? undefined : on}
             onClick={() => onChange(it.value)}
             className={`min-h-9 cursor-pointer rounded-[7px] px-3.5 text-sm whitespace-nowrap ${
-              on ? 'bg-[#E8EAF0] font-semibold text-[#0A0B0E]' : 'gh-quiet font-medium text-[#9BA1AE]'
+              on ? 'bg-gh-accent font-bold text-gh-on-accent' : 'gh-quiet font-medium text-gh-muted'
             }`}
           >
             {it.label}
@@ -189,7 +198,7 @@ export function PillButton({ on, onClick, children, className = '', ...rest }) {
       aria-pressed={on}
       onClick={onClick}
       className={`min-h-9 cursor-pointer rounded-full border px-3 text-[13px] font-semibold whitespace-nowrap ${
-        on ? 'border-[#8EA2FF] bg-[rgb(142_162_255/0.12)] text-[#E8EAF0]' : 'gh-quiet border-[#262A34] text-[#9BA1AE]'
+        on ? 'border-gh-accent bg-gh-accent/12 text-gh-ink' : 'gh-quiet border-gh-edge text-gh-muted'
       } ${className}`}
       {...rest}
     >
@@ -206,7 +215,7 @@ export function Chip({ on, onClick, children, ...rest }) {
       aria-pressed={on}
       onClick={onClick}
       className={`min-h-9 cursor-pointer rounded-lg border px-3 text-[13px] font-semibold whitespace-nowrap ${
-        on ? 'border-[#3A3F4C] bg-[#1A1D24] text-[#E8EAF0]' : 'gh-quiet border-[#1E2129] text-[#9BA1AE]'
+        on ? 'border-[#3A4664] bg-gh-divider text-gh-ink' : 'gh-quiet border-gh-line text-gh-muted'
       }`}
       {...rest}
     >
@@ -218,7 +227,7 @@ export function Chip({ on, onClick, children, ...rest }) {
 // Column headings above a list (wide screens only: on a phone each row labels itself).
 export function ColumnHeads({ children }) {
   return (
-    <div className="hidden items-center gap-4 border-t border-[#1A1D24] px-6 py-2 text-xs font-semibold text-[#6E7584] md:flex" aria-hidden="true">
+    <div className="hidden items-center gap-4 border-t border-gh-divider px-6 py-2 text-xs font-semibold text-gh-faint md:flex" aria-hidden="true">
       {children}
     </div>
   )

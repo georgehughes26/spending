@@ -7,12 +7,12 @@ function Explainer({ title, children }) {
   return (
     <Panel as="article" className="p-[22px]">
       <CardLabel tone="accent" as="h3">{title}</CardLabel>
-      <p className="mt-3 max-w-[65ch] leading-relaxed text-[#C9CEDA]">{children}</p>
+      <p className="mt-3 max-w-[65ch] leading-relaxed text-gh-soft">{children}</p>
     </Panel>
   )
 }
 
-const B = ({ children }) => <strong className="font-semibold text-[#E8EAF0]">{children}</strong>
+const B = ({ children }) => <strong className="font-semibold text-gh-ink">{children}</strong>
 
 // "v4.1 (two years)" -> "v4.1"
 const shortLabel = (model) => (model?.label || model?.version || '').match(/^v[\d.]+/)?.[0] ?? model?.label ?? 'The model'
@@ -26,14 +26,14 @@ function TestTable({ test }) {
   return (
     <Panel className="py-2">
       <div className="px-4 py-3.5 md:px-6">
-        <h2 className="gh-display text-xl font-semibold">The 2026 test, month by month</h2>
-        <p className="mt-1.5 text-[13px] text-[#9BA1AE]">
+        <h2 className="gh-display text-[26px] leading-none font-extrabold">The 2026 test, month by month</h2>
+        <p className="mt-1.5 text-[13px] text-gh-muted">
           Each month picked by a model trained only on races before it. No handicap races (HC or HP).
           {test.bf_sp_to && ` December runs to ${shortDay(test.bf_sp_to)}, where Betfair’s historic files end.`}
         </p>
       </div>
       <div role="table" aria-label="The 2026 test, in units">
-        <div role="row" className={`${grid} border-t border-[#1A1D24] px-4 py-2 text-xs font-semibold text-[#6E7584] md:px-6`}>
+        <div role="row" className={`${grid} border-t border-gh-divider px-4 py-2 text-xs font-semibold text-gh-faint md:px-6`}>
           <span role="columnheader">Month</span>
           <span role="columnheader" className="text-right">Bets</span>
           <span role="columnheader" className="text-right">Won</span>
@@ -44,8 +44,8 @@ function TestTable({ test }) {
         {test.months.map((m) => {
           const bf = Number(m.bf_sp)
           return (
-            <div role="row" key={m.month} className={`${grid} gh-row gh-num border-t border-[#1A1D24] px-4 py-[11px] md:px-6`}>
-              <span role="rowheader" className="font-[Inter,sans-serif] font-semibold">
+            <div role="row" key={m.month} className={`${grid} gh-row gh-num border-t border-gh-divider px-4 py-[11px] md:px-6`}>
+              <span role="rowheader" className="font-sans font-semibold">
                 <span className="md:hidden">{monthName(m.month, 'short')}</span>
                 <span className="hidden md:inline">{monthName(m.month, 'long')}</span>
               </span>
@@ -64,8 +64,8 @@ function TestTable({ test }) {
             </div>
           )
         })}
-        <div role="row" className={`${grid} gh-num border-t border-[#262A34] px-4 py-[13px] font-bold md:px-6`}>
-          <span role="rowheader" className="font-[Inter,sans-serif]">All</span>
+        <div role="row" className={`${grid} gh-num border-t border-gh-edge px-4 py-[13px] font-bold md:px-6`}>
+          <span role="rowheader" className="font-sans">All</span>
           <span role="cell" className="text-right">{count(test.bets)}</span>
           <span role="cell" className="text-right">{count(test.won)}</span>
           <span role="cell" className="hidden text-right md:block">{stake(test.staked)}</span>

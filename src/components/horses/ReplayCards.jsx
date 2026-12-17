@@ -18,21 +18,21 @@ function TimeName({ label }) {
       <span className="truncate md:hidden">{phoneName(label)}</span>
       <span className="truncate max-md:hidden">{labelName(label)}</span>
       {label === LIVE && (
-        <span className="shrink-0 rounded-full bg-[rgb(142_162_255/0.12)] px-2 py-0.5 text-[11px] font-semibold text-[#B4C1FF]">live</span>
+        <span className="shrink-0 rounded-full bg-gh-accent/12 px-2 py-0.5 text-[11px] font-semibold text-gh-accent-soft">live</span>
       )}
     </span>
   )
 }
 
-const B = ({ children }) => <span className="font-semibold text-[#E8EAF0]">{children}</span>
-const rowTone = (label) => (label === LIVE ? 'bg-[rgb(142_162_255/0.06)] shadow-[inset_3px_0_0_#8EA2FF]' : '')
+const B = ({ children }) => <span className="font-semibold text-gh-ink">{children}</span>
+const rowTone = (label) => (label === LIVE ? 'bg-gh-accent/6' : '')
 const diffColor = (v) => (v === 0 ? C.muted : plColor(v))
 
 function Heading({ title, children }) {
   return (
     <div className="px-4 py-3.5 md:px-6">
-      <h2 className="gh-display text-xl font-semibold">{title}</h2>
-      <p className="mt-1 max-w-[76ch] text-[13px] text-[#9BA1AE]">{children}</p>
+      <h2 className="gh-display text-[26px] leading-none font-extrabold">{title}</h2>
+      <p className="mt-1 max-w-[76ch] text-[13px] text-gh-muted">{children}</p>
     </div>
   )
 }
@@ -51,7 +51,7 @@ function BestPickTimeCard({ table, first, days }) {
         that time beat 09:30.
       </Heading>
       <div role="table" aria-label="Each snapshot time's results against 09:30">
-        <div role="row" className={`${grid} border-t border-[#1A1D24] px-4 py-2 text-xs font-semibold text-[#6E7584] md:px-6 md:whitespace-nowrap`}>
+        <div role="row" className={`${grid} border-t border-gh-divider px-4 py-2 text-xs font-semibold text-gh-faint md:px-6 md:whitespace-nowrap`}>
           <span role="columnheader">Picked at</span>
           <span role="columnheader" className="text-right">Bets</span>
           <span role="columnheader" className="hidden text-right lg:block">Won</span>
@@ -63,12 +63,12 @@ function BestPickTimeCard({ table, first, days }) {
           <span role="columnheader" className="text-right">Against 09:30</span>
         </div>
         {table.map((r) => (
-          <div role="row" key={r.label} className={`${grid} gh-row border-t border-[#1A1D24] px-4 py-[11px] md:px-6 ${rowTone(r.label)}`}>
+          <div role="row" key={r.label} className={`${grid} gh-row border-t border-gh-divider px-4 py-[11px] md:px-6 ${rowTone(r.label)}`}>
             <span role="rowheader" className="min-w-0"><TimeName label={r.label} /></span>
-            <span role="cell" className="gh-num text-right text-[#C9CEDA]">{count(r.n)}</span>
-            <span role="cell" className="gh-num hidden text-right text-[#C9CEDA] lg:block">{count(r.won)}</span>
-            <span role="cell" className="gh-num hidden text-right text-[#C9CEDA] lg:block">{count(r.placed)}</span>
-            <span role="cell" className="gh-num hidden text-right text-[#C9CEDA] md:block">{stake(r.staked)}</span>
+            <span role="cell" className="gh-num text-right text-gh-soft">{count(r.n)}</span>
+            <span role="cell" className="gh-num hidden text-right text-gh-soft lg:block">{count(r.won)}</span>
+            <span role="cell" className="gh-num hidden text-right text-gh-soft lg:block">{count(r.placed)}</span>
+            <span role="cell" className="gh-num hidden text-right text-gh-soft md:block">{stake(r.staked)}</span>
             <span role="cell" className="gh-num text-right font-semibold" style={{ color: plColor(r.pl) }}>{pl(r.pl)}</span>
             <span role="cell" className="gh-num hidden text-right md:block" style={{ color: plColor(r.sp) }}>{pl(r.sp)}</span>
             <span role="cell" className="gh-num hidden text-right lg:block" style={{ color: r.worst.units ? C.red : C.faint }}>
@@ -79,7 +79,7 @@ function BestPickTimeCard({ table, first, days }) {
             </span>
           </div>
         ))}
-        <p className="border-t border-[#1A1D24] px-4 py-3 text-xs text-[#9BA1AE] md:px-6">
+        <p className="border-t border-gh-divider px-4 py-3 text-xs text-gh-muted md:px-6">
           Bets are the settled ones; void bets are left out.{unsettled > 0 ? ` ${count(unsettled)} still to settle.` : ''} A race that had gone off has
           no picks at later times. “10 min before” scores each race at its own snapshot.
         </p>
@@ -102,7 +102,7 @@ function OverlapCard({ table }) {
         09:30, at bet365 · BOG.
       </Heading>
       <div role="table" aria-label="Each snapshot time's picks against 09:30's">
-        <div role="row" className={`${grid} border-t border-[#1A1D24] px-4 py-2 text-xs font-semibold text-[#6E7584] md:px-6 md:whitespace-nowrap`}>
+        <div role="row" className={`${grid} border-t border-gh-divider px-4 py-2 text-xs font-semibold text-gh-faint md:px-6 md:whitespace-nowrap`}>
           <span role="columnheader">Picked at</span>
           <span role="columnheader" className="hidden text-right lg:block">Picks</span>
           <span role="columnheader" className="hidden text-right md:block">Same</span>
@@ -113,19 +113,19 @@ function OverlapCard({ table }) {
           <span role="columnheader" className="hidden text-right lg:block">Against 09:30</span>
         </div>
         {rows.map((r) => (
-          <div role="row" key={r.label} className={`${grid} gh-row border-t border-[#1A1D24] px-4 py-[11px] md:px-6`}>
+          <div role="row" key={r.label} className={`${grid} gh-row border-t border-gh-divider px-4 py-[11px] md:px-6`}>
             <span role="rowheader" className="min-w-0">
               <TimeName label={r.label} />
-              <span className="gh-num mt-0.5 block text-[11px] text-[#9BA1AE] md:hidden">
+              <span className="gh-num mt-0.5 block text-[11px] text-gh-muted md:hidden">
                 <span className="whitespace-nowrap">{count(r.overlap.same)} same</span> ·{' '}
                 <span className="whitespace-nowrap">{count(r.overlap.extra)} extra</span> ·{' '}
                 <span className="whitespace-nowrap">{count(r.overlap.missed)} missed</span>
               </span>
             </span>
-            <span role="cell" className="gh-num hidden text-right text-[#C9CEDA] lg:block">{count(r.picks)}</span>
-            <span role="cell" className="gh-num hidden text-right text-[#C9CEDA] md:block">{count(r.overlap.same)}</span>
-            <span role="cell" className="gh-num hidden text-right text-[#C9CEDA] md:block">{count(r.overlap.extra)}</span>
-            <span role="cell" className="gh-num hidden text-right text-[#C9CEDA] md:block">{count(r.overlap.missed)}</span>
+            <span role="cell" className="gh-num hidden text-right text-gh-soft lg:block">{count(r.picks)}</span>
+            <span role="cell" className="gh-num hidden text-right text-gh-soft md:block">{count(r.overlap.same)}</span>
+            <span role="cell" className="gh-num hidden text-right text-gh-soft md:block">{count(r.overlap.extra)}</span>
+            <span role="cell" className="gh-num hidden text-right text-gh-soft md:block">{count(r.overlap.missed)}</span>
             <span role="cell" className="gh-num text-right font-semibold" style={{ color: diffColor(r.same) }}>{pl(r.same)}</span>
             <span role="cell" className="gh-num text-right font-semibold" style={{ color: diffColor(r.horses) }}>{pl(r.horses)}</span>
             <span role="cell" className="gh-num hidden text-right font-semibold lg:block" style={{ color: diffColor(r.diff) }}>{pl(r.diff)}</span>
@@ -141,16 +141,16 @@ function ReplayPick({ r }) {
   const status = betStatus(r)
   const settledPl = r.settled_at && r.result !== 'void' && r.pl_bog != null ? Number(r.pl_bog) : null
   return (
-    <div className="min-w-0 rounded-xl border border-[#1E2129] bg-[#0D0F13] px-3 py-2.5">
+    <div className="min-w-0 rounded-xl border border-gh-line bg-gh-inset px-3 py-2.5">
       <div className="flex items-center gap-2">
         <Cloth cloth={r.cloth} silk={r.silk} compact />
         <span className="truncate text-[13px] font-semibold">{r.horse}</span>
         <span className="ml-auto shrink-0"><EwPill stake={r.stake} /></span>
       </div>
-      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#9BA1AE]">
+      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gh-muted">
         <span className="gh-num">{offTime(r)}</span>
-        <span className="gh-num text-[#E8EAF0]">{odds(r.b365_price, r.b365_frac)}</span>
-        <span>value <span className="gh-num text-[#E8EAF0]">{r.ev != null ? Number(r.ev).toFixed(2) : '—'}</span></span>
+        <span className="gh-num text-gh-ink">{odds(r.b365_price, r.b365_frac)}</span>
+        <span>value <span className="gh-num text-gh-ink">{r.ev != null ? Number(r.ev).toFixed(2) : '—'}</span></span>
         <span className="ml-auto flex items-center gap-2">
           <StatusPill tone={status.tone}>{status.text}</StatusPill>
           {settledPl != null && <span className="gh-num font-semibold" style={{ color: plColor(settledPl) }}>{pl(settledPl)}</span>}
@@ -171,8 +171,8 @@ function ReplayDayCard({ rows, runs, days }) {
     <Panel className="py-2">
       <div className="flex flex-wrap items-center gap-3 px-4 py-3.5 md:px-6">
         <div className="min-w-0">
-          <h2 className="gh-display text-xl font-semibold">{dayName(day)}, every pick time</h2>
-          <p className="mt-1 text-[13px] text-[#9BA1AE]">Each snapshot’s picks: bet365’s price then, the value, and the result.</p>
+          <h2 className="gh-display text-[26px] leading-none font-extrabold">{dayName(day)}, every pick time</h2>
+          <p className="mt-1 text-[13px] text-gh-muted">Each snapshot’s picks: bet365’s price then, the value, and the result.</p>
         </div>
         {days.length > 1 && (
           <div className="ml-auto flex flex-wrap gap-1.5" role="group" aria-label="Day">
@@ -185,7 +185,7 @@ function ReplayDayCard({ rows, runs, days }) {
                 value={older.includes(day) ? day : ''}
                 onChange={(e) => e.target.value && setPicked(e.target.value)}
                 className={`min-h-9 cursor-pointer rounded-lg border bg-transparent px-2.5 text-[13px] font-semibold outline-none ${
-                  older.includes(day) ? 'border-[#3A3F4C] bg-[#1A1D24] text-[#E8EAF0]' : 'border-[#1E2129] text-[#9BA1AE]'
+                  older.includes(day) ? 'border-[#3A4664] bg-gh-divider text-gh-ink' : 'border-gh-line text-gh-muted'
                 }`}
               >
                 <option value="">Earlier</option>
@@ -202,11 +202,11 @@ function ReplayDayCard({ rows, runs, days }) {
           <section
             key={run.label}
             aria-label={labelName(run.label)}
-            className={`flex flex-col gap-2.5 border-t border-[#1A1D24] px-4 py-3 md:flex-row md:gap-5 md:px-6 ${rowTone(run.label)}`}
+            className={`flex flex-col gap-2.5 border-t border-gh-divider px-4 py-3 md:flex-row md:gap-5 md:px-6 ${rowTone(run.label)}`}
           >
             <div className="shrink-0 md:w-44">
               <TimeName label={run.label} />
-              <div className="mt-0.5 text-xs text-[#9BA1AE]">
+              <div className="mt-0.5 text-xs text-gh-muted">
                 {count(picks.length)} pick{picks.length === 1 ? '' : 's'} · {count(run.races_scored)} scored{off ? ` · ${count(off)} off` : ''}
               </div>
             </div>
@@ -215,7 +215,7 @@ function ReplayDayCard({ rows, runs, days }) {
                 {picks.map((r) => <ReplayPick key={`${r.race_id}|${r.selection_id}`} r={r} />)}
               </div>
             ) : (
-              <p className="self-center text-[13px] text-[#6E7584]">No picks.</p>
+              <p className="self-center text-[13px] text-gh-faint">No picks.</p>
             )}
           </section>
         )
@@ -235,15 +235,15 @@ export default function ReplayCards({ replay }) {
 
   if (error) {
     return (
-      <p className="text-sm text-[#FF7A7A]">
+      <p className="text-sm text-gh-red">
         Couldn't load the replay: {error}. If this says horse_replay is missing, run supabase/migration_horses_replay.sql in the Supabase SQL Editor.
       </p>
     )
   }
-  if (!dayRows || !rows || !runs) return <p className="text-sm text-[#9BA1AE]">Loading the replay…</p>
+  if (!dayRows || !rows || !runs) return <p className="text-sm text-gh-muted">Loading the replay…</p>
   const failed = dayRows.filter((d) => d.check_passed === false)
   const leftOut = failed.length ? (
-    <p className="text-[13px] text-[#F5B841]">
+    <p className="text-[13px] text-gh-amber">
       {count(failed.length)} day{failed.length === 1 ? '' : 's'} left out ({failed.map((d) => shortDay(d.day)).join(', ')}): the 09:30 replay didn’t make the
       live 09:30 picks, so the replay isn’t trusted for {failed.length === 1 ? 'that day' : 'those days'}.
     </p>
@@ -252,8 +252,8 @@ export default function ReplayCards({ replay }) {
     return (
       <>
         <Panel className="p-5 sm:p-6">
-          <h2 className="gh-display text-xl font-semibold">Best pick time</h2>
-          <p className="mt-1 max-w-[76ch] text-[13px] text-[#9BA1AE]">
+          <h2 className="gh-display text-[26px] leading-none font-extrabold">Best pick time</h2>
+          <p className="mt-1 max-w-[76ch] text-[13px] text-gh-muted">
             {dayRows.length
               ? 'No day counts yet: a day counts once its 09:30 replay makes the live 09:30 picks exactly.'
               : 'Each finished day is replayed at every price snapshot, after the racing. The first table shows here once a day has been replayed.'}

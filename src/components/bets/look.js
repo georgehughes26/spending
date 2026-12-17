@@ -14,7 +14,7 @@ export const plText = (v) => (v == null ? '—' : `${sign(cents(v))}£${twoDp.fo
 export const plShort = (v) => `${sign(Math.round(v))}£${whole.format(Math.abs(Math.round(v)))}`
 
 // Green for a profit, red for a loss, and plain for level or nothing yet.
-export const plTone = (v) => (v == null || cents(v) === 0 ? '#C9CEDA' : v > 0 ? '#3DDC97' : '#FF7A7A')
+export const plTone = (v) => (v == null || cents(v) === 0 ? '#D8D3C8' : v > 0 ? '#46D39A' : '#FF6470')
 
 export const countBets = (n) => `${n} bet${n === 1 ? '' : 's'}`
 
@@ -30,10 +30,10 @@ export const RESULT_PILL = {
 
 // The softer squares the form guide and calendar use, in the pills' colours.
 export const TINT = {
-  won: 'bg-[rgb(61_220_151/0.12)] text-[#3DDC97]',
-  each_way: 'bg-[rgb(142_162_255/0.14)] text-[#B4C1FF]',
-  lost: 'bg-[rgb(255_122_122/0.10)] text-[#FF7A7A]',
+  won: 'bg-[rgb(70_211_154/0.12)] text-gh-green',
+  each_way: 'bg-gh-accent/14 text-gh-accent-soft',
+  lost: 'bg-[rgb(255_100_112/0.10)] text-gh-red',
 }
 
 export const FIELD =
-  'min-h-11 w-full min-w-0 rounded-lg border border-[#262A34] bg-[#0A0B0E] px-3 text-sm text-[#E8EAF0] outline-none transition-colors duration-150 [color-scheme:dark] focus:border-[#8EA2FF]'
+  'min-h-11 w-full min-w-0 rounded-lg border border-gh-edge bg-gh-field px-3 text-sm text-gh-ink outline-none transition-colors duration-150 [color-scheme:dark] focus:border-gh-accent'

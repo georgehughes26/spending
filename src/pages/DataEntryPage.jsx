@@ -337,7 +337,7 @@ export default function DataEntryPage() {
     <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pt-7 pb-16 sm:px-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h2 className="gh-display text-[34px] leading-tight font-semibold tracking-[-0.02em]">Monthly Data Entry</h2>
+          <h2 className="gh-display text-[44px] leading-[0.95] font-extrabold sm:text-[52px]">Monthly Data Entry</h2>
           <p className="mt-1.5 text-gh-muted">Enter your figures for a month to update the dashboard.</p>
         </div>
         <label className="block w-full sm:w-52">
@@ -624,7 +624,7 @@ export default function DataEntryPage() {
                     type="button"
                     onClick={() => setSelectedMonth(dateToMonthValue(e.month))}
                     aria-current={current ? 'true' : undefined}
-                    className="min-h-11 cursor-pointer rounded-lg px-3 text-[13px] font-semibold text-gh-accent transition-colors duration-150 hover:bg-[rgb(142_162_255/0.10)]"
+                    className="min-h-11 cursor-pointer rounded-lg px-3 text-[13px] font-semibold text-gh-accent transition-colors duration-150 hover:bg-gh-accent/10"
                   >
                     Edit
                   </button>

@@ -34,7 +34,7 @@ function PeriodPicker({ months, period, onPeriod }) {
           value={older.includes(period) ? period : ''}
           onChange={(e) => e.target.value && onPeriod(e.target.value)}
           className={`min-h-9 cursor-pointer rounded-lg border bg-transparent px-2.5 text-[13px] font-semibold outline-none [color-scheme:dark] ${
-            older.includes(period) ? 'border-[#3A3F4C] bg-[#1A1D24] text-[#E8EAF0]' : 'border-[#1E2129] text-[#9BA1AE]'
+            older.includes(period) ? 'border-[#3A4664] bg-gh-divider text-gh-ink' : 'border-gh-line text-gh-muted'
           }`}
         >
           <option value="">Earlier</option>
@@ -74,15 +74,15 @@ export default function BetHero({ summary, points, period, onPeriod, months, spo
       </div>
 
       <div className="mt-6">
-        <div className="text-[13px] text-[#9BA1AE]">{caption}</div>
+        <div className="text-[13px] text-gh-muted">{caption}</div>
         <div
-          className="gh-num mt-1.5 text-[44px] leading-[1.05] font-semibold tracking-[-0.03em] sm:text-[56px]"
+          className="gh-figure mt-1.5 text-[58px] leading-[1.05] font-extrabold tracking-[-0.005em] sm:text-[72px]"
           style={{ color: bets === 0 || profit === 0 ? C.text : profit > 0 ? C.green : C.red }}
         >
           {plText(profit)}
         </div>
         {pendingCount > 0 && (
-          <div className="mt-1.5 text-xs text-[#9BA1AE]">
+          <div className="mt-1.5 text-xs text-gh-muted">
             {pendingCount === 1 ? 'One pending bet' : `${pendingCount} pending bets`} (<span className="gh-num">{gbp(pendingStaked)}</span> staked)
             {pendingCount === 1 ? ' isn’t' : ' aren’t'} in this until settled.
           </div>
@@ -90,7 +90,7 @@ export default function BetHero({ summary, points, period, onPeriod, months, spo
         <dl className="mt-5 grid grid-cols-2 gap-x-7 gap-y-4 sm:flex sm:flex-wrap">
           {stats.map(([k, v]) => (
             <div key={k} className="min-w-0">
-              <dt className="text-xs text-[#9BA1AE]">{k}</dt>
+              <dt className="text-xs text-gh-muted">{k}</dt>
               <dd className="gh-num mt-1 truncate text-xl font-semibold">{v}</dd>
             </div>
           ))}
@@ -98,7 +98,7 @@ export default function BetHero({ summary, points, period, onPeriod, months, spo
       </div>
 
       {bets === 0 ? (
-        <p className="mt-6 border-t border-[#1A1D24] pt-5 text-sm text-[#9BA1AE]">No settled bets match these filters.</p>
+        <p className="mt-6 border-t border-gh-divider pt-5 text-sm text-gh-muted">No settled bets match these filters.</p>
       ) : (
         <LineChart
           lines={[{ name: 'Total', values: points.map((p) => p.total) }]}

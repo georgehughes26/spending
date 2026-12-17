@@ -68,7 +68,7 @@ function FixedCostRow({ cost, onUpdate, onRemove, removeLabel, showRange }) {
         <button
           type="button"
           onClick={() => setEditing(true)}
-          className="min-h-11 min-w-11 cursor-pointer rounded-lg px-3 text-[13px] font-semibold text-gh-accent transition-colors duration-150 hover:bg-[rgb(142_162_255/0.10)]"
+          className="min-h-11 min-w-11 cursor-pointer rounded-lg px-3 text-[13px] font-semibold text-gh-accent transition-colors duration-150 hover:bg-gh-accent/10"
         >
           Edit
         </button>

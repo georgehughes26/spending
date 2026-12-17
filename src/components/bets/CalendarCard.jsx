@@ -5,10 +5,10 @@ import { countBets, plShort, plText } from './look'
 
 // A day's square: a profit green, a loss red, level grey, no bets just the date.
 const tone = (day) => {
-  if (day.profit == null) return 'border-[#1A1D24] text-[#6E7584]'
-  if (day.profit > 0) return 'border-[rgb(61_220_151/0.28)] bg-[rgb(61_220_151/0.10)] text-[#3DDC97]'
-  if (day.profit < 0) return 'border-[rgb(255_122_122/0.30)] bg-[rgb(255_122_122/0.09)] text-[#FF7A7A]'
-  return 'border-[#262A34] bg-[#171A21] text-[#C9CEDA]'
+  if (day.profit == null) return 'border-gh-divider text-gh-faint'
+  if (day.profit > 0) return 'border-[rgb(70_211_154/0.28)] bg-[rgb(70_211_154/0.10)] text-gh-green'
+  if (day.profit < 0) return 'border-[rgb(255_100_112/0.30)] bg-[rgb(255_100_112/0.09)] text-gh-red'
+  return 'border-gh-edge bg-gh-hover text-gh-soft'
 }
 
 function Arrow({ label, disabled, onClick, path }) {
@@ -18,7 +18,7 @@ function Arrow({ label, disabled, onClick, path }) {
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="gh-quiet flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[#1E2129] text-[#9BA1AE] disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:text-[#9BA1AE]"
+      className="gh-quiet flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-gh-line text-gh-muted disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:text-gh-muted"
     >
       <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d={path} />
@@ -35,8 +35,8 @@ export default function CalendarCard({ bets, month, onMonth }) {
     <Panel className="py-2">
       <div className="flex flex-wrap items-center gap-3 px-4 py-3.5 md:px-6">
         <div className="min-w-0">
-          <h2 className="gh-display text-xl font-semibold">{monthName(month)}</h2>
-          <p className="mt-1 text-[13px] text-[#9BA1AE]">Each day’s profit or loss.</p>
+          <h2 className="gh-display text-[26px] leading-none font-extrabold">{monthName(month)}</h2>
+          <p className="mt-1 text-[13px] text-gh-muted">Each day’s profit or loss.</p>
         </div>
         {onMonth && (
           <div className="ml-auto flex gap-1.5">
@@ -47,7 +47,7 @@ export default function CalendarCard({ bets, month, onMonth }) {
       </div>
       <div className="grid grid-cols-7 gap-1 px-4 pb-4 sm:gap-1.5 md:px-6">
         {weeks[1].map((d) => (
-          <div key={d.date} className="pb-1 text-center text-xs font-semibold text-[#6E7584]" aria-hidden="true">
+          <div key={d.date} className="pb-1 text-center text-xs font-semibold text-gh-faint" aria-hidden="true">
             {weekday(d.date).slice(0, 2)}
           </div>
         ))}
@@ -57,7 +57,7 @@ export default function CalendarCard({ bets, month, onMonth }) {
               key={day.date}
               title={day.count ? `${longDay(day.date)}: ${plText(day.profit)} from ${countBets(day.count)}` : longDay(day.date)}
               className={`flex min-h-12 flex-col items-center justify-center rounded-lg border px-0.5 ${tone(day)} ${
-                day.date === today ? 'ring-2 ring-[#8EA2FF]' : ''
+                day.date === today ? 'ring-2 ring-gh-accent' : ''
               }`}
             >
               <span className="text-[11px] leading-tight">{Number(day.date.slice(8))}</span>

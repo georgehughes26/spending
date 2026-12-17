@@ -6,8 +6,8 @@ import { FIELD, gbp } from './look'
 
 function MoneyInput({ value, onChange }) {
   return (
-    <span className="flex min-h-11 items-center rounded-lg border border-[#262A34] bg-[#0A0B0E] px-3 text-sm transition-colors duration-150 focus-within:border-[#8EA2FF]">
-      <span className="text-[#6E7584]" aria-hidden="true">£</span>
+    <span className="flex min-h-11 items-center rounded-lg border border-gh-edge bg-gh-field px-3 text-sm transition-colors duration-150 focus-within:border-gh-accent">
+      <span className="text-gh-faint" aria-hidden="true">£</span>
       <input
         type="number"
         min="0"
@@ -16,7 +16,7 @@ function MoneyInput({ value, onChange }) {
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder="0"
-        className="gh-num w-full bg-transparent px-1 text-[#E8EAF0] outline-none focus-visible:outline-none"
+        className="gh-num w-full bg-transparent px-1 text-gh-ink outline-none focus-visible:outline-none"
       />
     </span>
   )
@@ -25,7 +25,7 @@ function MoneyInput({ value, onChange }) {
 function Field({ label, className = '', children }) {
   return (
     <label className={`min-w-0 ${className}`}>
-      <span className="mb-1.5 block text-[13px] text-[#9BA1AE]">{label}</span>
+      <span className="mb-1.5 block text-[13px] text-gh-muted">{label}</span>
       {children}
     </label>
   )
@@ -92,12 +92,12 @@ export default function BetModal({ bet, settle = false, last, onSave, onDelete, 
         </Field>
         <div className="min-w-0">
           <div className="mb-1.5 flex items-baseline justify-between gap-2">
-            <label htmlFor={dateId} className="text-[13px] text-[#9BA1AE]">Date</label>
+            <label htmlFor={dateId} className="text-[13px] text-gh-muted">Date</label>
             {form.bet_date !== today && (
               <button
                 type="button"
                 onClick={() => set('bet_date')(today)}
-                className="gh-quiet -my-2 cursor-pointer px-1 py-2 text-[13px] font-semibold text-[#8EA2FF]"
+                className="gh-quiet -my-2 cursor-pointer px-1 py-2 text-[13px] font-semibold text-gh-accent"
               >
                 Today
               </button>
@@ -115,11 +115,11 @@ export default function BetModal({ bet, settle = false, last, onSave, onDelete, 
         </div>
 
         <div className="col-span-2">
-          <span className="mb-1.5 block text-[13px] text-[#9BA1AE]" id="bet-result-label">Result</span>
+          <span className="mb-1.5 block text-[13px] text-gh-muted" id="bet-result-label">Result</span>
           <div
             role="group"
             aria-labelledby="bet-result-label"
-            className={`grid gap-1 rounded-[10px] border border-[#1E2129] bg-[#0A0B0E] p-1 ${settle ? 'grid-cols-3' : 'grid-cols-4'}`}
+            className={`grid gap-1 rounded-[10px] border border-gh-line bg-gh-field p-1 ${settle ? 'grid-cols-3' : 'grid-cols-4'}`}
           >
             {results.map((r) => {
               const on = form.result === r.value
@@ -130,7 +130,7 @@ export default function BetModal({ bet, settle = false, last, onSave, onDelete, 
                   aria-pressed={on}
                   onClick={() => set('result')(r.value)}
                   className={`min-h-10 cursor-pointer rounded-[7px] px-1 text-sm whitespace-nowrap ${
-                    on ? 'bg-[#E8EAF0] font-semibold text-[#0A0B0E]' : 'gh-quiet font-medium text-[#9BA1AE]'
+                    on ? 'bg-gh-accent font-bold text-gh-on-accent' : 'gh-quiet font-medium text-gh-muted'
                   }`}
                 >
                   {r.long ?? r.label}
@@ -149,25 +149,25 @@ export default function BetModal({ bet, settle = false, last, onSave, onDelete, 
           </Field>
         )}
 
-        {hasMoney && pending && <p className="col-span-2 text-[13px] text-[#C9CEDA]" role="status">Left out of your profit until you settle it.</p>}
+        {hasMoney && pending && <p className="col-span-2 text-[13px] text-gh-soft" role="status">Left out of your profit until you settle it.</p>}
         {hasMoney && form.result && !pending && (
-          <p className="col-span-2 text-[13px] text-[#C9CEDA]" role="status">
+          <p className="col-span-2 text-[13px] text-gh-soft" role="status">
             {profit === 0 ? (
               'Broke even.'
             ) : (
               <>
                 {profit > 0 ? 'Profit' : 'Loss'} of{' '}
-                <span className="gh-num font-semibold" style={{ color: profit > 0 ? '#3DDC97' : '#FF7A7A' }}>{gbp(Math.abs(profit))}</span>.
+                <span className="gh-num font-semibold" style={{ color: profit > 0 ? '#46D39A' : '#FF6470' }}>{gbp(Math.abs(profit))}</span>.
               </>
             )}
             {form.result === 'won' && profit <= 0 && ' Did you include your stake in the returns?'}
           </p>
         )}
-        {form.bet_date && form.bet_date < START_DATE && <p className="col-span-2 text-[13px] text-[#F5B841]">The tracker starts on 1 December 2026.</p>}
-        {form.bet_date > todayStr() && <p className="col-span-2 text-[13px] text-[#F5B841]">The date can't be in the future.</p>}
-        {error && <p className="col-span-2 text-[13px] text-[#FF7A7A]">{error}</p>}
+        {form.bet_date && form.bet_date < START_DATE && <p className="col-span-2 text-[13px] text-gh-amber">The tracker starts on 1 December 2026.</p>}
+        {form.bet_date > todayStr() && <p className="col-span-2 text-[13px] text-gh-amber">The date can't be in the future.</p>}
+        {error && <p className="col-span-2 text-[13px] text-gh-red">{error}</p>}
 
-        <div className="col-span-2 mt-1 flex flex-wrap items-center gap-2.5 border-t border-[#1E2129] pt-4">
+        <div className="col-span-2 mt-1 flex flex-wrap items-center gap-2.5 border-t border-gh-line pt-4">
           <MainButton type="submit" disabled={saving || !valid}>{saving ? 'Saving…' : bet ? 'Save' : 'Add bet'}</MainButton>
           <SmallButton className="min-h-10" onClick={onClose}>Cancel</SmallButton>
           {bet && (
@@ -175,7 +175,7 @@ export default function BetModal({ bet, settle = false, last, onSave, onDelete, 
               type="button"
               disabled={saving}
               onClick={() => (confirming ? run(() => onDelete(bet.id)) : setConfirming(true))}
-              className="ml-auto min-h-10 cursor-pointer rounded-lg px-2 text-[13px] font-semibold text-[#FF7A7A] transition-colors duration-150 hover:bg-[rgb(255_122_122/0.10)] disabled:opacity-50"
+              className="ml-auto min-h-10 cursor-pointer rounded-lg px-2 text-[13px] font-semibold text-gh-red transition-colors duration-150 hover:bg-[rgb(255_100_112/0.10)] disabled:opacity-50"
             >
               {confirming ? 'Tap again to remove' : 'Remove'}
             </button>

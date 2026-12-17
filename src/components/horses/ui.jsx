@@ -18,7 +18,7 @@ export function Cloth({ cloth, silk, compact = false }) {
         <img src={src} alt="" loading="lazy" decoding="async" onError={() => setBroken(src)} className={`${box} object-contain`} />
         {cloth ? (
           <span
-            className={`gh-num absolute -right-1 -bottom-1 inline-flex items-center justify-center rounded-[5px] bg-[#E8EAF0] px-1 font-bold text-[#0B0C0F] shadow-[0_0_0_2px_#111318] ${
+            className={`gh-num absolute -right-1 -bottom-1 inline-flex items-center justify-center rounded-[5px] bg-gh-ink px-1 font-bold text-[#0A0F1C] shadow-[0_0_0_2px_#111829] ${
               compact ? 'h-[15px] min-w-[15px] text-[10px]' : 'h-[17px] min-w-[17px] text-[11px]'
             }`}
           >
@@ -35,7 +35,7 @@ export function Cloth({ cloth, silk, compact = false }) {
         <span
           role="img"
           aria-label={`Number ${cloth}`}
-          className="gh-num inline-flex items-center justify-center rounded-[7px] bg-[#1A1D24] text-sm font-bold text-[#E8EAF0] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.10)]"
+          className="gh-num inline-flex items-center justify-center rounded-[7px] bg-gh-divider text-sm font-bold text-gh-ink shadow-[inset_0_0_0_1px_rgb(255_255_255/0.10)]"
           style={{ width: size, height: size }}
         >
           {cloth}
@@ -53,8 +53,8 @@ export function EwPill({ stake }) {
       title={`${Number(stake)}u each-way: ${Number(stake)}u win and ${Number(stake)}u place`}
       className={`gh-num inline-block rounded-[7px] px-2 py-1 text-center text-xs font-bold whitespace-nowrap ${
         two
-          ? 'bg-[rgb(245_184_65/0.16)] text-[#F5C661] shadow-[inset_0_0_0_1px_rgb(245_184_65/0.45)]'
-          : 'bg-[rgb(142_162_255/0.14)] text-[#B4C1FF] shadow-[inset_0_0_0_1px_rgb(142_162_255/0.40)]'
+          ? 'bg-[rgb(245_184_65/0.16)] text-gh-amber shadow-[inset_0_0_0_1px_rgb(245_184_65/0.45)]'
+          : 'bg-gh-accent/14 text-gh-accent-soft shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-gh-accent)_40%,transparent)]'
       }`}
     >
       {Number(stake)}u e/w
@@ -67,17 +67,17 @@ export function ConfidenceBar({ value, stake, className = 'w-[120px]' }) {
   if (value == null) {
     return (
       <span className={`flex items-center justify-end ${className}`}>
-        <span className="gh-num text-[13px] text-[#6E7584]">–</span>
+        <span className="gh-num text-[13px] text-gh-faint">–</span>
       </span>
     )
   }
-  const fill = stake >= 2 ? C.amber : C.accent
+  const fill = stake >= 2 ? C.accent : C.accentSoft
   return (
     <span className={`flex items-center gap-2.5 ${className}`} title={`Confidence ${value} out of 10`}>
-      <span className="h-1.5 flex-1 overflow-hidden rounded-[3px] bg-[#1E2129]" aria-hidden="true">
+      <span className="h-1.5 flex-1 overflow-hidden rounded-[3px] bg-gh-line" aria-hidden="true">
         <span className="block h-1.5 rounded-[3px]" style={{ width: `${Math.min(10, value) * 10}%`, background: fill }} />
       </span>
-      <span className="gh-num w-[22px] text-right text-[13px] font-semibold text-[#C9CEDA]">{value}</span>
+      <span className="gh-num w-[22px] text-right text-[13px] font-semibold text-gh-soft">{value}</span>
     </span>
   )
 }
@@ -131,7 +131,7 @@ export function LineChart({ lines, labels, xLabels, label, fill = true, grow = f
 
   return (
     <div className={grow ? 'mt-5 flex flex-1 flex-col' : 'mt-5'}>
-      <div className="gh-num h-[22px] truncate text-[13px] text-[#C9CEDA]" aria-live="polite">
+      <div className="gh-num h-[22px] truncate text-[13px] text-gh-soft" aria-live="polite">
         {at != null && (
           <>
             {labels[h]} · {lines.length > 1 && main.name ? `${main.name} ` : ''}
@@ -152,23 +152,23 @@ export function LineChart({ lines, labels, xLabels, label, fill = true, grow = f
           onPointerDown={pick}
           onPointerLeave={() => setHover(null)}
         >
-          <line x1="0" x2={W} y1={Y(0)} y2={Y(0)} stroke="#2A2E38" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
-          {area && <path d={area} fill="rgb(142 162 255 / 0.10)" />}
+          <line x1="0" x2={W} y1={Y(0)} y2={Y(0)} stroke="#2A3550" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
+          {area && <path d={area} fill="rgb(255 122 69 / 0.10)" />}
           {n > 1 &&
             lines.slice(1).map((l) => (
-              <path key={l.name} d={path(l.values.map((v) => v ?? 0))} fill="none" stroke={l.color ?? '#3A3F4C'} strokeWidth="2" vectorEffect="non-scaling-stroke" />
+              <path key={l.name} d={path(l.values.map((v) => v ?? 0))} fill="none" stroke={l.color ?? '#3A4664'} strokeWidth="2" vectorEffect="non-scaling-stroke" />
             ))}
           {n > 1 && <path d={line} fill="none" stroke={main.color ?? C.accent} strokeWidth="2.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />}
         </svg>
         {at != null && (
           <span
-            className="pointer-events-none absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#111318]"
+            className="pointer-events-none absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-gh-panel"
             style={{ left: `${(X(h) / W) * 100}%`, top: `${(Y(at) / H) * 100}%`, background: main.color ?? C.accent }}
             aria-hidden="true"
           />
         )}
       </div>
-      <div className="mt-2 flex justify-between text-xs text-[#6E7584]">
+      <div className="mt-2 flex justify-between text-xs text-gh-faint">
         {xLabels.map((x, i) => <span key={i}>{x}</span>)}
       </div>
     </div>
@@ -178,7 +178,7 @@ export function LineChart({ lines, labels, xLabels, label, fill = true, grow = f
 // A small key for a chart with more than one line.
 export function Legend({ items }) {
   return (
-    <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-[#9BA1AE]">
+    <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-gh-muted">
       {items.map((it) => (
         <span key={it.name} className="flex items-center gap-1.5">
           <span className="h-[3px] w-4 rounded-full" style={{ background: it.color }} aria-hidden="true" />

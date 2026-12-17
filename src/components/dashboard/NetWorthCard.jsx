@@ -27,7 +27,7 @@ export default function NetWorthCard({ worth }) {
   const low = ticks.find((v, i) => ticks[i + 1] > Math.min(...values)) ?? 0
   return (
     <Card title="Net worth" className="h-full">
-      <div className="gh-num text-[40px] leading-[1.05] font-semibold tracking-[-0.03em] text-gh-ink">{gbp(worth.total)}</div>
+      <div className="gh-figure text-[52px] leading-[1.05] font-extrabold tracking-[-0.005em] text-gh-ink">{gbp(worth.total)}</div>
       <p className="mt-1.5 mb-4 text-[13px] text-gh-muted">
         {worth.change == null ? 'Your pots, Monzo account and debts.' : worth.change === 0 ? 'Pots the same as last month so far.' : `Pots ${signedGbp(worth.change)} since last month.`}
       </p>

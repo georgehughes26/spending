@@ -31,7 +31,7 @@ function MiniBars({ months, name }) {
             className="flex h-full w-4 cursor-pointer flex-col items-center justify-end rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-gh-accent sm:w-5"
           >
             <span
-              className={`block w-full rounded-t-[3px] ${m.current ? 'bg-gh-accent' : i === shown ? 'bg-gh-muted' : 'bg-[#5B6275]'}`}
+              className={`block w-full rounded-t-[3px] ${m.current ? 'bg-gh-accent' : i === shown ? 'bg-gh-muted' : 'bg-[#56617E]'}`}
               style={{ height: `${Math.max(m.value > 0 ? 3 : 0, (m.value / top) * 100)}%` }}
             />
           </button>

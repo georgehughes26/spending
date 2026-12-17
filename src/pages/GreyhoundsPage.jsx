@@ -47,8 +47,8 @@ function useNow(everyMs = 60 * 1000) {
 function LiveDot({ bets, today }) {
   const seen = (bets ?? []).filter((b) => b.day === today && b.b365_at).map((b) => b.b365_at).sort().at(-1)
   return (
-    <div className="flex items-center gap-2 text-[13px] text-[#9BA1AE]">
-      <span className="h-2 w-2 rounded-full bg-[#3DDC97] shadow-[0_0_0_4px_rgb(61_220_151/0.15)]" aria-hidden="true" />
+    <div className="flex items-center gap-2 text-[13px] text-gh-muted">
+      <span className="h-2 w-2 rounded-full bg-gh-green shadow-[0_0_0_4px_rgb(70_211_154/0.15)]" aria-hidden="true" />
       <span>{seen ? <>Live · prices checked <span className="gh-num">{seen}</span></> : 'Live · bet365 prices from 9am'}</span>
     </div>
   )
@@ -70,17 +70,17 @@ export function GreyhoundsView({ model, modelError, bets, betsError, races, race
         <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pt-7 pb-16 sm:px-6">
           <div className="flex flex-wrap items-end gap-4">
             <div className="min-w-0 flex-[1_1_320px]">
-              <h2 className="gh-display text-[34px] leading-tight font-semibold tracking-[-0.02em]">Greyhounds</h2>
-              <p className="mt-1.5 text-[#9BA1AE]">
+              <h2 className="gh-display text-[44px] leading-[0.95] font-extrabold sm:text-[52px]">Greyhounds</h2>
+              <p className="mt-1.5 text-gh-muted">
                 {name ? `Model ${name} · ` : ''}
                 {one}+ chance is 1 unit, {two}+ is 2 units · paper bets from {shortDay(liveStart)}
               </p>
               {failed.length > 0 && (
-                <p className="mt-1.5 text-[13px] text-[#F5B841]">
+                <p className="mt-1.5 text-[13px] text-gh-amber">
                   The last update had a problem with: {failed.join(', ')}. It’ll try again on the next run.
                 </p>
               )}
-              {modelError && <p className="mt-1.5 text-[13px] text-[#FF7A7A]">Couldn't load the model's details: {modelError}.</p>}
+              {modelError && <p className="mt-1.5 text-[13px] text-gh-red">Couldn't load the model's details: {modelError}.</p>}
             </div>
             <div className="flex w-full flex-col items-start gap-3 sm:w-auto sm:items-end">
               <LiveDot bets={bets} today={today} />

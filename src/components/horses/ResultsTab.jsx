@@ -15,8 +15,8 @@ function Summary({ bets, start }) {
   return (
     <Panel className="py-2">
       <div className="px-4 py-3.5 md:px-6">
-        <h2 className="gh-display text-xl font-semibold">Results{start ? ` since ${shortDay(start)}` : ''}</h2>
-        <p className="mt-1 max-w-[70ch] text-[13px] text-[#9BA1AE]">
+        <h2 className="gh-display text-[26px] leading-none font-extrabold">Results{start ? ` since ${shortDay(start)}` : ''}</h2>
+        <p className="mt-1 max-w-[70ch] text-[13px] text-gh-muted">
           Every settled bet, each-way at bet365 with Best Odds Guaranteed. The same bets at bookmaker SP, and the win part alone at Betfair SP
           less 5%, are there to compare. Placed counts winners too.
           {worst.bets ? ` The worst losing run so far lasted ${count(worst.bets)} bets.` : ''}
@@ -47,32 +47,32 @@ function SplitCard({ bets }) {
     sp: totals(g.bets, 'sp'),
     bsp: totals(g.bets, 'bsp'),
   }))
-  const num = 'gh-num px-2 py-2.5 text-right text-[#C9CEDA]'
+  const num = 'gh-num px-2 py-2.5 text-right text-gh-soft'
   const money = (v, n) => (n ? pl(v) : '—')
   return (
     <Panel className="py-2">
       <div className="flex flex-wrap items-center gap-3 px-4 py-3.5 md:px-6">
-        <h2 className="gh-display text-xl font-semibold">Split by {split.label.toLowerCase()}</h2>
+        <h2 className="gh-display text-[26px] leading-none font-extrabold">Split by {split.label.toLowerCase()}</h2>
         <div className="ml-auto">
           <Segmented small label="Split by" items={SPLITS.map((s) => ({ value: s.value, label: s.label }))} value={by} onChange={setBy} />
         </div>
       </div>
-      {groups.length === 0 && <p className="border-t border-[#1A1D24] px-4 py-5 text-sm text-[#9BA1AE] md:px-6">Nothing settled yet.</p>}
+      {groups.length === 0 && <p className="border-t border-gh-divider px-4 py-5 text-sm text-gh-muted md:px-6">Nothing settled yet.</p>}
       {groups.length > 0 && (
         // phones: each group on its own lines
-        <ul className="border-t border-[#1A1D24] text-[13px] md:hidden">
+        <ul className="border-t border-gh-divider text-[13px] md:hidden">
           {groups.map((g) => (
-            <li key={g.value} className="border-t border-[#1A1D24] px-4 py-3 first:border-t-0">
+            <li key={g.value} className="border-t border-gh-divider px-4 py-3 first:border-t-0">
               <div className="flex items-start justify-between gap-3">
                 <span className="min-w-0">
                   <span className="block font-semibold">{g.name}</span>
-                  <span className="mt-0.5 block text-xs text-[#9BA1AE]">
+                  <span className="mt-0.5 block text-xs text-gh-muted">
                     {count(g.bog.n)} bets · {count(g.bog.won)} won · {count(g.bog.placed)} placed · {stake(g.bog.staked)} staked
                   </span>
                 </span>
                 <span className="gh-num shrink-0 font-semibold" style={{ color: plColor(sumOrNull(g.bog)) }}>{money(g.bog.pl, g.bog.n)}</span>
               </div>
-              <div className="gh-num mt-1.5 flex flex-wrap gap-x-3 text-xs text-[#9BA1AE]">
+              <div className="gh-num mt-1.5 flex flex-wrap gap-x-3 text-xs text-gh-muted">
                 <span>{money(per100(g.bog), g.bog.n)} per 100 bets</span>
                 <span>SP {money(g.sp.pl, g.sp.n)}</span>
                 <span>Betfair SP win {money(g.bsp.pl, g.bsp.n)}</span>
@@ -82,9 +82,9 @@ function SplitCard({ bets }) {
         </ul>
       )}
       {groups.length > 0 && (
-        <table className="hidden w-full border-t border-[#1A1D24] text-[13px] md:table">
+        <table className="hidden w-full border-t border-gh-divider text-[13px] md:table">
           <thead>
-            <tr className="text-xs text-[#6E7584]">
+            <tr className="text-xs text-gh-faint">
               <th scope="col" className="px-4 py-2 text-left font-semibold md:px-6"><span className="sr-only">{split.label}</span></th>
               <th scope="col" className="px-2 py-2 text-right font-semibold">Bets</th>
               <th scope="col" className="px-2 py-2 text-right font-semibold">Won</th>
@@ -98,7 +98,7 @@ function SplitCard({ bets }) {
           </thead>
           <tbody>
             {groups.map((g) => (
-              <tr key={g.value} className="gh-row border-t border-[#1A1D24]">
+              <tr key={g.value} className="gh-row border-t border-gh-divider">
                 <th scope="row" className="px-4 py-2.5 text-left font-semibold whitespace-nowrap md:px-6">{g.name}</th>
                 <td className={num}>{count(g.bog.n)}</td>
                 <td className={num}>{count(g.bog.won)}</td>
@@ -130,11 +130,11 @@ function MonthTable({ bets }) {
   return (
     <Panel className="py-2">
       <div className="px-4 py-3.5 md:px-6">
-        <h2 className="gh-display text-xl font-semibold">Month by month</h2>
-        <p className="mt-1.5 text-[13px] text-[#9BA1AE]">Placed counts every bet whose place part paid, winners included.</p>
+        <h2 className="gh-display text-[26px] leading-none font-extrabold">Month by month</h2>
+        <p className="mt-1.5 text-[13px] text-gh-muted">Placed counts every bet whose place part paid, winners included.</p>
       </div>
       <div role="table" aria-label="Month by month, in units">
-        <div role="row" className={`${grid} border-t border-[#1A1D24] px-4 py-2 text-xs font-semibold text-[#6E7584] md:px-6`}>
+        <div role="row" className={`${grid} border-t border-gh-divider px-4 py-2 text-xs font-semibold text-gh-faint md:px-6`}>
           <span role="columnheader">Month</span>
           <span role="columnheader" className="text-right">Bets</span>
           <span role="columnheader" className="text-right">Won</span>
@@ -144,8 +144,8 @@ function MonthTable({ bets }) {
           <span role="columnheader" className="text-right">Bookmaker SP</span>
         </div>
         {months.map((m) => (
-          <div role="row" key={m.month} className={`${grid} gh-row gh-num border-t border-[#1A1D24] px-4 py-[11px] md:px-6`}>
-            <span role="rowheader" className="font-[Inter,sans-serif] font-semibold">
+          <div role="row" key={m.month} className={`${grid} gh-row gh-num border-t border-gh-divider px-4 py-[11px] md:px-6`}>
+            <span role="rowheader" className="font-sans font-semibold">
               <span className="md:hidden">{monthName(m.month, 'short')}</span>
               <span className="hidden md:inline">{monthName(m.month, 'long')}</span>
             </span>
@@ -164,8 +164,8 @@ function MonthTable({ bets }) {
             <span role="cell" className="text-right font-semibold" style={{ color: plColor(sumOrNull(m.sp)) }}>{m.sp.n ? pl(m.sp.pl) : '—'}</span>
           </div>
         ))}
-        <div role="row" className={`${grid} gh-num border-t border-[#262A34] px-4 py-[13px] font-bold md:px-6`}>
-          <span role="rowheader" className="font-[Inter,sans-serif]">All</span>
+        <div role="row" className={`${grid} gh-num border-t border-gh-edge px-4 py-[13px] font-bold md:px-6`}>
+          <span role="rowheader" className="font-sans">All</span>
           <span role="cell" className="text-right">{count(all.bog.n)}</span>
           <span role="cell" className="text-right">{count(all.bog.won)}</span>
           <span role="cell" className="text-right">{count(all.bog.placed)}</span>
@@ -180,13 +180,13 @@ function MonthTable({ bets }) {
 
 // The Results tab: the bets added up, split three ways, the two pick times side by side, and month by month.
 export default function ResultsTab({ bets, error, start }) {
-  if (error) return <p className="text-sm text-[#FF7A7A]">Couldn't load the bets: {error}.</p>
-  if (!bets) return <p className="text-sm text-[#9BA1AE]">Loading the results…</p>
+  if (error) return <p className="text-sm text-gh-red">Couldn't load the bets: {error}.</p>
+  if (!bets) return <p className="text-sm text-gh-muted">Loading the results…</p>
   if (!bets.some(isSettled)) {
     return (
       <Panel className="p-[22px]">
-        <h2 className="gh-display text-xl font-semibold">No results yet</h2>
-        <p className="mt-1.5 max-w-[65ch] text-[13px] text-[#9BA1AE]">
+        <h2 className="gh-display text-[26px] leading-none font-extrabold">No results yet</h2>
+        <p className="mt-1.5 max-w-[65ch] text-[13px] text-gh-muted">
           A bet is settled about half an hour after its race, once Sporting Life’s result and the SP are in. The results build up here from then.
         </p>
       </Panel>

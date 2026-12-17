@@ -16,7 +16,7 @@ function StageTab({ status, label, count, active, onClick }) {
       aria-pressed={active}
       onClick={onClick}
       className={`flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-lg border px-3 text-[13px] font-semibold whitespace-nowrap transition-colors duration-150 ${
-        active ? 'border-[#3A3F4C] bg-[#1A1D24] text-gh-ink' : 'gh-quiet border-gh-line text-gh-muted'
+        active ? 'border-[#3A4664] bg-gh-divider text-gh-ink' : 'gh-quiet border-gh-line text-gh-muted'
       }`}
     >
       <span className={`h-2.5 w-2.5 rounded-[3px] ${box}`} aria-hidden="true" />

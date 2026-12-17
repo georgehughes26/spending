@@ -40,27 +40,27 @@ function PickTotals({ days, error, today }) {
         { label: `Since ${shortDay(LIVE_START)}`, ...t.total },
       ]
     : []
-  const num = 'gh-num px-2 py-2.5 text-right text-[#C9CEDA]'
+  const num = 'gh-num px-2 py-2.5 text-right text-gh-soft'
   return (
     <Panel className="mb-5 py-2">
       <div className="px-4 py-3.5 md:px-6">
-        <h2 className="gh-display text-xl font-semibold">All picks</h2>
-        <p className="mt-1 max-w-[70ch] text-[13px] text-[#9BA1AE]">
+        <h2 className="gh-display text-[26px] leading-none font-extrabold">All picks</h2>
+        <p className="mt-1 max-w-[70ch] text-[13px] text-gh-muted">
           1 unit on every pick, not just the bets, paid the same way: its first bet365 price with Best Odds Guaranteed, or
           the bookmaker SP if it never had a bet365 price{t?.total.atSp ? ` (${count(t.total.atSp)} so far)` : ''}. A pick
           that didn’t run is void and left out.
         </p>
       </div>
-      {error && <p className="border-t border-[#1A1D24] px-4 py-5 text-sm text-[#FF7A7A] md:px-6">Couldn't load the totals: {error}.</p>}
-      {!error && !days && <p className="border-t border-[#1A1D24] px-4 py-5 text-sm text-[#9BA1AE] md:px-6">Loading the totals…</p>}
+      {error && <p className="border-t border-gh-divider px-4 py-5 text-sm text-gh-red md:px-6">Couldn't load the totals: {error}.</p>}
+      {!error && !days && <p className="border-t border-gh-divider px-4 py-5 text-sm text-gh-muted md:px-6">Loading the totals…</p>}
       {t && (
         // phones: each period on its own line, the counts under it
-        <ul className="border-t border-[#1A1D24] text-[13px] sm:hidden">
+        <ul className="border-t border-gh-divider text-[13px] sm:hidden">
           {lines.map((l) => (
-            <li key={l.label} className="flex items-start justify-between gap-3 border-t border-[#1A1D24] px-4 py-3 first:border-t-0">
+            <li key={l.label} className="flex items-start justify-between gap-3 border-t border-gh-divider px-4 py-3 first:border-t-0">
               <span className="min-w-0">
                 <span className="block font-semibold">{l.label}</span>
-                <span className="mt-0.5 block text-xs text-[#9BA1AE]">
+                <span className="mt-0.5 block text-xs text-gh-muted">
                   {count(l.n)} settled · {count(l.won)} won{l.n ? ` · ${money(l.returned)} returned` : ''}
                 </span>
               </span>
@@ -70,9 +70,9 @@ function PickTotals({ days, error, today }) {
         </ul>
       )}
       {t && (
-        <table className="hidden w-full border-t border-[#1A1D24] text-[13px] sm:table">
+        <table className="hidden w-full border-t border-gh-divider text-[13px] sm:table">
           <thead>
-            <tr className="text-xs text-[#6E7584]">
+            <tr className="text-xs text-gh-faint">
               <th scope="col" className="px-4 py-2 text-left font-semibold md:px-6"><span className="sr-only">When</span></th>
               <th scope="col" className="px-2 py-2 text-right font-semibold">Settled</th>
               <th scope="col" className="px-2 py-2 text-right font-semibold">Won</th>
@@ -83,7 +83,7 @@ function PickTotals({ days, error, today }) {
           </thead>
           <tbody>
             {lines.map((l) => (
-              <tr key={l.label} className="border-t border-[#1A1D24]">
+              <tr key={l.label} className="border-t border-gh-divider">
                 <th scope="row" className="px-4 py-2.5 text-left font-semibold whitespace-nowrap md:px-6">{l.label}</th>
                 <td className={num}>{count(l.n)}</td>
                 <td className={num}>{count(l.won)}</td>
@@ -114,16 +114,16 @@ function RaceRow({ race, stake, now }) {
   const unitsTitle = isVoid ? 'Didn’t run: void, the stake back' : units == null ? 'Waiting for its SP' : undefined
   const track = [race.track, [race.grade, race.distance && `${race.distance}m`].filter(Boolean).join(' ')].filter(Boolean).join(' · ')
   return (
-    <div className="gh-row flex flex-wrap items-center gap-x-3 gap-y-2.5 border-t border-[#1A1D24] px-4 py-3 md:flex-nowrap md:gap-4 md:px-6">
+    <div className="gh-row flex flex-wrap items-center gap-x-3 gap-y-2.5 border-t border-gh-divider px-4 py-3 md:flex-nowrap md:gap-4 md:px-6">
       <span className="gh-num w-11 shrink-0 font-semibold md:w-12">{raceTime(race)}</span>
       <span className="flex min-w-0 flex-1 items-center gap-2.5">
         <Trap trap={race.model_trap} />
         <span className="min-w-0">
           <span className="block truncate font-semibold">
             {race.model_pick ?? '—'}
-            {stake ? <span className="font-medium text-[#9BA1AE]"> · {stake}u bet</span> : null}
+            {stake ? <span className="font-medium text-gh-muted"> · {stake}u bet</span> : null}
           </span>
-          <span className="mt-0.5 block truncate text-xs text-[#9BA1AE]">{track}</span>
+          <span className="mt-0.5 block truncate text-xs text-gh-muted">{track}</span>
         </span>
       </span>
       <span className="order-1 flex shrink-0 flex-col items-end gap-1 md:hidden">
@@ -144,11 +144,11 @@ function RaceRow({ race, stake, now }) {
         className={`order-3 shrink-0 text-[13px] md:order-none md:inline-block md:w-[64px] md:text-right ${price ? '' : 'hidden'}`}
         title="First bet365 price"
       >
-        <span className="text-xs text-[#6E7584] md:sr-only">bet365 </span>
-        <span className={`gh-num font-semibold ${price ? 'text-[#E8EAF0]' : 'text-[#6E7584]'}`}>{price ?? '—'}</span>
+        <span className="text-xs text-gh-faint md:sr-only">bet365 </span>
+        <span className={`gh-num font-semibold ${price ? 'text-gh-ink' : 'text-gh-faint'}`}>{price ?? '—'}</span>
       </span>
-      <span className="order-3 min-w-0 flex-1 truncate text-[#C9CEDA] md:order-none md:basis-[180px]">
-        <span className="text-xs text-[#6E7584] md:hidden">Winner </span>
+      <span className="order-3 min-w-0 flex-1 truncate text-gh-soft md:order-none md:basis-[180px]">
+        <span className="text-xs text-gh-faint md:hidden">Winner </span>
         {race.winner_trap ? `T${race.winner_trap} ${race.winner ?? ''}` : '—'}
       </span>
       <span className="hidden w-[110px] shrink-0 text-right md:inline-block">
@@ -190,9 +190,9 @@ export default function RacesTab({ races, error, bets, pickDays, pickDaysError, 
       <PickTotals days={pickDays} error={pickDaysError} today={today} />
       <Panel className="py-2">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3.5 md:px-6">
-          <h2 className="gh-display text-xl font-semibold">All races today</h2>
-          {races && list.length > 0 && <span className="text-[13px] text-[#9BA1AE]">{summary}</span>}
-          <label className="flex w-full items-center gap-2 text-[13px] text-[#9BA1AE] sm:ml-auto sm:w-auto">
+          <h2 className="gh-display text-[26px] leading-none font-extrabold">All races today</h2>
+          {races && list.length > 0 && <span className="text-[13px] text-gh-muted">{summary}</span>}
+          <label className="flex w-full items-center gap-2 text-[13px] text-gh-muted sm:ml-auto sm:w-auto">
             Search
             <input
               type="search"
@@ -202,7 +202,7 @@ export default function RacesTab({ races, error, bets, pickDays, pickDaysError, 
                 setShown(PAGE)
               }}
               placeholder="Dog or track"
-              className="min-h-9 w-full min-w-0 rounded-lg border border-[#262A34] bg-[#0A0B0E] px-2.5 text-[13px] text-[#E8EAF0] outline-none focus:border-[#8EA2FF] sm:w-44"
+              className="min-h-9 w-full min-w-0 rounded-lg border border-gh-edge bg-gh-field px-2.5 text-[13px] text-gh-ink outline-none focus:border-gh-accent sm:w-44"
             />
           </label>
         </div>
@@ -221,10 +221,10 @@ export default function RacesTab({ races, error, bets, pickDays, pickDaysError, 
           ))}
         </div>
 
-        {error && <p className="border-t border-[#1A1D24] px-4 py-5 text-sm text-[#FF7A7A] md:px-6">Couldn't load today's races: {error}.</p>}
-        {!error && !races && <p className="border-t border-[#1A1D24] px-4 py-5 text-sm text-[#9BA1AE] md:px-6">Loading today's races…</p>}
+        {error && <p className="border-t border-gh-divider px-4 py-5 text-sm text-gh-red md:px-6">Couldn't load today's races: {error}.</p>}
+        {!error && !races && <p className="border-t border-gh-divider px-4 py-5 text-sm text-gh-muted md:px-6">Loading today's races…</p>}
         {!error && races && list.length === 0 && (
-          <p className="border-t border-[#1A1D24] px-4 py-5 text-sm text-[#9BA1AE] md:px-6">No races picked yet today. The picks come from about 9am.</p>
+          <p className="border-t border-gh-divider px-4 py-5 text-sm text-gh-muted md:px-6">No races picked yet today. The picks come from about 9am.</p>
         )}
 
         {list.length > 0 && (
@@ -239,13 +239,13 @@ export default function RacesTab({ races, error, bets, pickDays, pickDaysError, 
               <span className="w-[72px] text-right">Units</span>
             </ColumnHeads>
             {matching.slice(0, shown).map((r) => <RaceRow key={r.race_id} race={r} stake={stakes.get(r.race_id)} now={now} />)}
-            {matching.length === 0 && <p className="border-t border-[#1A1D24] px-4 py-5 text-sm text-[#9BA1AE] md:px-6">No races match.</p>}
+            {matching.length === 0 && <p className="border-t border-gh-divider px-4 py-5 text-sm text-gh-muted md:px-6">No races match.</p>}
             {matching.length > shown && (
-              <div className="border-t border-[#1A1D24] px-4 py-3.5 md:px-6">
+              <div className="border-t border-gh-divider px-4 py-3.5 md:px-6">
                 <button
                   type="button"
                   onClick={() => setShown(shown + PAGE)}
-                  className="min-h-9 cursor-pointer rounded-lg border border-[#262A34] px-3.5 text-[13px] font-semibold text-[#E8EAF0] hover:bg-[#171A21]"
+                  className="min-h-9 cursor-pointer rounded-lg border border-gh-edge px-3.5 text-[13px] font-semibold text-gh-ink hover:bg-gh-hover"
                 >
                   Show more ({count(matching.length - shown)} left)
                 </button>

@@ -3,7 +3,7 @@ import { Bar, CartesianGrid, Cell, ComposedChart, LabelList, Line, ReferenceLine
 import { Panel } from '../greyhounds/ui'
 import { dayMonth, longDay, weekday } from '../../lib/health/dates'
 import { averageOf } from '../../lib/health/days'
-import { chartTheme as T, niceTicks, tick } from './chartTheme'
+import { healthTheme as T, niceTicks, tick } from './chartTheme'
 import { Legend, TooltipBox } from './parts'
 import { Note, PartLabel, Title } from './look'
 
@@ -80,13 +80,13 @@ function Figure({ label, value, stat }) {
   return (
     <div>
       <div className="gh-num text-lg leading-tight font-semibold">{value == null ? '—' : formatOf(stat)(value)}</div>
-      <div className="mt-0.5 text-xs text-[#9BA1AE]">{label}</div>
+      <div className="mt-0.5 text-xs text-gh-muted">{label}</div>
     </div>
   )
 }
 
 const Tick = ({ x, y, width, index, rows, hitKey, t }) =>
-  rows[index]?.[hitKey] ? <text x={x + width / 2} y={y - 4} textAnchor="middle" fontSize={12} fontWeight={700} fill={t.ink}>✓</text> : null
+  rows[index]?.[hitKey] ? <path d={`M${x + width / 2 - 4} ${y - 8}l3 3 5-6`} fill="none" stroke={t.ink} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" /> : null
 
 function Mini({ stat, rows, t, wholePlan }) {
   const logged = rows.filter((r) => r[stat.key] != null)
@@ -113,7 +113,7 @@ function Mini({ stat, rows, t, wholePlan }) {
         </div>
       )}
       {logged.length === 0 ? (
-        <p className="py-8 text-sm text-[#9BA1AE]">Nothing from Garmin yet.</p>
+        <p className="py-8 text-sm text-gh-muted">Nothing from Garmin yet.</p>
       ) : (
         <div className="mt-3 h-28 w-full sm:h-36">
           <ResponsiveContainer width="100%" height="100%">
@@ -149,10 +149,10 @@ function Mini({ stat, rows, t, wholePlan }) {
       )}
       {stat.hitKey && logged.length > 0 && (
         <>
-          <p className="mt-2 text-[13px] text-[#C9CEDA]">Goal hit {judged.filter((r) => r[stat.hitKey]).length} of {judged.length} day{judged.length === 1 ? '' : 's'}</p>
+          <p className="mt-2 text-[13px] text-gh-soft">Goal hit {judged.filter((r) => r[stat.hitKey]).length} of {judged.length} day{judged.length === 1 ? '' : 's'}</p>
           <Legend
             items={[
-              { kind: 'bar', color: t.accent, label: wholePlan ? 'Hit' : 'Hit ✓' },
+              { kind: 'bar', color: t.accent, label: wholePlan ? 'Hit' : 'Hit (ticked)' },
               { kind: 'bar', color: t.muted, label: 'Not hit' },
               { kind: 'line', color: t.line, label: `Goal ${whole(goal)}` },
             ]}
@@ -190,7 +190,7 @@ export default function RecoveryCard({ rows, wholePlan, onNightOut }) {
       <Note className="mb-5">From Garmin. Hover or tap a chart for more.</Note>
       <div className="flex flex-col">
         {SECTIONS.map(([name, stats], i) => (
-          <section key={name} className={i ? 'mt-6 border-t border-[#1A1D24] pt-5' : ''}>
+          <section key={name} className={i ? 'mt-6 border-t border-gh-divider pt-5' : ''}>
             <div className="mb-3.5"><PartLabel>{name}</PartLabel></div>
             <div className="grid grid-cols-1 gap-x-8 gap-y-7 sm:grid-cols-3">
               {stats.map((stat) => <Mini key={stat.key} stat={stat} rows={rows} t={t} wholePlan={wholePlan} />)}
@@ -202,8 +202,8 @@ export default function RecoveryCard({ rows, wholePlan, onNightOut }) {
         ))}
       </div>
       {!wholePlan && (
-        <div className="mt-6 border-t border-[#1A1D24] pt-5">
-          <p className="mb-2.5 text-[13px] text-[#9BA1AE]">Tap the morning after a night out</p>
+        <div className="mt-6 border-t border-gh-divider pt-5">
+          <p className="mb-2.5 text-[13px] text-gh-muted">Tap the morning after a night out</p>
           <div className="grid grid-cols-7 gap-1.5 sm:flex">
             {rows.map((r) => (
               <button
@@ -215,15 +215,15 @@ export default function RecoveryCard({ rows, wholePlan, onNightOut }) {
                 onClick={() => toggle(r)}
                 className={`min-h-11 cursor-pointer rounded-lg border text-[13px] font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 sm:px-4 ${
                   r.nightOut
-                    ? 'border-[rgb(245_184_65/0.6)] bg-[rgb(245_184_65/0.14)] text-[#F5C661]'
-                    : 'gh-quiet border-[#1E2129] text-[#9BA1AE]'
+                    ? 'border-[rgb(245_184_65/0.6)] bg-[rgb(245_184_65/0.14)] text-gh-amber'
+                    : 'gh-quiet border-gh-line text-gh-muted'
                 }`}
               >
                 {weekday(r.date)}
               </button>
             ))}
           </div>
-          {error && <p className="mt-2 text-[13px] text-[#FF7A7A]">{error}</p>}
+          {error && <p className="mt-2 text-[13px] text-gh-red">{error}</p>}
         </div>
       )}
     </Panel>

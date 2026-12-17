@@ -72,7 +72,7 @@ export default function SessionEditor({ session, exercises, onSave, onClose }) {
           const chosen = exercises.find((e) => e.id === b.exerciseId)
           const label = chosen?.name ?? (b.watchName ? readableKey(b.watchName) : 'new exercise')
           return (
-            <section key={b.key} className="rounded-xl border border-[#1E2129] bg-[#0D0F13] p-3">
+            <section key={b.key} className="rounded-xl border border-gh-line bg-gh-inset p-3">
               <div className="flex items-center gap-2">
                 <select
                   aria-label={`Which exercise is this? Watch said ${b.watchName ? readableKey(b.watchName) : 'nothing'}`}
@@ -83,23 +83,23 @@ export default function SessionEditor({ session, exercises, onSave, onClose }) {
                   <option value="">Choose the exercise…</option>
                   <ExerciseOptions exercises={exercises} />
                 </select>
-                <button type="button" onClick={() => removeBlock(i)} aria-label={`Remove ${label}`} className={`${textButton} shrink-0 px-1 text-[#FF7A7A]`}>Remove</button>
+                <button type="button" onClick={() => removeBlock(i)} aria-label={`Remove ${label}`} className={`${textButton} shrink-0 px-1 text-gh-red`}>Remove</button>
               </div>
               {b.watchName && !chosen?.garmin_keys?.includes(b.watchName) && (
-                <p className="mt-1.5 text-xs text-[#9BA1AE]">Watch said: {readableKey(b.watchName)}</p>
+                <p className="mt-1.5 text-xs text-gh-muted">Watch said: {readableKey(b.watchName)}</p>
               )}
 
               <ul className="mt-2 flex flex-col gap-2">
                 {b.sets.map((s, n) => (
                   <li key={n} className="grid grid-cols-[2.75rem_1fr_1fr_auto] items-center gap-2 text-sm">
-                    <span className="text-xs text-[#9BA1AE]">Set {n + 1}</span>
+                    <span className="text-xs text-gh-muted">Set {n + 1}</span>
                     <label className="flex items-center gap-1.5">
                       <input
                         inputMode="decimal" placeholder="Body" value={s.kg}
                         onChange={(e) => setField(i, n, 'kg', e.target.value)}
                         aria-label={`${label}, set ${n + 1}, kg`} className={`${FIELD} gh-num`}
                       />
-                      <span className="text-xs text-[#9BA1AE]">kg</span>
+                      <span className="text-xs text-gh-muted">kg</span>
                     </label>
                     <label className="flex items-center gap-1.5">
                       <input
@@ -107,32 +107,32 @@ export default function SessionEditor({ session, exercises, onSave, onClose }) {
                         onChange={(e) => setField(i, n, 'reps', e.target.value)}
                         aria-label={`${label}, set ${n + 1}, reps`} className={`${FIELD} gh-num`}
                       />
-                      <span className="text-xs text-[#9BA1AE]">reps</span>
+                      <span className="text-xs text-gh-muted">reps</span>
                     </label>
-                    <button type="button" onClick={() => removeSet(i, n)} aria-label={`Remove set ${n + 1} of ${label}`} className="flex h-11 w-9 cursor-pointer items-center justify-center rounded-lg text-[#9BA1AE] transition-colors duration-150 hover:bg-[#171A21] hover:text-[#E8EAF0]">
+                    <button type="button" onClick={() => removeSet(i, n)} aria-label={`Remove set ${n + 1} of ${label}`} className="flex h-11 w-9 cursor-pointer items-center justify-center rounded-lg text-gh-muted transition-colors duration-150 hover:bg-gh-hover hover:text-gh-ink">
                       <span aria-hidden="true">×</span>
                     </button>
                   </li>
                 ))}
               </ul>
-              <button type="button" onClick={() => addSet(i)} className={`${textButton} mt-1 text-[#8EA2FF]`}>+ Add set</button>
+              <button type="button" onClick={() => addSet(i)} className={`${textButton} mt-1 text-gh-accent`}>+ Add set</button>
             </section>
           )
         })}
         <div><SmallButton onClick={addBlock}>+ Add exercise</SmallButton></div>
       </div>
 
-      {error && <p className="mt-3 text-[13px] text-[#FF7A7A]" role="alert">{error}</p>}
+      {error && <p className="mt-3 text-[13px] text-gh-red" role="alert">{error}</p>}
 
       {discarding ? (
-        <div className="mt-5 rounded-xl border border-[rgb(255_122_122/0.35)] bg-[rgb(255_122_122/0.07)] p-4">
+        <div className="mt-5 rounded-xl border border-[rgb(255_100_112/0.35)] bg-[rgb(255_100_112/0.07)] p-4">
           <p className="mb-3 text-sm">Its sets will be removed and it won't count towards your lifts.</p>
           <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
               disabled={busy}
               onClick={() => save([], [])}
-              className="min-h-10 cursor-pointer rounded-[10px] bg-[#FF7A7A] px-4 text-sm font-semibold text-[#0A0B0E] transition-colors duration-150 hover:bg-[#FF9B9B] disabled:cursor-not-allowed disabled:opacity-45"
+              className="min-h-10 cursor-pointer rounded-[10px] bg-gh-red px-4 text-sm font-semibold text-[#0A0F1C] transition-colors duration-150 hover:bg-[#FF8E96] disabled:cursor-not-allowed disabled:opacity-45"
             >
               Don't count it
             </button>
@@ -140,10 +140,10 @@ export default function SessionEditor({ session, exercises, onSave, onClose }) {
           </div>
         </div>
       ) : (
-        <div className="mt-5 flex flex-wrap items-center gap-2.5 border-t border-[#1E2129] pt-4">
+        <div className="mt-5 flex flex-wrap items-center gap-2.5 border-t border-gh-line pt-4">
           <MainButton disabled={busy} onClick={approve}>{busy ? 'Saving…' : approved ? 'Save' : 'Approve'}</MainButton>
           <SmallButton className="min-h-10" disabled={busy} onClick={onClose}>Cancel</SmallButton>
-          <button type="button" disabled={busy} onClick={() => setDiscarding(true)} className={`${textButton} gh-quiet ml-auto text-[#9BA1AE]`}>Don't count this session</button>
+          <button type="button" disabled={busy} onClick={() => setDiscarding(true)} className={`${textButton} gh-quiet ml-auto text-gh-muted`}>Don't count this session</button>
         </div>
       )}
     </Modal>

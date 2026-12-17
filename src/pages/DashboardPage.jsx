@@ -29,7 +29,7 @@ function Header({ children }) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        <h2 className="gh-display text-[34px] leading-tight font-semibold tracking-[-0.02em]">Dashboard</h2>
+        <h2 className="gh-display text-[44px] leading-[0.95] font-extrabold sm:text-[52px]">Dashboard</h2>
         {children}
       </div>
       <Link
@@ -100,7 +100,7 @@ export default function DashboardPage() {
         <PotsUpdated userId={user?.id} pots={pots} />
       </Header>
       {entries.length === 0 && (
-        <p className="rounded-xl border border-[rgb(142_162_255/0.35)] bg-[rgb(142_162_255/0.08)] px-4 py-3 text-[13px] text-gh-accent-soft">
+        <p className="rounded-xl border border-gh-accent/35 bg-gh-accent/8 px-4 py-3 text-[13px] text-gh-accent-soft">
           No months entered yet. Add your first on the Data Entry page.
         </p>
       )}

@@ -31,9 +31,9 @@ function SyncLine({ sync }) {
   const mfp = ago(sync?.mfp_ok_at)
   return (
     <>
-      <p className="mt-1.5 text-[#9BA1AE]">Garmin: {garmin ? `updated ${garmin}` : 'not connected yet'} · MyFitnessPal: {mfp ? `updated ${mfp}` : 'not connected yet'}</p>
-      {sync?.garmin_error && <p className="mt-1.5 text-[13px] text-[#F5B841]">{sync.garmin_error}</p>}
-      {sync?.mfp_error && <p className="mt-1.5 text-[13px] text-[#F5B841]">{sync.mfp_error}</p>}
+      <p className="mt-1.5 text-gh-muted">Garmin: {garmin ? `updated ${garmin}` : 'not connected yet'} · MyFitnessPal: {mfp ? `updated ${mfp}` : 'not connected yet'}</p>
+      {sync?.garmin_error && <p className="mt-1.5 text-[13px] text-gh-amber">{sync.garmin_error}</p>}
+      {sync?.mfp_error && <p className="mt-1.5 text-[13px] text-gh-amber">{sync.mfp_error}</p>}
     </>
   )
 }
@@ -60,7 +60,7 @@ function WeekPicker({ weeks, thisWeek, week, onWeek }) {
           value={older.includes(week) ? week : ''}
           onChange={(e) => e.target.value && onWeek(e.target.value)}
           className={`min-h-9 cursor-pointer rounded-lg border bg-transparent px-2.5 text-[13px] font-semibold outline-none [color-scheme:dark] ${
-            older.includes(week) ? 'border-[#3A3F4C] bg-[#1A1D24] text-[#E8EAF0]' : 'border-[#1E2129] text-[#9BA1AE]'
+            older.includes(week) ? 'border-[#3A4664] bg-gh-divider text-gh-ink' : 'border-gh-line text-gh-muted'
           }`}
         >
           <option value="">Earlier</option>
@@ -80,7 +80,7 @@ function Frame({ children }) {
   )
 }
 
-const Heading = () => <h2 className="gh-display text-[34px] leading-tight font-semibold tracking-[-0.02em]">Health</h2>
+const Heading = () => <h2 className="gh-display text-[44px] leading-[0.95] font-extrabold sm:text-[52px]">Health</h2>
 
 // Everything the page shows, from useHealth's data and actions: the page below loads them.
 export function HealthView({ health, today }) {
@@ -135,7 +135,7 @@ export function HealthView({ health, today }) {
     return (
       <Frame>
         <Heading />
-        <p className="text-sm text-[#9BA1AE]">Loading your health data…</p>
+        <p className="text-sm text-gh-muted">Loading your health data…</p>
       </Frame>
     )
   }
@@ -144,7 +144,7 @@ export function HealthView({ health, today }) {
     return (
       <Frame>
         <Heading />
-        <p className="max-w-[70ch] text-sm text-[#9BA1AE]">
+        <p className="max-w-[70ch] text-sm text-gh-muted">
           {error ? `Couldn't load your health data: ${error}. ` : ''}Health isn't set up yet. Follow the steps in HEALTH_SETUP.md.
         </p>
       </Frame>
@@ -162,7 +162,7 @@ export function HealthView({ health, today }) {
         <div className="min-w-0 flex-[1_1_320px]">
           <Heading />
           <SyncLine sync={sync} />
-          <p role="status" className={refreshNote ? 'mt-1.5 text-[13px] text-[#C9CEDA]' : ''}>{refreshNote}</p>
+          <p role="status" className={refreshNote ? 'mt-1.5 text-[13px] text-gh-soft' : ''}>{refreshNote}</p>
         </div>
         <div className="flex w-full flex-col items-start gap-3 sm:w-auto sm:items-end">
           <div className="flex gap-2">
@@ -173,7 +173,7 @@ export function HealthView({ health, today }) {
         </div>
       </header>
 
-      {error && <p className="text-[13px] text-[#FF7A7A]">Couldn't refresh: {error}</p>}
+      {error && <p className="text-[13px] text-gh-red">Couldn't refresh: {error}</p>}
 
       <div className="flex flex-wrap gap-5">
         <WeightPanel summary={summary} settings={settings} waist={waist} series={view.series} wholePlan={wholePlan} />

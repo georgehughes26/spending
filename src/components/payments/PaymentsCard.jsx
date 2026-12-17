@@ -110,7 +110,7 @@ export default function PaymentsCard({ payments, rules, categories, toSortElsewh
         <div className="mb-3 flex flex-wrap items-center gap-2 text-[13px] text-gh-soft">
           <span>Also to sort:</span>
           {Object.entries(otherMonths).sort().map(([month, n]) => (
-            <button key={month} type="button" onClick={() => onPickMonth?.(month)} className="min-h-9 cursor-pointer rounded-full border border-gh-accent bg-[rgb(142_162_255/0.12)] px-3.5 text-[13px] font-semibold text-gh-ink transition-colors duration-150 hover:bg-[rgb(142_162_255/0.22)]">
+            <button key={month} type="button" onClick={() => onPickMonth?.(month)} className="min-h-9 cursor-pointer rounded-full border border-gh-accent bg-gh-accent/12 px-3.5 text-[13px] font-semibold text-gh-ink transition-colors duration-150 hover:bg-gh-accent/22">
               {monthName(month)} <span className="gh-num text-gh-accent-soft">({n})</span>
             </button>
           ))}
@@ -143,8 +143,8 @@ export default function PaymentsCard({ payments, rules, categories, toSortElsewh
                   <span className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
                     {known && (
                       <button type="button" disabled={busy} onClick={() => run([sortAs(p, guess)])} aria-label={`Sort ${p.merchant} as ${guess || 'not spending'}`}
-                        className="min-h-11 shrink-0 cursor-pointer rounded-lg border border-gh-accent bg-[rgb(142_162_255/0.12)] px-3 text-[13px] font-semibold text-gh-ink transition-colors duration-150 hover:bg-[rgb(142_162_255/0.22)] disabled:opacity-50">
-                        {guess || 'Not spending'} ✓
+                        className="min-h-11 shrink-0 cursor-pointer rounded-lg border border-gh-accent bg-gh-accent/12 px-3 text-[13px] font-semibold text-gh-ink transition-colors duration-150 hover:bg-gh-accent/22 disabled:opacity-50">
+                        <span className="inline-flex items-center gap-1.5">{guess || 'Not spending'}<svg viewBox="0 0 20 20" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4.5 10.5l3.5 3.5 7.5-8" /></svg></span>
                       </button>
                     )}
                     <select aria-label={`Category for ${p.merchant}`} value="" disabled={busy}

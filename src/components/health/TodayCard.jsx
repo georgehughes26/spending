@@ -27,18 +27,18 @@ function Meter({ label, value, target, text }) {
   return (
     <div>
       <div className="mb-2 flex items-baseline justify-between gap-3 text-[13px]">
-        <span className="text-[#9BA1AE]">{label}</span>
+        <span className="text-gh-muted">{label}</span>
         <span className="gh-num font-semibold">{text}</span>
       </div>
       <div
-        className="h-1.5 overflow-hidden rounded-[3px] bg-[rgb(142_162_255/0.14)]"
+        className="h-1.5 overflow-hidden rounded-[3px] bg-gh-accent/14"
         role="progressbar"
         aria-label={label}
         aria-valuenow={Math.round(pct)}
         aria-valuemin={0}
         aria-valuemax={100}
       >
-        <div className="h-full rounded-[3px] bg-[#8EA2FF] transition-[width] duration-300" style={{ width: `${pct}%` }} />
+        <div className="h-full rounded-[3px] bg-gh-accent transition-[width] duration-300" style={{ width: `${pct}%` }} />
       </div>
     </div>
   )
@@ -89,7 +89,7 @@ export default function TodayCard({ today, yesterday, days, settings, onWater, o
   }
 
   return (
-    <section aria-label="Log" className="flex flex-1 flex-col rounded-2xl border border-[#2A3150] bg-[linear-gradient(160deg,#1A1F33_0%,#111318_70%)] p-[22px]">
+    <section aria-label="Log" className="gh-plate flex flex-1 flex-col rounded-2xl p-[22px]">
       <CardLabel tone="accent" as="h2">Log</CardLabel>
       <div className="mt-3.5 flex">
         <Segmented
@@ -111,10 +111,10 @@ export default function TodayCard({ today, yesterday, days, settings, onWater, o
                 type="button"
                 aria-label={`Add ${ml} ml`}
                 onClick={() => changeWater(ml)}
-                className="min-h-12 cursor-pointer rounded-[10px] bg-[rgb(142_162_255/0.12)] px-1 text-sm font-semibold text-[#C9D3FF] shadow-[inset_0_0_0_1px_rgb(142_162_255/0.32)] transition-colors duration-150 hover:bg-[rgb(142_162_255/0.22)]"
+                className="min-h-12 cursor-pointer rounded-[10px] bg-gh-accent/12 px-1 text-sm font-semibold text-gh-accent-soft shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-gh-accent)_32%,transparent)] transition-colors duration-150 hover:bg-gh-accent/22"
               >
                 <span className="block leading-tight">+{label}</span>
-                {label !== `${ml} ml` && <span className="gh-num block text-[11px] leading-tight font-medium text-[#8EA2FF]">{ml} ml</span>}
+                {label !== `${ml} ml` && <span className="gh-num block text-[11px] leading-tight font-medium text-gh-accent">{ml} ml</span>}
               </button>
             ))}
             <button
@@ -122,7 +122,7 @@ export default function TodayCard({ today, yesterday, days, settings, onWater, o
               aria-label={`Take off ${takeOff} ml`}
               disabled={water === 0}
               onClick={() => changeWater(-takeOff)}
-              className="gh-quiet gh-num min-h-12 cursor-pointer rounded-[10px] border border-[#2A3150] text-sm font-semibold text-[#9BA1AE] transition-colors duration-150 hover:bg-[rgb(255_255_255/0.04)] disabled:cursor-not-allowed disabled:opacity-45"
+              className="gh-quiet gh-num min-h-12 cursor-pointer rounded-[10px] border border-gh-line text-sm font-semibold text-gh-muted transition-colors duration-150 hover:bg-[rgb(255_255_255/0.04)] disabled:cursor-not-allowed disabled:opacity-45"
             >
               −{takeOff}
             </button>
@@ -132,18 +132,18 @@ export default function TodayCard({ today, yesterday, days, settings, onWater, o
         <Meter label="Protein" value={Number(day.protein_g) || 0} target={Number(settings.protein_target)} text={`${Number(day.protein_g) || 0} of ${Number(settings.protein_target)} g`} />
         <form onSubmit={saveWaist} className="flex items-end gap-2 border-t border-[rgb(42_49_80/0.8)] pt-5">
           <label className="min-w-0 flex-1">
-            <span className="mb-1.5 block text-[13px] text-[#9BA1AE]">Waist in cm{day.waist_cm ? ` (saved: ${Number(day.waist_cm)})` : ', on Sundays'}</span>
+            <span className="mb-1.5 block text-[13px] text-gh-muted">Waist in cm{day.waist_cm ? ` (saved: ${Number(day.waist_cm)})` : ', on Sundays'}</span>
             <input type="number" inputMode="decimal" min="40" max="200" step="0.1" value={waist} onChange={(e) => setWaist(e.target.value)} className={FIELD} />
           </label>
           <button
             type="submit"
             disabled={!(Number(waist) > 0)}
-            className="min-h-11 cursor-pointer rounded-[10px] border border-[#8EA2FF] bg-[rgb(142_162_255/0.12)] px-4 text-sm font-semibold text-[#E8EAF0] transition-colors duration-150 hover:bg-[rgb(142_162_255/0.22)] disabled:cursor-not-allowed disabled:border-[#262A34] disabled:bg-transparent disabled:text-[#6E7584]"
+            className="min-h-11 cursor-pointer rounded-[10px] border border-gh-accent bg-gh-accent/12 px-4 text-sm font-semibold text-gh-ink transition-colors duration-150 hover:bg-gh-accent/22 disabled:cursor-not-allowed disabled:border-gh-edge disabled:bg-transparent disabled:text-gh-faint"
           >
             Save
           </button>
         </form>
-        {error && <p className="text-[13px] text-[#FF7A7A]">{error}</p>}
+        {error && <p className="text-[13px] text-gh-red">{error}</p>}
       </div>
     </section>
   )

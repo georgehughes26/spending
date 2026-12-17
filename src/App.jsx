@@ -72,13 +72,18 @@ const icons = {
   ),
 }
 
-// The page you're on: a lighter panel with the icon in the accent colour, like a picked chip.
+// Every item's icon wears its area's kit colour (data-area on the link sets it); the page you're on is a lighter
+// panel with cream text, like a picked chip.
 const navItemClass = ({ isActive }) =>
-  `flex items-center gap-3 rounded-[10px] border px-3 py-2.5 text-sm font-semibold transition-colors duration-150 ${
+  `flex items-center gap-3 rounded-[10px] border px-3 py-2.5 text-[15px] font-semibold transition-colors duration-150 [&_svg]:text-gh-accent ${
     isActive
-      ? 'border-gh-edge bg-gh-hover text-gh-ink [&_svg]:text-gh-accent'
+      ? 'border-gh-edge bg-gh-hover text-gh-ink'
       : 'border-transparent text-gh-muted hover:bg-gh-hover hover:text-gh-ink'
   }`
+
+// Which kit colour a page wears: Money (sky blue) for the dashboard, data entry and settings.
+const AREAS = { '/resale': 'resale', '/health': 'health', '/bets': 'betting', '/greyhounds': 'betting', '/horses': 'betting' }
+const areaOf = (path) => AREAS[path] ?? 'money'
 
 // Thumb-reachable bottom tab bar for mobile -- a horizontally scrolling row
 // of full nav items (the old mobile treatment) forced multi-word labels to
@@ -87,7 +92,7 @@ const navItemClass = ({ isActive }) =>
 // which is the platform-standard mobile nav pattern.
 const mobileTabItemClass = ({ isActive }) =>
   `flex flex-1 flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-semibold whitespace-nowrap transition-colors duration-150 [&_svg]:h-5 [&_svg]:w-5 ${
-    isActive ? 'text-gh-ink [&_svg]:text-gh-accent' : 'text-gh-faint'
+    isActive ? 'text-gh-ink [&_svg]:text-gh-accent' : 'text-gh-faint [&_svg]:text-gh-accent/70'
   }`
 
 function RequireAuth({ children }) {
@@ -130,37 +135,38 @@ function RequireSignedIn({ children }) {
 // content area.
 function Shell({ children }) {
   const { user, signOut } = useAuth()
+  const { pathname } = useLocation()
 
   const navItems = (
     <>
-      <NavLink to="/" end className={navItemClass}>
+      <NavLink to="/" end data-area="money" className={navItemClass}>
         {icons.dashboard} Dashboard
       </NavLink>
-      <NavLink to="/entry" className={navItemClass}>
+      <NavLink to="/entry" data-area="money" className={navItemClass}>
         {icons.entry} Data Entry
       </NavLink>
       {user?.resale_access && (
-        <NavLink to="/resale" className={navItemClass}>
+        <NavLink to="/resale" data-area="resale" className={navItemClass}>
           {icons.resale} Reselling
         </NavLink>
       )}
       {user?.running_access && (
-        <NavLink to="/health" className={navItemClass}>
+        <NavLink to="/health" data-area="health" className={navItemClass}>
           {icons.health} Health
         </NavLink>
       )}
       {user?.running_access && (
-        <NavLink to="/bets" className={navItemClass}>
+        <NavLink to="/bets" data-area="betting" className={navItemClass}>
           {icons.bets} Bet Tracker
         </NavLink>
       )}
       {user?.running_access && (
-        <NavLink to="/greyhounds" className={navItemClass}>
+        <NavLink to="/greyhounds" data-area="betting" className={navItemClass}>
           {icons.greyhounds} Greyhounds
         </NavLink>
       )}
       {user?.running_access && (
-        <NavLink to="/horses" className={navItemClass}>
+        <NavLink to="/horses" data-area="betting" className={navItemClass}>
           {icons.horses} Horses
         </NavLink>
       )}
@@ -168,12 +174,12 @@ function Shell({ children }) {
   )
 
   return (
-    <div className="min-h-svh lg:flex">
+    <div className="min-h-svh lg:flex" data-area={areaOf(pathname)}>
       {/* Desktop sidebar -- unchanged from before, just scoped to lg+ now
           that mobile has its own top header and bottom tab bar below. */}
       <aside className="sticky top-0 z-10 hidden flex-shrink-0 border-r border-gh-divider bg-gh-page lg:flex lg:h-svh lg:w-64 lg:flex-col lg:justify-between">
         <div className="px-6 pt-7 pb-6">
-          <Wordmark className="text-[22px]" />
+          <Wordmark className="text-[30px]" />
           <p className="mt-1 text-xs text-gh-faint">Smart Spending Management</p>
         </div>
         <nav className="flex flex-1 flex-col gap-1 px-4">{navItems}</nav>
@@ -193,7 +199,7 @@ function Shell({ children }) {
       {/* Mobile top header -- wordmark only, nav lives in the bottom tab
           bar so it doesn't compete for the same row. */}
       <header className="sticky top-0 z-10 border-b border-gh-divider bg-gh-page px-4 py-3.5 sm:px-6 lg:hidden">
-        <Wordmark className="text-xl" />
+        <Wordmark className="text-[26px]" />
       </header>
 
       <div className="min-w-0 flex-1 pb-20 lg:pb-0">{children}</div>
@@ -201,40 +207,40 @@ function Shell({ children }) {
       {/* Mobile bottom tab bar -- fixed, safe-area aware, every destination
           reachable without scrolling or wrapping. */}
       <nav className="fixed inset-x-0 bottom-0 z-20 flex border-t border-gh-line bg-gh-page pb-[env(safe-area-inset-bottom)] lg:hidden">
-        <NavLink to="/" end className={mobileTabItemClass}>
+        <NavLink to="/" end data-area="money" className={mobileTabItemClass}>
           {icons.dashboard}
           Dashboard
         </NavLink>
-        <NavLink to="/entry" className={mobileTabItemClass}>
+        <NavLink to="/entry" data-area="money" className={mobileTabItemClass}>
           {icons.entry}
           Entry
         </NavLink>
         {user?.resale_access && (
-          <NavLink to="/resale" className={mobileTabItemClass}>
+          <NavLink to="/resale" data-area="resale" className={mobileTabItemClass}>
             {icons.resale}
             Reselling
           </NavLink>
         )}
         {user?.running_access && (
-          <NavLink to="/health" className={mobileTabItemClass}>
+          <NavLink to="/health" data-area="health" className={mobileTabItemClass}>
             {icons.health}
             Health
           </NavLink>
         )}
         {user?.running_access && (
-          <NavLink to="/bets" className={mobileTabItemClass}>
+          <NavLink to="/bets" data-area="betting" className={mobileTabItemClass}>
             {icons.bets}
             Bets
           </NavLink>
         )}
         {user?.running_access && (
-          <NavLink to="/greyhounds" className={mobileTabItemClass}>
+          <NavLink to="/greyhounds" data-area="betting" className={mobileTabItemClass}>
             {icons.greyhounds}
             Dogs
           </NavLink>
         )}
         {user?.running_access && (
-          <NavLink to="/horses" className={mobileTabItemClass}>
+          <NavLink to="/horses" data-area="betting" className={mobileTabItemClass}>
             {icons.horses}
             Horses
           </NavLink>

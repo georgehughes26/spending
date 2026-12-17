@@ -5,12 +5,12 @@ import { formatDDMM, formatGBP } from '../utils/format'
 
 const COURIER_INITIAL = { Evri: 'E', InPost: 'I', 'Royal Mail': 'R' }
 
-// One colour per stage, on its board column and tab: grey while bought, amber while listed, periwinkle once sold and
+// One colour per stage, on its board column and tab: grey while bought, amber while listed, cream once sold and
 // green when the money's in.
 export const STAGE_META = {
-  purchased: { label: 'Purchased', box: 'bg-[#5B6275]' },
+  purchased: { label: 'Purchased', box: 'bg-[#56617E]' },
   listed: { label: 'Listed', box: 'bg-gh-amber' },
-  sold: { label: 'Sold', box: 'bg-gh-accent' },
+  sold: { label: 'Sold', box: 'bg-gh-ink' },
   completed: { label: 'Completed', box: 'bg-gh-green' },
 }
 
@@ -69,7 +69,7 @@ export function ResaleCardVisual({ item, dragging = false }) {
             <span className="text-[11px] font-medium text-gh-muted">{STAGE_META[stage]?.label}</span>
           )}
           {item.shipping_out && (
-            <span className="ml-auto flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold bg-gh-line text-gh-muted">
+            <span className="ml-auto flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold bg-gh-line text-gh-muted">
               {COURIER_INITIAL[item.shipping_out] ?? '?'}
             </span>
           )}

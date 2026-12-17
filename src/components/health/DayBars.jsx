@@ -1,7 +1,7 @@
 import { Bar, CartesianGrid, Cell, ComposedChart, LabelList, Line, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Panel } from '../greyhounds/ui'
 import { dayMonth, longDay, weekday } from '../../lib/health/dates'
-import { barLabel, chartTheme as T, niceTicks, tick } from './chartTheme'
+import { barLabel, healthTheme as T, niceTicks, tick } from './chartTheme'
 import { Legend, TooltipBox } from './parts'
 import { Note, Title } from './look'
 
@@ -35,7 +35,7 @@ export default function DayBars({ title, note, rows, dataKey, missedKey, target,
       <Title>{title}</Title>
       <Note>{note}</Note>
       {logged.length === 0 ? (
-        <p className="text-sm text-[#9BA1AE]">Nothing logged for this week yet.</p>
+        <p className="text-sm text-gh-muted">Nothing logged for this week yet.</p>
       ) : (
         <>
           <div className="h-52 w-full">

@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Panel } from '../components/greyhounds/ui'
+import { Plate } from '../components/greyhounds/ui'
 import { MainButton, Modal } from '../components/bets/parts'
 import { GhostButton, inputClass } from '../components/health/parts'
 import ResaleBoard from '../components/ResaleBoard'
@@ -136,8 +136,6 @@ function TaxNote({ year, before }) {
   )
 }
 
-const signColor = (v) => (v > 0 ? 'text-gh-green' : v < 0 ? 'text-gh-red' : 'text-gh-ink')
-
 // The headline, as the Bet Tracker's: the two profits big, then what made them.
 function PerformanceHero({ summary, tax }) {
   const big = [['Gross profit', summary.grossProfit], ['Net profit', summary.netProfit]]
@@ -149,13 +147,13 @@ function PerformanceHero({ summary, tax }) {
     ['Tax pot', pounds(tax.year?.pot ?? 0)],
   ]
   return (
-    <Panel className="p-5 sm:p-6">
-      <h2 className="gh-display text-xl font-semibold">Performance</h2>
+    <Plate className="p-5 sm:p-6">
+      <h2 className="gh-display text-[26px] leading-none font-extrabold">Performance</h2>
       <div className="mt-5 flex flex-wrap gap-x-12 gap-y-5">
         {big.map(([label, value]) => (
           <div key={label}>
-            <div className="text-[13px] text-gh-muted">{label}</div>
-            <div className={`gh-num mt-1.5 text-[40px] leading-[1.05] font-semibold tracking-[-0.03em] sm:text-[52px] ${signColor(value)}`}>
+            <div className="text-[13px] font-semibold text-gh-muted">{label}</div>
+            <div className="gh-figure mt-1 text-[64px] leading-[0.95] sm:text-[88px]">
               {formatGBP(value, { showSign: true })}
             </div>
           </div>
@@ -164,13 +162,13 @@ function PerformanceHero({ summary, tax }) {
       <dl className="mt-6 grid grid-cols-2 gap-x-7 gap-y-4 sm:flex sm:flex-wrap">
         {stats.map(([label, value]) => (
           <div key={label} className="min-w-0">
-            <dt className="text-xs text-gh-muted">{label}</dt>
-            <dd className="gh-num mt-1 truncate text-lg font-semibold sm:text-xl">{value}</dd>
+            <dt className="text-xs font-semibold text-gh-muted">{label}</dt>
+            <dd className="gh-figure mt-1 truncate text-[28px] leading-none sm:text-[32px]">{value}</dd>
           </div>
         ))}
       </dl>
       <TaxNote year={tax.year} before={tax.before} />
-    </Panel>
+    </Plate>
   )
 }
 
@@ -237,7 +235,7 @@ export default function ResalePage() {
     <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pt-7 pb-24 sm:px-6">
       <div className="flex flex-wrap items-end gap-4">
         <div className="min-w-0 flex-[1_1_320px]">
-          <h2 className="gh-display text-[34px] leading-tight font-semibold tracking-[-0.02em]">Reselling</h2>
+          <h2 className="gh-display text-[44px] leading-[0.95] font-extrabold sm:text-[52px]">Reselling</h2>
           <p className="mt-1.5 text-gh-muted">
             Track stock from purchase through to payout, and see how you're performing.
           </p>
@@ -318,7 +316,7 @@ export default function ResalePage() {
         {...tapScale}
         type="button"
         onClick={() => setAddingItem(true)}
-        className="fixed bottom-24 right-4 z-30 flex h-14 cursor-pointer items-center justify-center gap-2 rounded-full bg-gh-accent px-4 text-sm font-semibold text-gh-page shadow-[0_10px_28px_-8px_rgb(142_162_255/0.55)] transition-colors duration-150 hover:bg-[#A9B8FF] sm:pl-4 sm:pr-5 lg:bottom-6 lg:right-6"
+        className="fixed bottom-24 right-4 z-30 flex h-14 cursor-pointer items-center justify-center gap-2 rounded-full bg-gh-accent px-4 text-sm font-semibold text-gh-on-accent shadow-[0_10px_28px_-8px_rgb(0_0_0/0.7)] transition-colors duration-150 hover:bg-gh-accent-soft sm:pl-4 sm:pr-5 lg:bottom-6 lg:right-6"
         aria-label="Add stock"
       >
         <svg viewBox="0 0 20 20" className="h-6 w-6 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M10 4v12M4 10h12" /></svg>

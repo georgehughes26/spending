@@ -54,23 +54,23 @@ export function BetsView({ entries, loading, error, today, onAdd, onUpdate, onDe
         <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pt-7 pb-16 sm:px-6">
           <div className="flex flex-wrap items-end gap-4">
             <div className="min-w-0 flex-[1_1_320px]">
-              <h2 className="gh-display text-[34px] leading-tight font-semibold tracking-[-0.02em]">Bet Tracker</h2>
-              <p className="mt-1.5 text-[#9BA1AE]">Your own bets, in £ · tracked from 1 Dec 2026</p>
+              <h2 className="gh-display text-[44px] leading-[0.95] font-extrabold sm:text-[52px]">Bet Tracker</h2>
+              <p className="mt-1.5 text-gh-muted">Your own bets, in £ · tracked from 1 Dec 2026</p>
             </div>
             <MainButton onClick={add}>Add bet</MainButton>
           </div>
 
           {error && (
-            <p className="text-sm text-[#FF7A7A]">
+            <p className="text-sm text-gh-red">
               Couldn't load your bets: {error}. If this says the table is missing, run supabase/migration_bets.sql in the Supabase SQL Editor.
             </p>
           )}
-          {loading && all.length === 0 && <p className="text-sm text-[#9BA1AE]">Loading your bets…</p>}
+          {loading && all.length === 0 && <p className="text-sm text-gh-muted">Loading your bets…</p>}
 
           {!loading && !error && all.length === 0 && (
             <Panel className="p-[22px]">
-              <h2 className="gh-display text-xl font-semibold">No bets yet</h2>
-              <p className="mt-1.5 mb-4 max-w-[65ch] text-[13px] text-[#9BA1AE]">Add your first bet and your profit, charts and history will show here.</p>
+              <h2 className="gh-display text-[26px] leading-none font-extrabold">No bets yet</h2>
+              <p className="mt-1.5 mb-4 max-w-[65ch] text-[13px] text-gh-muted">Add your first bet and your profit, charts and history will show here.</p>
               <MainButton onClick={add}>Add your first bet</MainButton>
             </Panel>
           )}
@@ -92,8 +92,8 @@ export function BetsView({ entries, loading, error, today, onAdd, onUpdate, onDe
                 />
               ) : (
                 <Panel className="flex-[999_1_640px] p-5 sm:p-6">
-                  <h2 className="gh-display text-xl font-semibold">Profit and loss</h2>
-                  <p className="mt-1.5 text-[13px] text-[#9BA1AE]">Your profit and charts will show once you settle a bet.</p>
+                  <h2 className="gh-display text-[26px] leading-none font-extrabold">Profit and loss</h2>
+                  <p className="mt-1.5 text-[13px] text-gh-muted">Your profit and charts will show once you settle a bet.</p>
                 </Panel>
               )}
               <aside className="flex min-w-0 flex-[1_1_300px] flex-col gap-5" aria-label="Pending and results">

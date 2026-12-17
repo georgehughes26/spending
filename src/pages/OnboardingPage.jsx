@@ -292,7 +292,7 @@ export default function OnboardingPage() {
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-5 px-4 pt-10 pb-16 sm:px-6">
       <header>
-        <h1 className="gh-display text-[34px] leading-tight font-semibold tracking-[-0.02em]">Welcome, {user?.name}</h1>
+        <h1 className="gh-display text-[44px] leading-[0.95] font-extrabold sm:text-[52px]">Welcome, {user?.name}</h1>
         <p className="mt-1.5 text-gh-muted">
           Let's set up your dashboard. Step {step + 1} of {STEPS.length}.
         </p>

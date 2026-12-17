@@ -68,9 +68,9 @@ function LiveDot({ snapshot, today, now }) {
     text = eve ? <>{head} · tomorrow’s prices checked <Clock>{eve}</Clock></> : seen ? <>{head} · last prices <Clock>{seen}</Clock></> : head
   }
   return (
-    <div className="flex items-center gap-2 text-[13px] text-[#9BA1AE]">
+    <div className="flex items-center gap-2 text-[13px] text-gh-muted">
       <span
-        className={`h-2 w-2 rounded-full ${state === 'live' ? 'bg-[#3DDC97] shadow-[0_0_0_4px_rgb(61_220_151/0.15)]' : 'bg-[#6E7584]'}`}
+        className={`h-2 w-2 rounded-full ${state === 'live' ? 'bg-gh-green shadow-[0_0_0_4px_rgb(70_211_154/0.15)]' : 'bg-gh-faint'}`}
         aria-hidden="true"
       />
       <span>{text}</span>
@@ -96,13 +96,13 @@ export function HorsesView({ bets, betsError, extras, extrasError, runs, runsErr
         <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pt-7 pb-16 sm:px-6">
           <div className="flex flex-wrap items-end gap-4">
             <div className="min-w-0 flex-[1_1_320px]">
-              <h2 className="gh-display text-[34px] leading-tight font-semibold tracking-[-0.02em]">Horses</h2>
-              <p className="mt-1.5 text-[#9BA1AE]">
+              <h2 className="gh-display text-[44px] leading-[0.95] font-extrabold sm:text-[52px]">Horses</h2>
+              <p className="mt-1.5 text-gh-muted">
                 {modelThrough ? `Models to ${shortDay(modelThrough)} · ` : ''}
                 GB jumps each-way at bet365 · value over {RULE.two.toFixed(2)} is 2u, else 1u ·{' '}
                 {start ? `paper bets from ${shortDay(start)}` : 'paper bets from the first pick'}
               </p>
-              {failedNote(snapshot, now) && <p className="mt-1.5 text-[13px] text-[#F5B841]">{failedNote(snapshot, now)}</p>}
+              {failedNote(snapshot, now) && <p className="mt-1.5 text-[13px] text-gh-amber">{failedNote(snapshot, now)}</p>}
             </div>
             <div className="flex w-full flex-col items-start gap-3 sm:w-auto sm:items-end">
               <LiveDot snapshot={snapshot} today={today} now={now} />
