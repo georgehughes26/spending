@@ -9,8 +9,12 @@
 //      asks for bet365.com's board, for the UK each-way terms. Each snapshot is one row in horse_snapshots, with
 //      the MoviOdds requests it made, which the daily and monthly caps count.
 //   3. every 5 minutes, Betfair's same-day results for races that are over: winners, placed (the place
-//      market), non-runners and Betfair SPs: horse_results. The morning job (horses/results.py) adds positions
-//      and SPs from Sporting Life.
+//      market) and non-runners: horse_results. Betfair SPs too, in theory: the delayed app key has never given one
+//      (none in 546 runners, 13 to 17 Dec 2026). The morning job (horses/results.py) adds positions and SPs from
+//      Sporting Life.
+//   4. every 15 minutes from 06:00 UK, Betfair's daily files (win and place: the Betfair SPs) for any of the last
+//      few days still without them, saved to Storage (bucket horses, betfair/) for the morning job, which can't
+//      download them itself from GitHub.
 // POST {"check": true} instead: one look at the board (bet365.com, and the default site to compare), saving
 // nothing but the request count, and answering with counts: how many of today's races and runners the board
 // has priced, the each-way terms, and how many MoviOdds requests a day of snapshots takes.
@@ -38,6 +42,10 @@ const MONTH_MAX = 2600 // ...and a month (UTC, as MoviOdds counts). The account 
 const REFRESH_MIN = 30 // Betfair's race list is saved again after this long
 const TOMORROW_FROM = '19:00' // from then, tomorrow's races are saved too, for the 20:00 snapshot
 const RESULTS_EVERY_MIN = 5
+const BF_FILES = 'https://promo.betfair.com/betfairsp/prices/dwbfpricesuk' // + win|place + ddmmyyyy + .csv
+const FILES_FROM = '06:00' // UK time: Betfair's files for yesterday are asked for from then...
+const FILES_EVERY_MIN = 15 // ...this often, until they're in
+const FILES_DAYS = 6 // days back: horses/results.py looks back 5 days, and yesterday
 const PAGE = 1000
 
 const env = (k: string) => {
@@ -372,6 +380,49 @@ async function saveResults(sb: Sb, now: number) {
   return `${waiting.length} races waiting for a result, ${done} in`
 }
 
+// ---- 4. Betfair's daily files
+
+// The file dated the day after holds a day's races (dwbfpricesukwin15122026.csv: 14 Dec). Saved under the names
+// horses/results.py reads, once both are out and hold rows for the day; asked for again until then.
+async function saveFiles(sb: Sb, now: number) {
+  const today = uk(now).day
+  const { data, error } = await sb.from('horse_races').select('day').is('file_done_at', null)
+    .gte('day', addDays(today, -FILES_DAYS)).lt('day', today)
+  if (error) throw new Error('Reading races failed')
+  const days = [...new Set(((data ?? []) as any[]).map((r) => String(r.day)))].sort()
+  if (!days.length) return 'no day waiting for its files'
+  let saved = 0, before = 0
+  const notOut: string[] = []
+  for (const day of days) {
+    if (await state(sb, `bf_files_${day}`)) {
+      before++
+      continue
+    }
+    const [y, m, d] = addDays(day, 1).split('-')
+    const [ry, rm, rd] = day.split('-')
+    const files: [string, Uint8Array][] = []
+    for (const kind of ['win', 'place']) {
+      const r = await fetch(`${BF_FILES}${kind}${d}${m}${y}.csv`)
+      const bytes = new Uint8Array(await r.arrayBuffer())
+      const text = new TextDecoder().decode(bytes)
+      if (!r.ok || !/^\ufeff?event_id,/i.test(text) || !text.includes(`,${rd}-${rm}-${ry} `)) {
+        notOut.push(r.ok ? 'no rows' : String(r.status))
+        break
+      }
+      files.push([`betfair/dwbfpricesuk${kind}_${d}${m}${y}.csv`, bytes])
+    }
+    if (files.length < 2) continue
+    for (const [path, bytes] of files) {
+      const { error: e } = await sb.storage.from('horses').upload(path, bytes, { contentType: 'text/csv', upsert: true })
+      if (e) throw new Error('Saving a Betfair file failed')
+    }
+    await setState(sb, `bf_files_${day}`, new Date(now).toISOString())
+    saved++
+  }
+  return `${days.length} day${days.length === 1 ? '' : 's'} without the files read: ${saved} saved now, ${before} saved before` +
+    (notOut.length ? `, ${notOut.length} not out yet (${[...new Set(notOut)].join(', ')})` : '')
+}
+
 // ---- the one-off check
 
 async function check(sb: Sb, now: number) {
@@ -468,6 +519,13 @@ Deno.serve(async (req) => {
   })
   if (!failed.includes('load')) await part('snapshot', () => snapshot(sb, now, races, log))
   if (new Date(now).getUTCMinutes() % RESULTS_EVERY_MIN === 2) await part('results', () => saveResults(sb, now))
+  if (ukNow.hhmm >= FILES_FROM && new Date(now).getUTCMinutes() % FILES_EVERY_MIN === 8) {
+    await part('files', async () => {
+      const line = await saveFiles(sb, now)
+      if (/[1-9]\d* saved now|not out/.test(line)) log.push(`files: ${line}`)
+      return line
+    })
+  }
   for (const line of log) console.log(line)
   if (failed.length || log.length) console.log(`horses: ${JSON.stringify(out)}`)
   return Response.json(out, { status: failed.length ? 500 : 200 })

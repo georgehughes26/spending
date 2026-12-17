@@ -40,6 +40,7 @@ UK = ZoneInfo("Europe/London")
 SL = "https://www.sportinglife.com"
 BF = "https://promo.betfair.com/betfairsp/prices/dwbfprices{kind}{d}.csv"
 BUCKET = "horses"
+ON_GITHUB = bool(os.environ.get("GITHUB_ACTIONS"))  # Betfair refuses GitHub's servers: its files come from Storage
 LOOK_BACK_DAYS = 5
 MATCH_MIN = 10        # a Sporting Life race is ours if it's at the same course within this many minutes
 OVER_MIN = 10         # --today: a race is looked for this many minutes after its off
@@ -149,23 +150,40 @@ def match_file(rows, races, runners, market_of):
     return out
 
 
+def stored_file(store, name):
+    """A file in our Storage bucket, or None."""
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, "file")
+        if not store.download(BUCKET, name, path):
+            return None
+        with open(path, "rb") as f:
+            return f.read()
+
+
 def betfair_files(store, web, day, races, runners, now):
     """Win and place files for `day`. Returns (rows saved, races still without a match, whether the files were
-    there). A file only counts when it holds rows for `day`: anything else (not written yet, or a page that isn't
-    the file) is "not out yet", saved nowhere, and asked for again. A race is only marked done once the win file
-    matched one of its runners, so a day can't be closed with no Betfair SPs in it."""
+    there). The horses Edge Function saves them to Storage from 06:00 (Betfair blocks GitHub's US servers, so
+    asking Betfair from here never worked: until 18 Dec 2026 no file was ever read). Off GitHub, a file not in
+    Storage yet is asked of Betfair and kept. A file only counts when it holds rows for `day`: anything else (not
+    written yet, or a page that isn't the file) is "not in yet", saved nowhere, and looked for again. A race is only
+    marked done once the win file matched one of its runners, so a day can't be closed with no Betfair SPs in it."""
     d = (day + timedelta(days=1)).strftime("%d%m%Y")
-    got, raw = {}, {}
+    got, fresh = {}, {}
     for kind in ("win", "place"):
-        status, content = web.get(BF.format(kind="uk" + kind, d=d))
-        if status != 200 or len(content) < 200:
-            return 0, len(races), False
+        name = "betfair/dwbfpricesuk%s_%s.csv" % (kind, d)
+        content = stored_file(store, name)
+        if content is None or not bf_rows(content, day):
+            if ON_GITHUB:
+                return 0, len(races), False
+            status, content = web.get(BF.format(kind="uk" + kind, d=d))
+            if status != 200 or len(content) < 200:
+                return 0, len(races), False
+            fresh[name] = content
         got[kind] = bf_rows(content, day)
         if not got[kind]:
             return 0, len(races), False
-        raw[kind] = content
-    for kind, content in raw.items():
-        save_file(store, "betfair/dwbfpricesuk%s_%s.csv" % (kind, d), content, "text/csv")
+    for name, content in fresh.items():
+        save_file(store, name, content, "text/csv")
     stamp = now.isoformat()
     win = match_file(got["win"], races, runners, lambda r: r["race_id"])
     rows = [{"race_id": k[0], "selection_id": k[1], "bf_file_bsp": num(r.get("bsp")), "morningwap": num(r.get("morningwap")),
@@ -427,7 +445,7 @@ def main():
             try:
                 n, left, ok = betfair_files(store, web, day, races, runners, now)
                 line.append(("Betfair files: %d runners" % n + (", %d race%s not matched yet" % (left, "" if left == 1 else "s") if left else ""))
-                            if ok else "Betfair files not out yet")
+                            if ok else "Betfair files not in yet")
             except Exception as e:
                 failed += 1
                 line.append("Betfair files failed (%s)" % (e if isinstance(e, supa.Failed) else type(e).__name__))

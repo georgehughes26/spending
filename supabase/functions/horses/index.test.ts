@@ -44,6 +44,7 @@ class Q {
   eq(k: string, v: unknown) { this.filters.push((r) => r[k] === v); return this }
   gte(k: string, v: any) { this.filters.push((r) => r[k] !== null && r[k] !== undefined && String(r[k]) >= String(v)); return this }
   lte(k: string, v: any) { this.filters.push((r) => r[k] !== null && r[k] !== undefined && String(r[k]) <= String(v)); return this }
+  lt(k: string, v: any) { this.filters.push((r) => r[k] !== null && r[k] !== undefined && String(r[k]) < String(v)); return this }
   is(k: string, v: unknown) { this.filters.push((r) => (r[k] ?? null) === v); return this }
   in(k: string, vs: unknown[]) { this.filters.push((r) => vs.includes(r[k])); return this }
   order(k: string) { this.orders.push(k); return this }
@@ -77,7 +78,12 @@ class Q {
     return { data: null, error: null }
   }
 }
-;(globalThis as any).fakeClient = () => ({ from: (t: string) => new Q(t) })
+// Storage: what's uploaded, by bucket/path
+const stored = new Map<string, { size: number; opts: any }>()
+;(globalThis as any).fakeClient = () => ({
+  from: (t: string) => new Q(t),
+  storage: { from: (b: string) => ({ upload: async (path: string, bytes: Uint8Array, opts: any) => (stored.set(`${b}/${path}`, { size: bytes.length, opts }), { error: null }) }) },
+})
 
 // ---- the clock
 let NOW = Date.parse('2026-12-13T06:00:00Z')
@@ -185,8 +191,17 @@ globalThis.fetch = (async (url: any, init: any = {}) => {
     if (u.includes('site=com') && !comOn) return json({ error: 'site=com is not enabled on this server' }, 400)
     return json(u.includes('site=com') ? COM : BOARD)
   }
+  if (u.startsWith('https://promo.betfair.com/betfairsp/prices/')) {
+    promoCalls.push(u.split('/').pop()!)
+    const body = promo.get(u.split('/').pop()!)
+    return body === undefined ? new Response('Not Found', { status: 404 }) : new Response(body)
+  }
   throw new Error('unexpected fetch ' + u)
 }) as any
+// fake Betfair daily files: name -> body (none out until a test puts one here)
+const promo = new Map<string, string>()
+const promoCalls: string[] = []
+const bfFile = (day: string) => `event_id,menu_hint,event_name,event_dt,selection_id,selection_name,win_lose,bsp\n1,Ludlow,2m Hrd,${day} 12:40,11,Turbocharged,1,4.5\n`
 
 await import('./index.ts')
 const run = async (at: string, body: unknown = {}) => {
@@ -297,6 +312,39 @@ check('check: 2 requests, counts for both sites', r.body.moviodds_requests_this_
 check('check: the day\'s requests worked out', r.body.requests_for_today?.total > 0 && db.horse_snapshots.at(-1).slot === 'check' && db.horse_snapshots.at(-1).requests === 2, r.body.requests_for_today)
 const text = JSON.stringify(r.body)
 check('check answer has no horse names or prices', !/Echo|Foxtrot|Turbo|win_odds|"5"/.test(text), text)
+
+// ---- Betfair's daily files, saved to Storage for the morning job: 13 and 14 Dec still without them
+Object.keys(db).forEach((k) => (db[k] = []))
+db.horse_races.push(
+  { race_id: '1.1', day: '2026-12-13', off_at: '2026-12-13T12:40:00Z', file_done_at: null },
+  { race_id: '1.2', day: '2026-12-13', off_at: '2026-12-13T13:15:00Z', file_done_at: null },
+  { race_id: '1.5', day: '2026-12-14', off_at: '2026-12-14T12:30:00Z', file_done_at: null },
+  { race_id: '1.7', day: '2026-12-12', off_at: '2026-12-12T12:30:00Z', file_done_at: '2026-12-13T07:10:00Z' }, // done
+  { race_id: '1.8', day: '2026-12-06', off_at: '2026-12-06T12:30:00Z', file_done_at: null }, // too long ago
+)
+promo.set('dwbfpricesukwin14122026.csv', bfFile('13-12-2026'))
+promo.set('dwbfpricesukplace14122026.csv', bfFile('13-12-2026'))
+r = await quiet('2026-12-15T06:09:00Z')
+check('files: not looked for off the quarter-hour', r.body.files === undefined && promoCalls.length === 0, r.body)
+r = await quiet('2026-12-15T06:08:00Z')
+check("files: 13 Dec's saved under the morning job's names, 14 Dec's not out yet",
+  r.status === 200 && stored.has('horses/betfair/dwbfpricesukwin_14122026.csv') && stored.has('horses/betfair/dwbfpricesukplace_14122026.csv') &&
+  stored.size === 2 && stored.get('horses/betfair/dwbfpricesukwin_14122026.csv')?.opts?.upsert === true &&
+  db.horse_state.some((x) => x.key === 'bf_files_2026-12-13') && /1 saved now.*1 not out yet \(404\)/.test(r.body.files) &&
+  promoCalls.join() === 'dwbfpricesukwin14122026.csv,dwbfpricesukplace14122026.csv,dwbfpricesukwin15122026.csv', { files: r.body.files, promoCalls })
+promo.set('dwbfpricesukwin15122026.csv', '<html>' + 'Please wait. '.repeat(30) + '</html>')
+promoCalls.length = 0
+r = await quiet('2026-12-15T06:23:00Z')
+check("files: 13 Dec's not asked for again; a page instead of the file isn't saved",
+  promoCalls.join() === 'dwbfpricesukwin15122026.csv' && stored.size === 2 && /1 saved before.*not out yet \(no rows\)/.test(r.body.files), { files: r.body.files, promoCalls })
+promo.set('dwbfpricesukwin15122026.csv', bfFile('14-12-2026'))
+promo.set('dwbfpricesukplace15122026.csv', bfFile('14-12-2026'))
+r = await quiet('2026-12-15T06:38:00Z')
+check("files: 14 Dec's saved once out", stored.has('horses/betfair/dwbfpricesukplace_15122026.csv') && stored.size === 4 && /1 saved now, 1 saved before$/.test(r.body.files), r.body.files)
+db.horse_races.forEach((x) => (x.file_done_at = 'x'))
+promoCalls.length = 0
+r = await quiet('2026-12-15T06:53:00Z')
+check('files: nothing asked for once the morning job has read them', r.body.files === 'no day waiting for its files' && promoCalls.length === 0, r.body.files)
 
 // ---- not allowed without the secret
 const denied = await handler(new Request('http://x', { method: 'POST', headers: { 'x-cron-secret': 'wrong' }, body: '{}' }))

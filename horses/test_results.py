@@ -101,6 +101,13 @@ class FakeStore(supa.Store):
     def file_version(self, bucket, name):
         return "v1" if (bucket, name) in self.files else None
 
+    def download(self, bucket, name, path):
+        if (bucket, name) not in self.files:
+            return False
+        with open(path, "wb") as f:
+            f.write(self.files[(bucket, name)])
+        return True
+
 
 store = FakeStore()
 store.t["horse_races"] = [
@@ -167,11 +174,34 @@ others = [c for c in calls if re.search(r"/racing/results/2026-12-06/[^/]+/\d+/"
 check("the day's other GB jumps races asked for too (for the model's history)", len(others) >= 1, len(others))
 check("the saved race JSON reads back", json.loads(gzip.decompress(store.files[("horses", "raw_sl/races/2026/2026-12-06_951949.json.gz")]))["race_summary"]["time"] == "15:00")
 
-# ---- again, for the same day: Betfair's files are fetched again (--day), the finished race isn't
+# ---- again, for the same day: Betfair's files are read again (--day), from Storage now; the finished race isn't
+calls.clear()
+for r in store.t["horse_results"]:
+    r.pop("bf_file_bsp", None)
+results.main()
+check("second --day run: the Betfair files again, from Storage, the finished race's page not",
+      not any("betfair" in c for c in calls) and res[wsel].get("bf_file_bsp") == float(fw["bsp"])
+      and not any("/951949/" in c for c in calls) and any("results/2026-12-06" in c for c in calls), calls)
+
+# ---- on GitHub: the files only from Storage, as the horses Edge Function saves them; Betfair isn't asked
+store3 = FakeStore()
+store3.t["horse_races"] = [dict(r, sl_done_at="x", file_done_at=None) for r in store.t["horse_races"]]
+store3.t["horse_runners"] = list(store.t["horse_runners"])
+supa._store = store3
+results.ON_GITHUB = True
 calls.clear()
 results.main()
-check("second --day run: the Betfair files again, the finished race's page not",
-      any("betfair" in c for c in calls) and not any("/951949/" in c for c in calls) and any("results/2026-12-06" in c for c in calls), calls)
+check("on GitHub, nothing in Storage: Betfair not asked, nothing done", not any("betfair" in c for c in calls)
+      and all(r["file_done_at"] is None for r in store3.t["horse_races"]) and not store3.t["horse_results"], calls)
+store3.files[("horses", "betfair/dwbfpricesukwin_07122026.csv")] = read(WIN)
+store3.files[("horses", "betfair/dwbfpricesukplace_07122026.csv")] = read(PLACE)
+results.main()
+r3 = {r["selection_id"]: r for r in store3.t["horse_results"]}
+check("on GitHub, the files in Storage: matched, Betfair SPs saved, the race done",
+      not any("betfair" in c for c in calls) and r3[wsel]["bf_file_bsp"] == float(fw["bsp"])
+      and store3.t["horse_races"][0]["file_done_at"] and store3.t["horse_races"][1]["file_done_at"] is None, store3.t["horse_races"])
+results.ON_GITHUB = False
+supa._store = store
 
 # ---- a Betfair "file" with no rows for the day (not written yet, or a page that isn't the file): not out yet.
 # Nothing is saved and no race is marked done, so it's asked for again.

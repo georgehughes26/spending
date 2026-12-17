@@ -29,18 +29,19 @@ GitHub's own timer skips most runs in this repo.
 
   Snapshots that fall in the same minute share one request. After the day's last off nothing more is taken except
   the 20:00 one, and that only runs if tomorrow has races in the list.
-- **Results, every 5 minutes:** Betfair's same-day results for finished races (winner, placed, non-runners, BSPs) go to `horse_results`. It only asks Betfair while a race that has gone off has no result yet.
+- **Results, every 5 minutes:** Betfair's same-day results for finished races (winner, placed, non-runners) go to `horse_results`. It only asks Betfair while a race that has gone off has no result yet. It asks for BSPs too, but the delayed app key has never given one (none in 546 runners, 13 to 17 Dec 2026), so the daily files are the only Betfair SP.
+- **Betfair's daily files, every 15 minutes from 06:00:** the win and place files (BSPs, `morningwap`) for any of the last 6 days whose races haven't had them read, saved to Storage (`horses/betfair/`) once they're out and hold the day's rows. The morning job reads them from there: Betfair refuses GitHub's US servers, so the job can't download them itself.
 
 **The morning job** has three steps:
-1. `results.py` adds Sporting Life's positions (or PU, F, UR, NR), SPs and comments, plus Betfair's daily files (BSP for win and place, `morningwap`). It keeps the raw files in Storage (bucket `horses`), including the results of GB jumps races Betfair didn't list. It retries any day still missing something, up to 5 days back. A file only counts when it holds rows for the day, and a race is only marked done (`file_done_at`) once the win file matched one of its runners; until 18 Dec 2026 a day was marked done whenever both files downloaded. Run the workflow with a day to fetch that day's files again, history included.
+1. `results.py` adds Sporting Life's positions (or PU, F, UR, NR), SPs and comments, plus Betfair's daily files (BSP for win and place, `morningwap`) as the Edge Function saved them to Storage (run on a Mac, it downloads a missing one itself). It keeps the raw files in Storage (bucket `horses`), including the results of GB jumps races Betfair didn't list. It retries any day still missing something, up to 5 days back. A file only counts when it holds rows for the day, and a race is only marked done (`file_done_at`) once the win file matched one of its runners; until 18 Dec 2026 no file was ever read, because the job asked Betfair from GitHub. Run the workflow with a day to read that day's files again, history included.
 2. `history.py` adds yesterday to the model's history in Storage (`model/history`): the same parsing as the research code, from those raw files. A day is redone each morning until all its races and Betfair's file are in.
-3. `settle.py` settles every pick whose result is in, in `horse_bets` and the replay's `horse_replay`. Betfair SP is the Edge Function's same-day one, or when that's missing, the daily file's (`bf_file_bsp`). A pick settled without one is settled again once there is one. Until 18 Dec 2026 the daily file's was never used, so 14 and 16 Dec showed no Betfair SP.
+3. `settle.py` settles every pick whose result is in, in `horse_bets` and the replay's `horse_replay`. Betfair SP is the Edge Function's same-day one, or when that's missing (always, so far), the daily file's (`bf_file_bsp`). A pick settled without one is settled again once there is one.
 
 **During the day**, every 30 minutes, the same workflow with "today" fetches Sporting Life's results for today's
 races that went off at least 10 minutes ago, then settles. pg_cron only starts it while one of those races still has
 no Sporting Life result, so it stops once the day's results are all in. So a pick settles within about half an hour of its race,
-with Sporting Life's result and SP and Betfair's BSP from the Edge Function. Betfair's daily files and the model's
-history wait for the next morning.
+with Sporting Life's result and SP. Its Betfair SP (from the daily files) and the model's history wait for the next
+morning.
 
 **The picks**, at 09:33 UK:
 1. Wait for the 09:30 snapshot. If it failed twice, use the half hour before. If there are no GB jumps races today,
