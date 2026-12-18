@@ -6,17 +6,20 @@ import MonthHero from '../components/dashboard/MonthHero'
 import NetWorthCard from '../components/dashboard/NetWorthCard'
 import PaceCard from '../components/dashboard/PaceCard'
 import PotsCard from '../components/dashboard/PotsCard'
+import RoadToHouseCard from '../components/dashboard/RoadToHouseCard'
 import SavingsRateCard from '../components/dashboard/SavingsRateCard'
 import SpendingCard from '../components/dashboard/SpendingCard'
 import WhereItWentCard from '../components/dashboard/WhereItWentCard'
 import { useAuth } from '../context/AuthContext'
 import { useDashboard } from '../hooks/useDashboard'
+import { useFixedCosts } from '../hooks/useFixedCosts'
+import { useHousePlan } from '../hooks/useHousePlan'
 import { useMonthlyEntries } from '../hooks/useMonthlyEntries'
 import { usePayments } from '../hooks/usePayments'
 import { useSavingsPots } from '../hooks/useSavingsPots'
 import { LIABILITIES } from '../data/config'
 import { todayStr } from '../lib/health/dates'
-import { categoryTrends, monthForDate, monthPace, netWorth, paceSeries, payPeriod, potDetails, savingsRates, spendingMonths, whereItWent } from '../lib/money/insights'
+import { averagePutIn, categoryTrends, monthForDate, monthPace, netWorth, paceSeries, payPeriod, potDetails, savingsRates, spendingMonths, usualSpending, whereItWent } from '../lib/money/insights'
 
 // The page's frame, in the same look as the other pages.
 function Frame({ children }) {
@@ -51,6 +54,8 @@ export default function DashboardPage() {
   const { entries, loading, error } = useMonthlyEntries(user?.id)
   const { pots, loading: potsLoading } = useSavingsPots(user?.id)
   const extra = useDashboard(user?.id)
+  const fixed = useFixedCosts(user?.id)
+  const housePlan = useHousePlan(user?.id)
   const today = todayStr()
   const period = useMemo(() => payPeriod(entries, today), [entries, today])
   const payments = usePayments(user?.id, period.start, period.end)
@@ -66,10 +71,11 @@ export default function DashboardPage() {
       worth: netWorth({ entries, pots, liveBalances: extra.liveBalances, liabilities: LIABILITIES }),
       pots: potDetails({ entries, pots, today, month: period.month }),
       spending: spendingMonths(entries, period),
+      usual: usualSpending({ entries, weeks: extra.weeks, period }),
     }
   }, [entries, extra, period, today, pots, payments.payments])
 
-  if (loading || potsLoading || extra.loading) {
+  if (loading || potsLoading || extra.loading || fixed.loading || housePlan.loading) {
     return (
       <Frame>
         <Header />
@@ -78,11 +84,11 @@ export default function DashboardPage() {
     )
   }
 
-  if (error || extra.error) {
+  if (error || extra.error || fixed.error) {
     return (
       <Frame>
         <Header />
-        <p className="rounded-xl border border-gh-red/30 bg-gh-red/10 px-4 py-3 text-[13px] text-gh-red">Couldn't load your data: {error ?? extra.error}</p>
+        <p className="rounded-xl border border-gh-red/30 bg-gh-red/10 px-4 py-3 text-[13px] text-gh-red">Couldn't load your data: {error ?? extra.error ?? fixed.error}</p>
       </Frame>
     )
   }
@@ -106,6 +112,15 @@ export default function DashboardPage() {
       )}
 
       <MonthHero pace={view.pace} />
+
+      <RoadToHouseCard
+        plan={housePlan}
+        pots={view.pots}
+        fixedCosts={fixed.activeCosts}
+        spending={view.usual}
+        averageFor={(potIds) => averagePutIn({ entries, potIds, period })}
+        today={today}
+      />
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <div className="min-w-0 lg:col-span-2"><PaceCard series={view.series} pace={view.pace} /></div>

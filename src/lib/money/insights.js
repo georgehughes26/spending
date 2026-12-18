@@ -64,9 +64,9 @@ export function monthForDate(entries, date) {
   }) ?? null
 }
 
-// The pay month today falls in.
-export function payPeriod(entries, today) {
-  const month = monthForDate(entries, today) ?? monthOf(today)
+// The pay month today falls in, or the one named.
+export function payPeriod(entries, today, named = null) {
+  const month = named ?? monthForDate(entries, today) ?? monthOf(today)
   const entry = entries.find((e) => e.month === month) ?? null
   const fallback = defaultPeriod(entries, month)
   return { month, start: entry?.period_start ?? fallback.start, end: entry?.period_end ?? fallback.end, entry }
@@ -91,6 +91,31 @@ export function variableByMonth(entries, weeks) {
 // The months before this one that had spending in, newest last.
 function pastMonths(byMonth, month, count) {
   return Object.keys(byMonth).filter((m) => m < month && total(byMonth[m]) > 0).sort().slice(-count)
+}
+
+// A usual month's variable spending: the last 3 finished months, worked out per day that has spending in, so a week you
+// haven't filled in doesn't make you look cheaper. Null until there's a finished month.
+export function usualSpending({ entries, weeks, period, count = 3 }) {
+  const byMonth = variableByMonth(entries, weeks)
+  const months = pastMonths(byMonth, period.month, count)
+  if (!months.length) return null
+  const daysIn = (start, end) => daysBetween(start, end) + 1
+  const days = months.reduce((t, m) => {
+    const filled = weeks.filter((w) => w.month === m && Object.entries(w.spending ?? {}).some(([c, v]) => c !== FIXED && num(v)))
+    if (filled.length) return t + filled.reduce((n, w) => n + daysIn(w.week_start, w.week_end), 0)
+    const p = payPeriod(entries, m, m)
+    return t + daysIn(p.start, p.end)
+  }, 0)
+  return round2((months.reduce((t, m) => t + total(byMonth[m]), 0) / days) * (365.25 / 12))
+}
+
+// What you've really put into these pots a month, on average, over the last 12 finished months you put anything in.
+export function averagePutIn({ entries, potIds, period, count = 12 }) {
+  const months = entries
+    .filter((e) => e.month < period.month && total(e.goal_contributions) > 0)
+    .slice(-count)
+    .map((e) => ({ month: e.month, value: potIds.reduce((t, id) => t + num(e.goal_contributions[id]), 0) }))
+  return months.length ? { amount: round2(average(months.map((m) => m.value))), since: months[0].month } : null
 }
 
 const counted = (p) => (p.parts ?? []).reduce((t, part) => t + num(part.amount), 0)
@@ -284,6 +309,7 @@ export function potDetails({ entries, pots, today, month }) {
     return {
       id: pot.id,
       name: pot.name,
+      percentage: num(pot.percentage),
       perMonth: perMonth == null ? null : round2(perMonth),
       eta,
       source: pot.live_source ? label[pot.live_source.split(':')[0]] ?? 'Bank' : null,
