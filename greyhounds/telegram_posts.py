@@ -3,7 +3,8 @@
   - the day's bets, once they're picked (by 08:00), and any bet picked later in the day on its own
   - each bet's result, once it's known (the first result on the day, from bet365 or Betfair): won at its odds,
     lost, or void (our dog didn't run: the stake back), and the units, without the winner
-  - the day's results once they're all in, with the month's and the running total
+  - the day's results once they're all in, with the month's and the running total. The horse racing picks go to
+    the same channel (horses/telegram.py) with their own results and totals, so each sport's titles carry 🐕 or 🐎.
   - a correction if GBGB's official result the next morning differs from the one posted: a win that was a loss
     or the other way round, or a dog that didn't run (its trap left empty is only seen then)
 
@@ -166,7 +167,7 @@ def bet_block(b, now):
 
 
 def bets_text(title, rows, now):
-    return "\n\n".join(["<b>%s</b>" % title] + [bet_block(b, now) for b in rows] + [
+    return "\n\n".join(["🐕 <b>%s</b>" % title] + [bet_block(b, now) for b in rows] + [
         "%d bet%s - %d %s staked" % (len(rows), "" if len(rows) == 1 else "s", staked(rows), unit_word(staked(rows)))])
 
 
@@ -217,7 +218,7 @@ def tally(rows):
 
 def summary_text(day, rows, posted, now):
     mine = sorted([b for b in rows if b["race_id"] in posted and b["date"] == day], key=start)
-    blocks = ["<b>Results for %s</b>" % short_day(day)]
+    blocks = ["🐕 <b>Greyhound results for %s</b>" % short_day(day)]
     for b in mine:
         time_track, trap_dog = race_lines(b)
         if b["status"] == "void":
@@ -356,8 +357,8 @@ def fix_handicap_posts(con, p, rows):
         elif kind == "bets" and set(post.get("race_ids") or []) & set(gone):
             day, at = rest, sent_at(post)
             keep = sorted([b for b in rows if b["race_id"] in (post.get("race_ids") or [])], key=start)
-            todo.append((post, bets_text("Bets for %s" % short_day(day), keep, at) if keep else
-                         "<b>No bets for %s</b>: the only ones were in handicap races, which aren't covered." % short_day(day)))
+            todo.append((post, bets_text("Greyhound bets for %s" % short_day(day), keep, at) if keep else
+                         "🐕 <b>No greyhound bets for %s</b>: the only ones were in handicap races, which aren't covered." % short_day(day)))
         elif kind == "day" and rest >= first:
             todo.append((post, summary_text(rest, rows, posted, sent_at(post))))
     if not todo:
@@ -422,17 +423,17 @@ def run(con, store, now=None):
                 # The day's bets, once they're picked.
                 if "bets:" + day not in p.posts and picked(con, day):
                     if todays:
-                        p.post("bets:" + day, day, bets_text("Bets for %s" % short_day(day), todays, now), "list",
+                        p.post("bets:" + day, day, bets_text("Greyhound bets for %s" % short_day(day), todays, now), "list",
                                [b["race_id"] for b in todays])
                     else:
-                        p.post("bets:" + day, day, "<b>No bets for %s</b>: no pick reached %d%%." % (
+                        p.post("bets:" + day, day, "🐕 <b>No greyhound bets for %s</b>: no pick reached %d%%." % (
                             short_day(day), round(100 * bets.BET_MIN)), "list")
                 # A bet that wasn't in the list: picked later (a race that came on later), or left out by an
                 # older version of this that only listed bets still to run.
                 if "bets:" + day in p.posts:
                     for b in todays:
                         if b["race_id"] not in p.posted_bets():
-                            p.post("bet:" + b["race_id"], day, "<b>Added bet</b>\n\n" + bet_block(b, now), "added", [b["race_id"]])
+                            p.post("bet:" + b["race_id"], day, "🐕 <b>Added greyhound bet</b>\n\n" + bet_block(b, now), "added", [b["race_id"]])
             posted = p.posted_bets()
             mine = [b for b in todays if b["race_id"] in posted]
             # Each result, once known.

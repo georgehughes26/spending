@@ -309,14 +309,14 @@ posted = lambda key, status=None: {"key": key, "day": DAY, "race_ids": ["n1", "n
 store = FakeStore([posted("bets:" + DAY), posted("result:n1", "lost"), posted("result:n4", "lost")])
 telegram_posts.run(con, store, now=datetime(2026, 12, 12, 7, 0))
 fixes = [t for t in sent if "Correction" in t]
-summary = [t for t in sent if t.startswith("<b>Results for")]
+summary = [t for t in sent if t.startswith("🐕 <b>Greyhound results for")]
 check("Telegram run: the loss posted for a non-runner is corrected, once",
       len(fixes) == 1 and "Dog n1" in fixes[0] and "fix:n1:void" in store.rows, fixes)
 check("Telegram run: the day's results show it as void, not staked",
       len(summary) == 1 and "void (non-runner)" in summary[0] and "1 unit staked" in summary[0], summary)
 sent.clear()
 telegram_posts.run(con, store, now=datetime(2026, 12, 12, 7, 15))
-check("Telegram run: nothing is posted twice", not any("Correction" in t or t.startswith("<b>Results for") for t in sent), sent)
+check("Telegram run: nothing is posted twice", not any("Correction" in t or t.startswith("🐕 <b>Greyhound results for") for t in sent), sent)
 
 con.close()
 if failures:

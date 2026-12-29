@@ -7,7 +7,10 @@ import { gbp, monthLong } from './format'
 
 const monthText = (month) => monthLong(`${month}-01`)
 const less = (v) => (Math.round(v) < 0 ? `−${gbp(-v)}` : gbp(v))
-const [SALARY, ...OTHERS] = HOUSE_FIELDS
+const [SALARY, PRICE, ...OTHERS] = HOUSE_FIELDS
+const PRICES = [150000, 160000, 170000, 180000, 190000, 200000]
+const shortMonth = (month) => new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-01T00:00:00Z`))
+const readyText = (e) => (e.ready == null ? 'Over 10 years' : e.ready === 0 ? 'Now' : shortMonth(e.then.month))
 
 // "In 10 months", "In 2 years 4 months"
 function fromNow(n) {
@@ -23,7 +26,7 @@ function HouseField({ field, value, wrong, onChange, inline = false }) {
   const range = field.unit === '£' ? `${gbp(field.min)} to ${gbp(field.max)}` : `${field.min} to ${field.max}`
   return (
     <div className={inline ? 'grid grid-cols-[auto_120px] items-center gap-x-3' : 'min-w-0'}>
-      <label htmlFor={id} className={`text-[13px] text-gh-muted ${inline ? '' : 'mb-1.5 block'}`}>{field.label}</label>
+      <label htmlFor={id} className={`text-[13px] text-gh-muted ${inline ? 'max-sm:min-w-[76px]' : 'mb-1.5 block'}`}>{field.label}</label>
       <div className={`flex min-h-11 items-center rounded-lg border bg-gh-field px-3 text-sm transition-colors duration-150 ${wrong ? 'border-gh-red' : 'border-gh-edge focus-within:border-gh-accent'}`}>
         {field.unit === '£' && <span className="text-gh-muted">£</span>}
         <input
@@ -125,6 +128,53 @@ function MonthTable({ road, settings }) {
   )
 }
 
+// The same sums at other prices: how much more you need to save, and when it works with a lodger and on your own.
+// Tapping a price uses it in the rest of the card.
+function PriceTable({ values, pots, fixedCosts, spending, today, onPick }) {
+  const prices = [...new Set([...PRICES, values.price])].sort((a, b) => a - b)
+  const cell = 'gh-num py-2 pl-2 text-right align-top whitespace-nowrap sm:pl-3'
+  return (
+    <table className="w-full text-sm">
+      <caption className="mb-2 text-left text-sm font-semibold text-gh-muted">Compare prices</caption>
+      <thead>
+        <tr className="text-xs text-gh-muted">
+          <th scope="col" className="pb-2 text-left font-semibold">House price</th>
+          <th scope="col" className="pb-2 pl-2 text-right font-semibold sm:pl-3">Still to save</th>
+          <th scope="col" className="pb-2 pl-2 text-right font-semibold sm:pl-3">With a lodger</th>
+          <th scope="col" className="pb-2 pl-2 text-right font-semibold sm:pl-3">On your own</th>
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-gh-divider border-t border-gh-line">
+        {prices.map((price) => {
+          const r = roadToHouse({ settings: { ...values, price }, pots, fixedCosts, spending, today })
+          const on = price === values.price
+          const short = r.alone.ready !== 0 && r.alone.waitingFor === 'month' && r.alone.now.left < 1 ? -r.alone.now.left : null
+          return (
+            <tr key={price} className={on ? 'bg-gh-hover' : 'gh-row'}>
+              <th scope="row" className="py-0 text-left align-top font-normal">
+                <button
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => onPick(price)}
+                  className={`gh-num min-h-11 w-full cursor-pointer rounded-md px-1.5 text-left sm:px-2 ${on ? 'font-bold text-gh-accent' : 'gh-quiet text-gh-soft'}`}
+                >
+                  {gbp(price)}
+                </button>
+              </th>
+              <td className={`${cell} py-3`}>{r.saved >= r.need ? <span className="text-gh-green">Saved</span> : <span className="text-gh-ink">{gbp(r.need - r.saved)}</span>}</td>
+              <td className={`${cell} py-3 text-gh-ink`}>{readyText(r.withLodger)}</td>
+              <td className={`${cell} py-3 pr-1.5 text-gh-ink sm:pr-2`}>
+                {readyText(r.alone)}
+                {short != null && <span className="block text-xs text-gh-faint">{gbp(Math.max(1, short))} <span className="max-sm:hidden">a month </span>short now</span>}
+              </td>
+            </tr>
+          )
+        })}
+      </tbody>
+    </table>
+  )
+}
+
 // How close you are to buying: the first month it works with a lodger and on your own, from your pots, your usual
 // spending and your salary. The numbers change the dates as you type, and stay once saved.
 export default function RoadToHouseCard({ plan, pots, fixedCosts, spending, averageFor, today }) {
@@ -146,7 +196,7 @@ export default function RoadToHouseCard({ plan, pots, fixedCosts, spending, aver
   }
   const save = async (e) => {
     e.preventDefault()
-    if (!draft || wrong.length) return
+    if (!draft || wrong.length || JSON.stringify(values) === JSON.stringify(plan.settings)) return
     setSaving(true)
     setSaveError(null)
     try {
@@ -170,7 +220,8 @@ export default function RoadToHouseCard({ plan, pots, fixedCosts, spending, aver
   const road = roadToHouse({ settings: values, pots, fixedCosts, spending, today })
   const average = averageFor(pots.filter((p) => potCounts(p, values.pots)).map((p) => p.id))
   const done = Math.min(1, Math.max(0, road.saved / road.need))
-  const buttons = draft && (
+  const dirty = draft != null && (wrong.length > 0 || JSON.stringify(values) !== JSON.stringify(plan.settings))
+  const buttons = dirty && (
     <div className="flex gap-2">
       <MainButton type="submit" disabled={saving || wrong.length > 0 || plan.error != null} className="min-h-11">{saving ? 'Saving…' : 'Save'}</MainButton>
       <GhostButton onClick={undo} disabled={saving} className="min-h-11">Undo</GhostButton>
@@ -184,6 +235,7 @@ export default function RoadToHouseCard({ plan, pots, fixedCosts, spending, aver
           <h2 className="gh-display text-[26px] leading-none font-extrabold sm:pt-2.5">Road to house</h2>
           <div className="flex flex-wrap items-start gap-2">
             <HouseField inline field={SALARY} value={typed.salary} wrong={wrong.includes('salary')} onChange={change} />
+            <HouseField inline field={PRICE} value={typed.price} wrong={wrong.includes('price')} onChange={change} />
             <GhostButton onClick={() => setOpen((o) => !o)} aria-expanded={open} className="min-h-11">{open ? 'Hide numbers' : 'More numbers'}</GhostButton>
             {!open && buttons}
           </div>
@@ -246,6 +298,10 @@ export default function RoadToHouseCard({ plan, pots, fixedCosts, spending, aver
           </div>
         </div>
         <MonthTable road={road} settings={values} />
+      </div>
+
+      <div className="mt-8 border-t border-gh-line pt-6">
+        <PriceTable values={values} pots={pots} fixedCosts={fixedCosts} spending={spending} today={today} onPick={(price) => change('price', String(price))} />
       </div>
     </Card>
   )

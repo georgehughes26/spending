@@ -11,9 +11,9 @@ nothing is bet.
 | Part | Where | When |
 |---|---|---|
 | `supabase/functions/horses` | Supabase Edge Function (London), started by `supabase/horses_timer.sql` | every minute, 06:00–21:59 UTC |
-| `horses/results.py`, then `history.py` and `settle.py` | GitHub Actions, `.github/workflows/horses.yml` | 07:10 and 09:40 UTC |
-| `horses/results.py --today`, then `settle.py` | the same workflow, with "today" ticked | every 30 minutes, 12:10 to 21:40 UTC |
-| `horses/picks.py` | GitHub Actions, `.github/workflows/horses-picks.yml` | 09:33 UK time |
+| `horses/results.py`, then `history.py`, `settle.py` and `telegram.py` | GitHub Actions, `.github/workflows/horses.yml` | 07:10 and 09:40 UTC |
+| `horses/results.py --today`, then `settle.py` and `telegram.py` | the same workflow, with "today" ticked | every 30 minutes, 12:10 to 21:40 UTC |
+| `horses/picks.py`, then `telegram.py` | GitHub Actions, `.github/workflows/horses-picks.yml` | 09:33 UK time |
 | `horses/replay.py`, then the replay's settling | GitHub Actions, `.github/workflows/horses-replay.yml` | 10:20 and 22:20 UTC |
 | `horses/train_models.py` | GitHub Actions, `.github/workflows/horses-train.yml` | 03:20 UTC on the 1st of each month, or by hand |
 
@@ -89,6 +89,31 @@ Each pick time is made once. Run the workflow by hand with "again" ticked to rep
 
 **The monthly retrain** trains on all the history and saves the models to Storage (`model/current`, with a copy in
 `model/archive/<last day>`). It checks the new models score sensibly before replacing the old ones.
+
+## Telegram
+
+`telegram.py` posts the 09:30 picks to the Telegram channel the greyhound bets go to, in the same style, in units at
+bet365 with Best Odds Guaranteed (`horse_bets.pl_bog`, as on the Horses page). A pick's stake is 1 or 2 units each
+way, so 2 or 4 units staked. Every title starts 🐎 (the greyhounds' start 🐕), and each sport posts its own day's
+results with its own totals.
+
+- **The picks**, as soon as the 09:30 run has made them (the picks job runs it straight after): time and course,
+  the horse, then bet365's price, the stake each way and the confidence, each on a line, and at the end the number of
+  bets and units staked. With no picks, "No horse racing bets" and why: no GB jumps races, the 09:30 prices didn't
+  come in, or nothing had value. A pick made later (the picks run again by hand) is posted on its own as an added bet.
+- **Each pick's result**, at the first run after it's settled, so within about half an hour of its race: "OI OIII!"
+  and "Won at" the odds it was paid at (bet365's price, or Sporting Life's SP when that was bigger); "Placed", where it
+  finished and the odds; "Lost"; or "Void" with "Non-runner" or "Abandoned", stake back. A race with too few runners
+  for places says it was settled win only.
+- **The day's results**, once every pick has one and the day's last race has gone off: each pick, then today, the month
+  and the total since the first post, as units staked - units returned - units won or lost. A void pick is left out
+  of those. If a pick never settles, they go out with the 09:40 UTC morning job the next day, with it marked
+  "no result".
+- **A correction** if a pick is settled again differently in the next 3 days (a result or an SP put right).
+
+What's been posted is kept in `gh_telegram` with the greyhounds' posts (the horse keys start `horse-`), written before
+each message is sent, so nothing goes out twice. It uses the same `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` secrets,
+and does nothing without them. A dry run of the picks posts nothing.
 
 ## The model and the rule
 
@@ -218,6 +243,7 @@ node supabase/functions/horses/index.test.ts    # a whole day against fake Supab
 python3 -B horses/test_results.py               # the morning job, on saved pages and files from ~/horses (read only)
 python3 -B horses/test_model.py                 # picks, settling and history; with pandas installed, the data parts too
 python3 -B horses/test_replay.py                # the replay's pieces, a whole day against a fake Supabase, and the check
+python3 -B horses/test_telegram.py              # the Telegram posts, a day against a fake Supabase and a fake channel
 ```
 
 The model needs pandas, pyarrow, numpy and lightgbm (`horses/requirements.txt`). On the Mac, LightGBM also needs

@@ -102,7 +102,7 @@ The All races tab scores every one of the model's picks at 1 unit, not just the 
 
 ## Telegram
 
-`telegram_posts.py` posts to a Telegram channel, in units at bet365 with Best Odds Guaranteed (the Bets page's `pl_b365`; a bet that never had a bet365 price counts at the bookmaker SP). Stakes are the bet rule's 1 or 2 units.
+`telegram_posts.py` posts to a Telegram channel, in units at bet365 with Best Odds Guaranteed (the Bets page's `pl_b365`; a bet that never had a bet365 price counts at the bookmaker SP). Stakes are the bet rule's 1 or 2 units. The horse racing picks go to the same channel (`horses/telegram.py`, see horses/README.md) with their own results and totals, so every greyhound title starts 🐕 ("Greyhound bets for…", "Greyhound results for…") and every horse one 🐎.
 
 - **The day's bets**, once they're picked (by 08:00): for each, time and track, then trap and dog, then win chance and stake, each on a line, and at the end the number of bets and units staked. On a day with picks but no bets, "No bets". A bet picked later in the day (a race that came on later) is posted on its own as an added bet.
 - **Each bet's result**, at the first job run after it's known (the first result on the day, from bet365 or Betfair), so usually 5 to 35 minutes after the race. A winner opens with "OI OIII!" and has a "Won at" line with the odds it was paid at (the bigger of the first bet365 price and the SP); a loser just shows that it lost. Neither names bet365 or Best Odds Guaranteed.

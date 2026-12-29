@@ -73,3 +73,10 @@ jobs:
           key: horses-stored-${{ github.run_id }}-${{ github.run_attempt }}
       - if: ${{ !cancelled() }}
         run: python horses/settle.py
+      # Posts each result once it's settled, and the day's results to the Telegram channel the greyhound bets go to
+      # (horses/telegram.py). Does nothing without the two secrets.
+      - if: ${{ !cancelled() }}
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python horses/telegram.py
