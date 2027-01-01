@@ -1,43 +1,32 @@
 import { addDays } from './dates'
+import PLAN from './runningPlan.json' with { type: 'json' }
 
-// The running plan (from George's training plan, 1 Jan 2027): a 5 km time trial on the weekend of 2-3 Jan (week 0),
+// The running plan (runningPlan.json, from George's training plan, 1 Jan 2027): a 5 km time trial on the weekend of 2-3 Jan (week 0),
 // then 12 weeks from Mon 4 Jan of two runs a week, intervals (Tuesday) and an easy run (Thursday), with time trials
 // in place of the intervals in weeks 6 and 12. The goal is 5 km under 27:00 by week 12.
 //
 // Runs come from the watch (health_workouts, any type with "run" in it). A week moves on only when both its runs
 // count; otherwise the next week repeats it. Times are in seconds, paces in seconds per km.
 export const RUN_PLAN = {
-  baseline: { from: '2027-01-02', to: '2027-01-03' },
-  firstMonday: '2027-01-04',
-  goal: 27 * 60,
-  maxHr: 198, // or the highest the watch has recorded, if that's more
+  baseline: PLAN.baseline,
+  firstMonday: PLAN.firstMonday,
+  goal: PLAN.goalSeconds,
+  maxHr: PLAN.maxHr, // or the highest the watch has recorded, if that's more
 }
 
-const WEEKS = [
-  null, // week 0 is the time trial alone
-  { reps: '6 × 1 min / 90 s', intervals: 30, easy: 20 },
-  { reps: '8 × 1 min / 90 s', intervals: 35, easy: 22 },
-  { reps: '5 × 2 min / 2 min', intervals: 35, easy: 25 },
-  { reps: '5 × 1 min / 90 s', intervals: 28, easy: 20 },
-  { reps: '6 × 2 min / 2 min', intervals: 39, easy: 27 },
-  { tt: true, easy: 30 },
-  { reps: '4 × 3 min / 2 min', intervals: 35, easy: 30 },
-  { reps: '4 × 2 min / 2 min', intervals: 31, easy: 25 },
-  { reps: '5 × 3 min / 2 min', intervals: 40, easy: 32 },
-  { reps: '4 × 4 min / 2 min', intervals: 39, easy: 35 },
-  { reps: '4 × 5 min / 2 min', intervals: 43, easy: 35 },
-  { tt: true, easy: 25 },
-]
+const WEEKS = PLAN.weeks // week 0 is the time trial alone
 export const PLAN_WEEKS = WEEKS.length - 1
 
 export const RULES = {
-  countsAt: 0.8,          // of the target time
-  intervalsHr: [140, 165], // the aim; an average of 135 or more counts
-  intervalsFloor: 135,
-  easyHr: [125, 150],      // above 150 is "too hard"
-  easyPace: [390, 450],    // 6:30-7:30 a km; faster than 6:30 is "too hard"
-  ttKm: 5,
+  countsAt: PLAN.countsAt,             // of the target time
+  intervalsHr: PLAN.intervalsHr,       // the aim; an average of intervalsFloor or more counts
+  intervalsFloor: PLAN.intervalsFloor,
+  easyHr: PLAN.easyHr,                 // above the top is "too hard"
+  easyPace: PLAN.easyPace,             // a km; faster than the first is "too hard"
+  ttKm: PLAN.ttKm,
 }
+
+const gap = (s) => (s % 60 ? `${s} s` : `${s / 60} min`)
 
 const dow = (date) => (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7 // Monday 0
 
@@ -70,7 +59,7 @@ function slotsFor(n) {
   if (n === 0) return [{ key: 'tt', kind: 'tt', day: 5, weekend: true }]
   const w = WEEKS[n]
   return [
-    w.tt ? { key: 'tt', kind: 'tt', day: 1 } : { key: 'intervals', kind: 'intervals', day: 1, reps: w.reps, minutes: w.intervals },
+    w.tt ? { key: 'tt', kind: 'tt', day: 1 } : { key: 'intervals', kind: 'intervals', day: 1, reps: `${w.reps} × ${gap(w.work)} / ${gap(w.rest)}`, minutes: w.intervals },
     { key: 'easy', kind: 'easy', day: 3, minutes: w.easy },
   ]
 }

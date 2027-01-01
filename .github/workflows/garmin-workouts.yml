@@ -1,7 +1,14 @@
 name: Garmin workouts
 
-# Run by hand. Makes or updates the gym workouts and sends them to the watch.
-on: workflow_dispatch
+# Run by hand. Makes or updates the gym workouts and sends them to the watch. With a running plan week typed in,
+# it makes that week's runs instead, puts them on the Garmin calendar and sends them to the watch.
+on:
+  workflow_dispatch:
+    inputs:
+      run_week:
+        description: 'A running plan week to send (0 to 12). Leave empty for the gym workouts.'
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -30,3 +37,4 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          RUN_WEEK: ${{ inputs.run_week }}

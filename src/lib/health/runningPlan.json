@@ -1,0 +1,31 @@
+{
+  "about": "George's running plan (his training plan, 1 Jan 2027). The Running card (src/lib/health/running.js) and the watch workouts (garmin-sync/runs.py) both read it. Times in seconds, paces in seconds a km; intervals and easy are the plan's minutes.",
+  "baseline": { "from": "2027-01-02", "to": "2027-01-03" },
+  "firstMonday": "2027-01-04",
+  "goalSeconds": 1620,
+  "maxHr": 198,
+  "warmupSeconds": 300,
+  "cooldownSeconds": 300,
+  "hardPace": [285, 315],
+  "intervalsHr": [140, 165],
+  "intervalsFloor": 135,
+  "easyHr": [125, 150],
+  "easyPace": [390, 450],
+  "countsAt": 0.8,
+  "ttKm": 5,
+  "weeks": [
+    { "week": 0, "tt": true },
+    { "week": 1, "reps": 6, "work": 60, "rest": 90, "intervals": 25, "easy": 20 },
+    { "week": 2, "reps": 8, "work": 60, "rest": 90, "intervals": 30, "easy": 22 },
+    { "week": 3, "reps": 5, "work": 120, "rest": 120, "intervals": 30, "easy": 25 },
+    { "week": 4, "reps": 5, "work": 60, "rest": 90, "intervals": 23, "easy": 20 },
+    { "week": 5, "reps": 6, "work": 120, "rest": 120, "intervals": 34, "easy": 27 },
+    { "week": 6, "tt": true, "easy": 30 },
+    { "week": 7, "reps": 4, "work": 180, "rest": 120, "intervals": 30, "easy": 30 },
+    { "week": 8, "reps": 4, "work": 120, "rest": 120, "intervals": 26, "easy": 25 },
+    { "week": 9, "reps": 5, "work": 180, "rest": 120, "intervals": 35, "easy": 32 },
+    { "week": 10, "reps": 4, "work": 240, "rest": 120, "intervals": 34, "easy": 35 },
+    { "week": 11, "reps": 4, "work": 300, "rest": 120, "intervals": 38, "easy": 35 },
+    { "week": 12, "tt": true, "easy": 25 }
+  ]
+}

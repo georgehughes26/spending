@@ -4,15 +4,22 @@ Run by hand: GitHub, Actions, Garmin workouts, Run workflow. Running it again
 updates the same workouts with the latest exercises, sets and reps. Weights are
 left for you to put in on the watch. It only ever changes workouts it made
 itself, which carry MARKER in their notes.
+
+With a running plan week typed in (RUN_WEEK, 0 to 12), it makes that week's runs
+instead (runs.py), puts each on the Garmin calendar on its day, the next one from
+today, and sends them to the watch.
 """
 
 import os
 import sys
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
+import runs
 from session import NotConnected, garmin_session
 from store import Store
 
-MARKER = "Made by my app."
+MARKER = runs.MARKER
 SESSIONS = ["Push", "Pull", "Legs", "Upper"]
 SPORT = {"sportTypeId": 5, "sportTypeKey": "strength_training", "displayOrder": 5}
 NO_TARGET = {"workoutTargetTypeId": 1, "workoutTargetTypeKey": "no.target", "displayOrder": 1}
@@ -77,14 +84,14 @@ def build(name, exercises):
     }
 
 
-def mine_by_name(garmin):
+def mine_by_name(garmin, names=SESSIONS):
     """Workouts this script made before, checked one by one so the user's own
     workouts are never touched."""
     found, start = {}, 0
     while True:
         page = garmin.get_workouts(start, 100) or []
         for w in page:
-            if w.get("workoutName") in SESSIONS and w["workoutName"] not in found:
+            if w.get("workoutName") in names and w["workoutName"] not in found:
                 full = garmin.get_workout_by_id(w["workoutId"]) or {}
                 if (full.get("description") or "").startswith(MARKER):
                     found[w["workoutName"]] = w["workoutId"]
@@ -119,6 +126,36 @@ def make_workouts(garmin, store, user_id):
     return made
 
 
+def make_runs(garmin, week, today):
+    """The running plan week's runs: made (or updated), and each on the calendar on its day."""
+    planned = runs.week_runs(runs.load_plan(), week)
+    before = mine_by_name(garmin, {w["workoutName"] for w, _ in planned})
+    made = {}
+    for workout, days in planned:
+        name = workout["workoutName"]
+        if name in before:
+            garmin.update_workout(before[name], {**garmin.get_workout_by_id(before[name]), **workout})
+            made[name] = before[name]
+            print(f"{name}: updated.")
+        else:
+            made[name] = garmin.upload_workout(workout)["workoutId"]
+            print(f"{name}: made.")
+        day = runs.next_day(today, days)
+        try:
+            on = garmin.get_scheduled_workouts_by_period(day.isoformat(), day.isoformat())
+        except Exception:
+            on = None
+        if runs.has_workout(on, made[name]):
+            print(f"{name}: already on your calendar for {day:%a %-d %b}.")
+        else:
+            try:
+                garmin.schedule_workout(made[name], day.isoformat())
+                print(f"{name}: on your calendar for {day:%a %-d %b}.")
+            except Exception as err:
+                print(f"{name}: couldn't go on your calendar ({type(err).__name__}). It's still in your workouts.")
+    return made
+
+
 def send_to_watch(garmin, made):
     for name, workout_id in made.items():
         try:
@@ -128,12 +165,27 @@ def send_to_watch(garmin, made):
             print(f"{name}: couldn't send to your watch ({type(err).__name__}). Send it from the Garmin Connect app.")
 
 
+def run_week():
+    """RUN_WEEK as a plan week, or None when it's empty (the gym workouts)."""
+    typed = os.environ.get("RUN_WEEK", "").strip()
+    if not typed:
+        return None
+    if not typed.isdigit() or int(typed) >= len(runs.load_plan()["weeks"]):
+        sys.exit("The running week must be a number from 0 to %d." % (len(runs.load_plan()["weeks"]) - 1))
+    return int(typed)
+
+
 def main():
+    week = run_week()
     store = Store(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SECRET_KEY"])
     user_id = store.user_id(os.environ.get("APP_USER", "George"))
     try:
         with garmin_session(store, user_id) as garmin:
-            send_to_watch(garmin, make_workouts(garmin, store, user_id))
+            if week is None:
+                made = make_workouts(garmin, store, user_id)
+            else:
+                made = make_runs(garmin, week, datetime.now(ZoneInfo("Europe/London")).date())
+            send_to_watch(garmin, made)
     except NotConnected:
         sys.exit("No saved Garmin login. Run login.py once.")
     except Exception as err:
