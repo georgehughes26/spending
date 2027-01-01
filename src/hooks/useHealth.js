@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
+import { RUN_PLAN } from '../lib/health/running'
 
 const REFRESH_MS = 5 * 60 * 1000
 
-const EMPTY = { settings: null, days: [], exercises: [], lifts: [], workouts: [], sync: null }
+const EMPTY = { settings: null, days: [], exercises: [], lifts: [], workouts: [], runs: [], topHr: null, sync: null }
 
 async function read(query) {
   const { data, error } = await query
@@ -26,7 +27,7 @@ export function useHealth(userId) {
     if (!userId) return null
     const mine = (table) => supabase.from(table).select('*').eq('user_id', userId)
     try {
-      const [settings, days, exercises, lifts, workouts, sync] = await Promise.all([
+      const [settings, days, exercises, lifts, workouts, runs, top, sync] = await Promise.all([
         read(mine('health_settings').maybeSingle()),
         read(mine('health_days').order('date', { ascending: false }).limit(1000)),
         read(mine('health_exercises').order('sort_order')),
@@ -34,11 +35,18 @@ export function useHealth(userId) {
         // Gym sessions, to know which are still waiting for you to approve.
         read(supabase.from('health_workouts').select('activity_id, date, start_time, name, type, approved_at')
           .eq('user_id', userId).eq('type', 'strength_training').order('date', { ascending: false }).limit(300)),
+        // Runs since the running plan began, for the Running card.
+        read(supabase.from('health_workouts').select('activity_id, date, start_time, type, duration_s, distance_m, avg_hr')
+          .eq('user_id', userId).ilike('type', '%run%').gte('date', RUN_PLAN.baseline.from).order('date').limit(500)),
+        // The highest heart rate the watch has recorded (football, most likely), for the zones.
+        read(supabase.from('health_workouts').select('max_hr').eq('user_id', userId).not('max_hr', 'is', null)
+          .order('max_hr', { ascending: false }).limit(1)),
         read(mine('health_sync').maybeSingle()),
       ])
-      setData({ settings, days: days.reverse(), exercises, lifts, workouts, sync })
+      const topHr = top[0]?.max_hr ?? null
+      setData({ settings, days: days.reverse(), exercises, lifts, workouts, runs, topHr, sync })
       setError(null)
-      const loaded = JSON.stringify([settings, days, exercises, lifts, workouts, sync])
+      const loaded = JSON.stringify([settings, days, exercises, lifts, workouts, runs, topHr, sync])
       const changed = loaded !== lastLoaded.current
       lastLoaded.current = loaded
       return changed

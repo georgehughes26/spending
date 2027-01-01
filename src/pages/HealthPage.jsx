@@ -6,6 +6,7 @@ import { addDays, datesFrom, dayMonth, mondayOf, todayStr, weekDates } from '../
 import { weightSeries, weightSummary } from '../lib/health/weight'
 import { dayRows, foodSummary } from '../lib/health/days'
 import { countedLifts, gymSessions, liftGroups, unlinkedKeys } from '../lib/health/lifts'
+import { runningPlan } from '../lib/health/running'
 import { Segmented } from '../components/greyhounds/ui'
 import { SmallButton } from '../components/bets/parts'
 import WeightPanel from '../components/health/WeightCards'
@@ -13,6 +14,7 @@ import DayBars from '../components/health/DayBars'
 import RecoveryCard from '../components/health/RecoveryCard'
 import TodayCard from '../components/health/TodayCard'
 import LiftsCard from '../components/health/LiftsCard'
+import RunningCard from '../components/health/RunningCard'
 import TargetsModal from '../components/health/TargetsModal'
 import DaysTable from '../components/health/DaysTable'
 import { Strong } from '../components/health/parts'
@@ -84,7 +86,7 @@ const Heading = () => <h2 className="gh-display text-[44px] leading-[0.95] font-
 
 // Everything the page shows, from useHealth's data and actions: the page below loads them.
 export function HealthView({ health, today }) {
-  const { settings, days, exercises, lifts, workouts, sync, loading, error } = health
+  const { settings, days, exercises, lifts, workouts, runs, topHr, sync, loading, error } = health
   const [picked, setPicked] = useState(null)
   const [editingTargets, setEditingTargets] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
@@ -120,6 +122,7 @@ export function HealthView({ health, today }) {
   const groups = useMemo(() => liftGroups(exercises, counted), [exercises, counted])
   const unlinked = useMemo(() => unlinkedKeys(exercises, counted), [exercises, counted])
   const sessions = useMemo(() => gymSessions(workouts, lifts), [workouts, lifts])
+  const running = useMemo(() => runningPlan({ workouts: runs ?? [], today, topHr }), [runs, today, topHr])
   const waist = [...days].reverse().find((d) => d.waist_cm != null)
 
   const refresh = async () => {
@@ -238,6 +241,8 @@ export function HealthView({ health, today }) {
         groups={groups} unlinked={unlinked} exercises={exercises} sessions={sessions}
         onSave={health.saveExercise} onAdd={health.addExercise} onSaveSession={health.saveSession}
       />
+
+      <RunningCard plan={running} today={today} />
 
       <AnimatePresence>
         {editingTargets && <TargetsModal settings={settings} onSave={health.saveSettings} onClose={() => setEditingTargets(false)} />}
