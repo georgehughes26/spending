@@ -31,11 +31,12 @@
   --color-gh-red: #ff6470;      /* a loss, a target missed, an error */
   --color-gh-amber: #f5b841;    /* a warning, something to do */
 
-  /* The four kit colours, for places that show every area at once (the menu, the wordmark). */
+  /* The kit colours, for places that show every area at once (the menu, the wordmark). */
   --color-area-money: #59b7ff;
   --color-area-resale: #f3b63f;
   --color-area-health: #b794ff;
   --color-area-betting: #ff7a45;
+  --color-area-social: #ff6bd6;
 }
 
 /* Each area of the app wears its own kit colour. App.jsx sets data-area on the page; the menu sets it per item. */
@@ -43,6 +44,7 @@
 [data-area='resale'] { --color-gh-accent: #f3b63f; --color-gh-accent-soft: #f8cf7a; }
 [data-area='health'] { --color-gh-accent: #b794ff; --color-gh-accent-soft: #d2bdff; }
 [data-area='betting'] { --color-gh-accent: #ff7a45; --color-gh-accent-soft: #ffa47f; }
+[data-area='social'] { --color-gh-accent: #ff6bd6; --color-gh-accent-soft: #ffa6e6; }
 
 /* Numbers in text and tables: lined up in columns (tabular figures), in the text face. */
 @utility gh-num {

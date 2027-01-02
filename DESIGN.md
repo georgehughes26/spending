@@ -21,6 +21,8 @@ colors:
   health-violet-soft: "#d2bdff"
   betting-orange: "#ff7a45"
   betting-orange-soft: "#ffa47f"
+  social-pink: "#ff6bd6"
+  social-pink-soft: "#ffa6e6"
   profit-green: "#46d39a"
   loss-red: "#ff6470"
   todo-amber: "#f5b841"
@@ -189,7 +191,7 @@ components:
 
 **Creative North Star: "Matchday"**
 
-Each area of the app wears its own kit colour, the way a club wears its shirt, and the one number that matters on each page is set like a shirt number: huge, condensed, on a solid plate of that colour. Money is sky blue, Reselling is gold, Health is violet, and Betting (Bet Tracker, Greyhounds, Horses) is orange. Everything else sits quietly on floodlit navy in warm cream type, so the plate is the first thing you read and the panels below are where you work.
+Each area of the app wears its own kit colour, the way a club wears its shirt, and the one number that matters on each page is set like a shirt number: huge, condensed, on a solid plate of that colour. Money is sky blue, Reselling is gold, Health is violet, Betting (Bet Tracker, Greyhounds, Horses) is orange, and Social is pink. Everything else sits quietly on floodlit navy in warm cream type, so the plate is the first thing you read and the panels below are where you work.
 
 The world is colour and type only. There are no crests, pitches, badges or programme ornaments: George turned down themed "metaphor worlds" in August, and Matchday stays on the right side of that line by keeping its references to the kit colour, the shirt-number figure and the programme-style condensed capitals. Density is that of a working tool: panels of figures, lists and small charts, scanned daily on a phone and a laptop.
 
@@ -202,7 +204,7 @@ The world is colour and type only. There are no crests, pitches, badges or progr
 
 ## Colors
 
-A deep, slightly blue navy ground, warm cream type, and four saturated kit colours that each own one area of the app.
+A deep, slightly blue navy ground, warm cream type, and five saturated kit colours that each own one area of the app.
 
 ### Primary
 - **Money Sky** (money-sky): the Dashboard, Data Entry and Settings kit, and the default accent. Its soft partner (money-sky-soft) is the hover state and the lighter line in charts.
@@ -211,6 +213,7 @@ A deep, slightly blue navy ground, warm cream type, and four saturated kit colou
 - **Resale Gold** (resale-gold): the Reselling kit, with resale-gold-soft for hover.
 - **Health Violet** (health-violet): the Health kit, with health-violet-soft for hover.
 - **Betting Orange** (betting-orange): the kit for Bet Tracker, Greyhounds and Horses, with betting-orange-soft for hover and for 1-unit stakes beside 2-unit stakes.
+- **Social Pink** (social-pink): the Social kit (Footy Sketched on TikTok, YouTube and Instagram), with social-pink-soft for hover. A magenta-pink, chosen on 2 January 2027 to stay clear of Loss Red by hue and of Health Violet by warmth. On its plate, platforms are told apart by navy tones with their names beside them, never by colour alone.
 
 ### Tertiary
 - **Profit Green** (profit-green): a profit, a target hit, a completed sale.
@@ -261,7 +264,7 @@ A deep, slightly blue navy ground, warm cream type, and four saturated kit colou
 
 ## Layout
 
-A fixed 256px sidebar on desktop (wordmark, then one menu item per page with its icon in that page's kit colour), and a seven-tab bottom bar on phones. Content sits in a 12-column-style grid of cards with 20px gaps: the plate and the main chart take the wide column, and supporting cards stack in a 300-360px column on the right. Below the large breakpoint (1024px) every card goes full width in reading order, plate first. Card padding is 24px on desktop, 20px on phones, and 22px on the denser betting cards. Rows inside cards are at least 44px tall so they're easy to tap.
+A fixed 256px sidebar on desktop (wordmark, then one menu item per page with its icon in that page's kit colour), and an eight-tab bottom bar on phones. There the Dashboard's tab is called Home, so every label fits at 375px. Content sits in a 12-column-style grid of cards with 20px gaps: the plate and the main chart take the wide column, and supporting cards stack in a 300-360px column on the right. Below the large breakpoint (1024px) every card goes full width in reading order, plate first. Card padding is 24px on desktop, 20px on phones, and 22px on the denser betting cards. Rows inside cards are at least 44px tall so they're easy to tap.
 
 ## Elevation & Depth
 
@@ -300,7 +303,7 @@ The page's headline. A solid kit-colour block (rounded 16px, no border) holding 
 - **Focus:** the outline turns kit colour, with a 2px kit-colour focus ring for keyboard focus. The text cursor is the kit colour.
 
 ### Navigation
-Sidebar items are 15px Sofia Sans in muted slate with a 20px drawn icon in that destination's kit colour. Hover lightens the row; the active page gets hover navy, a control-edge outline and cream text. The wordmark is "GEORGE" in condensed black capitals beside a 2×2 square of the four kit colours. On phones the same items become a bottom tab bar with 11px labels.
+Sidebar items are 15px Sofia Sans in muted slate with a 20px drawn icon in that destination's kit colour. Hover lightens the row; the active page gets hover navy, a control-edge outline and cream text. The wordmark is "GEORGE" in condensed black capitals beside a 2×2 square of the first four kit colours; Social isn't in it. On phones the same items become a bottom tab bar with 11px labels.
 
 ### Rows and lists
 List rows split label and figure to opposite ends, divided by row-divider hairlines, with hover navy on hover. Progress bars are 6px tracks in card edge with a kit-colour fill.

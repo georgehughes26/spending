@@ -11,6 +11,7 @@ import HealthPage from './pages/HealthPage'
 import BetsPage from './pages/BetsPage'
 import GreyhoundsPage from './pages/GreyhoundsPage'
 import HorsesPage from './pages/HorsesPage'
+import SocialPage from './pages/SocialPage'
 import { PageTransition } from './components/motion'
 import Wordmark from './components/Wordmark'
 
@@ -35,6 +36,12 @@ const icons = {
     <svg {...iconProps}>
       <path d="M3 3h6l8 8-6 6-8-8z" />
       <circle cx="7" cy="7" r="1.1" fill="currentColor" stroke="none" />
+    </svg>
+  ),
+  social: (
+    <svg {...iconProps}>
+      <rect x="2.5" y="4" width="15" height="12" rx="2.5" />
+      <path d="M8.6 7.5v5l4.1-2.5z" />
     </svg>
   ),
   health: (
@@ -82,7 +89,7 @@ const navItemClass = ({ isActive }) =>
   }`
 
 // Which kit colour a page wears: Money (sky blue) for the dashboard, data entry and settings.
-const AREAS = { '/resale': 'resale', '/health': 'health', '/bets': 'betting', '/greyhounds': 'betting', '/horses': 'betting' }
+const AREAS = { '/resale': 'resale', '/social': 'social', '/health': 'health', '/bets': 'betting', '/greyhounds': 'betting', '/horses': 'betting' }
 const areaOf = (path) => AREAS[path] ?? 'money'
 
 // Thumb-reachable bottom tab bar for mobile -- a horizontally scrolling row
@@ -151,6 +158,11 @@ function Shell({ children }) {
         </NavLink>
       )}
       {user?.running_access && (
+        <NavLink to="/social" data-area="social" className={navItemClass}>
+          {icons.social} Social
+        </NavLink>
+      )}
+      {user?.running_access && (
         <NavLink to="/health" data-area="health" className={navItemClass}>
           {icons.health} Health
         </NavLink>
@@ -208,7 +220,7 @@ function Shell({ children }) {
       <nav className="fixed inset-x-0 bottom-0 z-20 flex border-t border-gh-line bg-gh-page pb-[env(safe-area-inset-bottom)] lg:hidden">
         <NavLink to="/" end data-area="money" className={mobileTabItemClass}>
           {icons.dashboard}
-          Dashboard
+          Home
         </NavLink>
         <NavLink to="/entry" data-area="money" className={mobileTabItemClass}>
           {icons.entry}
@@ -218,6 +230,12 @@ function Shell({ children }) {
           <NavLink to="/resale" data-area="resale" className={mobileTabItemClass}>
             {icons.resale}
             Reselling
+          </NavLink>
+        )}
+        {user?.running_access && (
+          <NavLink to="/social" data-area="social" className={mobileTabItemClass}>
+            {icons.social}
+            Social
           </NavLink>
         )}
         {user?.running_access && (
@@ -302,6 +320,16 @@ function AppRoutes() {
               <RequireResaleAccess>
                 <Shell><ResalePage /></Shell>
               </RequireResaleAccess>
+            </PageTransition>
+          }
+        />
+        <Route
+          path="/social"
+          element={
+            <PageTransition>
+              <RequirePersonalAccess>
+                <Shell><SocialPage /></Shell>
+              </RequirePersonalAccess>
             </PageTransition>
           }
         />
