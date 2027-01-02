@@ -32,7 +32,8 @@ def handicap_sql(r="r"):
 # Trap and trainer win rates (stats_before) count only the runs in this many days before each day.
 # seed.py keeps this much form for the cloud, so its rates are the same as the research copy's.
 STATS_DAYS = 150
-# The cloud copy of the database stays under this. Supabase's free plan takes files up to 50 MB.
+# The cloud copy of the database, gzipped, stays under this. Supabase's free plan takes files up to 50 MB,
+# and the limit is on the file uploaded: the gzipped copy is about a third of the database.
 MAX_MB = 45
 MB = 1024 * 1024
 

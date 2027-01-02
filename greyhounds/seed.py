@@ -14,7 +14,7 @@ plan), so this copies it and then:
     (dead_heats: outcomes keeps only one), and every dog's details (dog_info),
   - vacuums it and gzips it.
 The source database is only read, never changed. Upload the .gz to Supabase Storage, bucket
-greyhounds, keeping its name (greyhounds.db.gz). The cloud job refuses a database over 45 MB.
+greyhounds, keeping its name (greyhounds.db.gz). The cloud job won't save one that's over 45 MB gzipped.
 """
 import argparse
 import bisect
@@ -235,12 +235,13 @@ def seed(source, work, out, days):
         print("Note: the trap and trainer win rates count %d days of form (db.STATS_DAYS). With --days %d, the cloud's "
               "count less form than the research copy's for the next %d days." % (db.STATS_DAYS, days, db.STATS_DAYS - days))
 
-    mb = db.size_mb(work)
-    if mb > db.MAX_MB:
-        sys.exit("The trimmed copy is %.1f MB, over the %d MB the cloud job takes, so nothing was written. "
-                 "Try fewer days, e.g. --days %d." % (mb, db.MAX_MB, max(30, days * 2 // 3)))
     db.pack(work, out)
-    print("Seed: %.1f MB, %.1f MB gzipped: %s" % (mb, db.size_mb(out), out))
+    mb, gz_mb = db.size_mb(work), db.size_mb(out)
+    if gz_mb > db.MAX_MB:
+        os.remove(out)
+        sys.exit("The trimmed copy is %.1f MB gzipped, over the %d MB the cloud job saves, so nothing was written. "
+                 "Try fewer days, e.g. --days %d." % (gz_mb, db.MAX_MB, max(30, days * 2 // 3)))
+    print("Seed: %.1f MB, %.1f MB gzipped: %s" % (mb, gz_mb, out))
     print("Upload that file to Supabase: Storage, bucket greyhounds. Keep its name, greyhounds.db.gz.")
 
 

@@ -6,7 +6,7 @@ timer in supabase/greyhounds_job_timer.sql starts it every 15 minutes.
 
 One pass:
   1. Gets greyhounds.db: from the Actions cache if that holds the stored version, else Supabase Storage,
-     which keeps it gzipped as greyhounds.db.gz. It stops if the database is over 45 MB.
+     which keeps it gzipped as greyhounds.db.gz.
   2. Copies in what the Edge Function saved: Betfair races and runners, the first bet365 prices
      (gh_bet365) and bet365's same-day results (gh_bet365_results).
   3. Official GBGB results for earlier days, and Betfair's for today's finished races.
@@ -19,7 +19,7 @@ One pass:
      to gh_bets (bets.py: 40%+ is 1 unit, 50%+ is 2), and the model's details to gh_model, for the page.
   7. Writes each finished day of the bet365 log (gh_bet365_ticks) to Storage as bet365/YYYY-MM-DD.csv.gz and
      removes it from the table (bet365_log.py): the first run after midnight does yesterday. Not in greyhounds.db.
-  8. Saves greyhounds.db back to Storage (gzipped) if anything changed, unless it's grown past 45 MB.
+  8. Saves greyhounds.db back to Storage (gzipped) if anything changed, unless the gzipped file is over 45 MB.
 A step that fails doesn't stop the others; the run then shows as failed.
 The log shows counts only: no dogs, prices or results.
 """
@@ -82,12 +82,13 @@ def usable(path):
         con.close()
 
 
-def too_big(path):
-    """Why the database can't be used or saved, if it's over the size limit. None if it's fine."""
-    mb = db.size_mb(path)
+def too_big(gz_path):
+    """Why the gzipped database can't be saved, if it's over the size limit. None if it's fine.
+    Storage's limit is on the file uploaded, the gzipped one, which is about a third of the database."""
+    mb = db.size_mb(gz_path)
     if mb <= db.MAX_MB:
         return None
-    return ("The database is %.1f MB, over the %d MB limit (Supabase's free plan takes files up to 50 MB). "
+    return ("The database is %.1f MB gzipped, over the %d MB limit (Supabase's free plan takes files up to 50 MB). "
             "Make a trimmed copy with seed.py and upload that: see greyhounds/README.md." % (mb, db.MAX_MB))
 
 
@@ -367,9 +368,6 @@ def run():
         if not usable(db.DB_PATH):
             sys.exit("The greyhounds.db.gz in Supabase Storage isn't a working database.")
         print("Database: downloaded from Supabase Storage (%.1f MB)." % db.size_mb(db.DB_PATH))
-    problem = too_big(db.DB_PATH)
-    if problem:
-        sys.exit(problem)
     before = digest(db.DB_PATH)
     con = db.connect()
     failed = []
@@ -403,19 +401,28 @@ def run():
     step("Bets", lambda: push_bets(con, store))
     step("Telegram", lambda: telegram_posts.run(con, store))
     step("bet365 log", lambda: bet365_log.run(store))
-    if too_big(db.DB_PATH):
-        failed.append("Saving (the database is over %d MB)" % db.MAX_MB)  # shown on the page too
+    # Model details only reads the database, so it's final here: gzip it now, so the page can say if it's too big
+    packed = digest(db.DB_PATH)
+    if packed != before:
+        db.pack(db.DB_PATH, gz)
+        if too_big(gz):
+            failed.append("Saving (the database is over %d MB gzipped)" % db.MAX_MB)  # shown on the page too
     step("Model details", lambda: store.upsert("gh_model", [{"id": 1, "info": model_info(con, failed, store),
                                                              "updated_at": datetime.now(timezone.utc).isoformat()}], "id"))
     con.close()
 
-    if not usable(db.DB_PATH):
+    ok, now = usable(db.DB_PATH), digest(db.DB_PATH)
+    if os.path.exists(gz) and (not ok or now != packed):
+        os.remove(gz)  # not to be saved, or it changed after it was gzipped
+    if not ok:
         sys.exit("The database failed its check after this run, so it wasn't saved. The next run starts from the saved one.")
-    if digest(db.DB_PATH) != before:
-        problem = too_big(db.DB_PATH)
+    if now != before:
+        if not os.path.exists(gz):
+            db.pack(db.DB_PATH, gz)
+        problem = too_big(gz)
         if problem:
+            os.remove(gz)
             sys.exit("This run's changes weren't saved. " + problem)
-        db.pack(db.DB_PATH, gz)
         try:
             store.upload(BUCKET, FILE, gz, "application/gzip")
         finally:

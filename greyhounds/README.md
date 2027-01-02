@@ -48,7 +48,7 @@ The Edge Function writes to `gh_bf_markets`, `gh_bf_results`, `gh_bet365` (the f
 
 The timer runs to 23:56 UTC so that in winter, results and the log can still be looked for an hour after a late last race. The job's last run is 22:45 UTC, so a result saved after that reaches the page at 06:00. The Edge Function starts at 05:01 so Betfair's list of the day's races is fresh for the job's first run.
 
-The job keeps its SQLite database in the private Supabase Storage bucket `greyhounds`, gzipped as `greyhounds.db.gz`. Between runs it's kept in the Actions cache, so it's only downloaded when it has changed. A run uploads it again only if something changed, the database passes its integrity check, and it's no bigger than 45 MB.
+The job keeps its SQLite database in the private Supabase Storage bucket `greyhounds`, gzipped as `greyhounds.db.gz`. Between runs it's kept in the Actions cache, so it's only downloaded when it has changed. A run uploads it again only if something changed, the database passes its integrity check, and the gzipped file is no bigger than 45 MB.
 
 Each run of `job.py`:
 
@@ -151,7 +151,7 @@ It writes `greyhounds/seed/greyhounds.db.gz`, which git ignores. Upload that to 
 
 **The 150 days:** that's the form the trap and trainer win rates count, so the cloud's rates match the research copy's. It counts back from the first day the cloud may still pick: normally today, but if a day in the last 10 still needs its replay or its v1 picks re-picked, from that day. `--days 90` keeps less form, but then the cloud's win rates count fewer runs than the research copy's until it has 150 days of its own. seed.py says so if you use it.
 
-**Size limit:** the job won't use or save a database over 45 MB. The run fails and says so, and the page shows it too. The seed is about 35 MB (12 MB gzipped). Most of that is the year of replays, which is kept. New form adds about 3 MB a month, so it'll reach the limit in about three months. When it does:
+**Size limit:** the job won't save a database whose gzipped file is over 45 MB. Storage's 50 MB limit is on the file uploaded, and the gzipped file is about a third of the database. The run fails and says so, and the page shows it too. The seed was about 35 MB (12 MB gzipped). Most of that is the year of replays, which is kept. Until 2 Jan 2027 the limit was on the database itself, not the gzipped file, and it was passed then, about three weeks after the seed: new form and prices add more than the 3 MB a month first expected. On the gzipped file it has roughly three times the room. When it's reached:
 
 1. Download `greyhounds.db.gz` from the bucket and unzip it.
 2. Run `seed.py` on it. That copy has no `bf_hist`, but the replays keep the Betfair SPs they already have. It trims the form back to 150 days.
